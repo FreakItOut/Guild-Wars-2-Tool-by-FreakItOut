@@ -228,6 +228,9 @@
       <label><span data-i18n="pass.label">Passwort</span>
         <input id="passInput" type="password" autocomplete="new-password" />
       </label>
+      <label id="passWiederholung" style="display:none"><span data-i18n="pass.repeat">Passwort wiederholen</span>
+        <input id="passInput2" type="password" autocomplete="new-password" />
+      </label>
       <div id="passFehler" class="muted small" role="alert"></div>
       <div class="modal-actions">
         <button id="passOk" type="button" class="btn btn-primary" data-i18n="pass.ok">OK</button>
@@ -247,6 +250,8 @@
         <div class="row">
           <input id="accProfileFile" type="text" placeholder="Local - name.dat" />
           <button id="accProfileAuto" class="btn btn-sm" title="Automatisch erzeugen" data-i18n-title="acc.autoTitle"><span data-i18n="acc.auto">Auto</span></button>
+          <button id="accProfileExport" type="button" class="btn btn-sm" data-i18n="acc.profileExport">Export</button>
+          <button id="accProfileImport" type="button" class="btn btn-sm" data-i18n="acc.profileImport">Import</button>
         </div>
       </label>
       <label><span data-i18n="acc.emailLabel">Anmeldename (E-Mail, optional)</span>
@@ -284,6 +289,10 @@
       <label><span data-i18n="acc.credDelayLabel">Anmelde-Verzögerung (ms, nur für dieses Konto)</span>
         <input id="accCredDelay" type="number" min="0" step="1000" placeholder="12000" />
         <span class="muted small"><span data-i18n="acc.credDelayHint">Leer lassen, um die globale Verzögerung zu verwenden. Mindestens 5000 ms.</span></span>
+      </label>
+      <label><span data-i18n="acc.sessionLimitLabel">Sitzungslimit (Minuten, 0 = aus)</span>
+        <input id="accSessionLimit" type="number" min="0" max="1440" step="15" placeholder="0" />
+        <span class="muted small"><span data-i18n="acc.sessionLimitHint">Nach dieser Zeit wird GW2 freundlich beendet und das Profil gesichert.</span></span>
       </label>
       <label><span data-i18n="acc.notesLabel">Notiz</span>
         <textarea id="accNotes" rows="2"></textarea>
@@ -720,6 +729,7 @@
               <button id="btnCreateBackup" type="button" class="btn btn-sm" data-i18n="set.createBackup">Sicherung anlegen</button>
               <button id="btnCreateBackupNoProfiles" type="button" class="btn btn-sm" title="Enthält keine Kontodaten – zum Weitergeben geeignet." data-i18n="set.createBackupNoProfiles">Ohne Profile</button>
               <button id="btnRestoreBackup" type="button" class="btn btn-sm" data-i18n="set.restoreBackup">Wiederherstellen</button>
+              <button id="btnRestoreFromFile" type="button" class="btn btn-sm" data-i18n="set.restoreFromFile">Aus Datei …</button>
             </div>
             <span id="setCreateBackupInfo" class="muted small"></span>
             <span id="setRestoreBackupInfo" class="muted small"></span>
@@ -856,6 +866,7 @@
   <script src="js/settings/suche.js"></script>
   <script src="js/settings/update.js"></script>
   <script src="js/settings/daten.js"></script>
+  <script src="js/settings/sicherung.js"></script>
   <script src="js/settings/protokoll.js"></script>
   <script src="js/settings/blish.js"></script>
   <script src="js/settings/kalibrieren.js"></script>

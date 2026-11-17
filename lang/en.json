@@ -2,9 +2,11 @@
   "pass": {
     "title": "Backup password",
     "label": "Password",
+    "repeat": "Repeat password",
     "ok": "OK",
     "cancel": "Cancel",
-    "missing": "Please enter a password."
+    "missing": "Please enter a password.",
+    "mismatch": "The two passwords do not match."
   },
   "app": {
     "tagline": "Multiple accounts · Auto-login · Blish HUD · Websites",
@@ -132,6 +134,11 @@
     "exportFailed": "Export failed: ",
     "importFailed": "Import failed: ",
     "auto": "Auto",
+    "profileExport": "Export profile",
+    "profileImport": "Import profile",
+    "profileExported": "Profile exported: {path}",
+    "profileImported": "Profile imported: {name}",
+    "saveFirst": "Please save the account first.",
     "displayName": "Display name",
     "profileFile": "Profile file (Local.dat copy)",
     "apiKeyLabel": "GW2 API key (this account only)",
@@ -202,6 +209,9 @@
     "deleteFailedHint": "The entry stays in the file. Please check the folder the EXE is in.",
     "statsResetFailed": "Statistics could not be reset",
     "statsResetFailedHint": "The entry stays unchanged.",
+    "sessionLimitLabel": "Session limit (minutes, 0 = off)",
+    "sessionLimitHint": "After this time GW2 is closed gracefully and the profile is saved.",
+    "sessionLimitReached": "Session limit reached ({min} minutes) - closing GW2.",
     "notesLabel": "Note",
     "tagsLabel": "Tags (comma separated)",
     "tagsPlaceholder": "e.g. PvE, raid, alt",
@@ -381,6 +391,7 @@
     "backupRestoredOne": "Profile restored: {name}",
     "backupDirChoose": "Choose backup folder",
     "backupDirChanged": "Backups are now stored in: {path}",
+    "restoreFromFile": "Restore from file …",
     "noBackup": "There is no backup yet.",
     "trash": "Recycle bin",
     "trashEmpty": "Delete old (30 days)",
@@ -492,6 +503,7 @@
     "deleteAllConfirm": "Really delete ALL data? Config, accounts, profiles, backups and caches will be removed. This cannot be undone.",
     "deleteAllConfirm2": "Last warning: the Local.dat profiles and all backups will be deleted too. Continue?",
     "deleteAllDone": "All data deleted. The tool will restart.",
+    "deleteAllPartial": "{count} files were locked and could not be deleted. The tool will restart; please check the data folder afterwards.",
     "deleteAllFailed": "Delete failed: {error}",
     "diagHint": "The report contains versions, paths, storage sizes and the latest errors. It does not contain account data.",
     "diagLoading": "Collecting …",
@@ -526,6 +538,10 @@
     "updateAvailable": "Version {version} is available.",
     "updateDownloaded": "The update was downloaded. Install it on restart.",
     "updateDownloading": "Downloading update …",
+    "updateProgress": "{percent} % ({received} of {total} MB)",
+    "updateCancel": "Cancel download",
+    "updateCanceled": "The download was cancelled.",
+    "updateNoSpace": "There is not enough disk space for the update.",
     "updateInstalled": "The update is being installed. The app will restart.",
     "updateManual": "This build only has the ZIP file. Please open the releases page.",
     "updateFailed": "The update could not be downloaded: {error}",
@@ -876,7 +892,8 @@
   },
   "update": {
     "availableTitle": "Update available",
-    "availableBody": "Version {version} is ready. Open Settings → Updates."
+    "availableBody": "Version {version} is ready. Open Settings → Updates.",
+    "installFailed": "The last update swap failed. Details are in gw2-tool-update.log next to the EXE."
   },
   "mini": {
     "title": "Event timer",
@@ -951,6 +968,7 @@
     "refreshTitle": "Reload overview",
     "dailyTitle": "Daily overview",
     "dailyRefresh": "Reload daily overview",
+    "markDone": "Mark vault as done for today",
     "loading": "Loading …",
     "gold": "Gold",
     "gems": "Gems",

@@ -78,7 +78,7 @@ async function verschluessleDatei(quelle, ziel, passwort) {
   aus.write(Buffer.concat([MAGIC, salt, iv]));
   await pipeline(fs.createReadStream(quelle), cipher, aus, { end: false });
   aus.end(cipher.getAuthTag());
-  await new Promise((res, rej) => { aus.on('finish', res); aus.on('error', rej); });
+  await new Promise((res, rej) => { aus.on('finish', () => res(undefined)); aus.on('error', rej); });
 }
 
 // Eine verschluesselte Datei wieder entschluesseln.

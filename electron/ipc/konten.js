@@ -4,7 +4,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { ipcMain, dialog, shell } = require('electron');
+const { ipcMain, dialog, shell, app } = require('electron');
 const backup = require('../backup');
 const blish = require('../blish');
 const { fehlerlogPfad, rotiereFehlerlog } = require('./fehlerlog');
@@ -262,11 +262,80 @@ function registriere(ctx) {
     }
   });
 
+  // Ein einzelnes Profil exportieren/importieren.
+  ipcMain.handle('profile:export', async (_, accountId) => {
+    try {
+      const cfg = loadConfig();
+      const acc = (cfg.accounts || []).find(a => a && a.id === accountId);
+      if (!acc || !acc.profileFile) return { ok: false, fehler: 'kein-profil' };
+      const quelle = profilePath(acc.profileFile);
+      if (!fs.existsSync(quelle)) return { ok: false, fehler: 'datei-fehlt' };
+      const w = mainWindow && mainWindow();
+      const r = await dialog.showSaveDialog(w || undefined, {
+        title: tMain('acc.profileExport'),
+        defaultPath: path.join(app.getPath('documents'), acc.profileFile),
+        filters: [{ name: 'GW2-Profil', extensions: ['dat'] }],
+      });
+      if (r.canceled || !r.filePath) return { ok: false, abgebrochen: true };
+      fs.copyFileSync(quelle, r.filePath);
+      return { ok: true, datei: r.filePath };
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
+
+  ipcMain.handle('profile:import', async (_, accountId) => {
+    try {
+      const cfg = loadConfig();
+      const acc = (cfg.accounts || []).find(a => a && a.id === accountId);
+      if (!acc) return { ok: false, fehler: 'konto-fehlt' };
+      const w = mainWindow && mainWindow();
+      const r = await dialog.showOpenDialog(w || undefined, {
+        title: tMain('acc.profileImport'),
+        properties: ['openFile'],
+        filters: [{ name: 'GW2-Profil', extensions: ['dat'] }],
+      });
+      if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, abgebrochen: true };
+      const name = path.basename(acc.profileFile || profilName(acc.name || acc.id));
+      fs.mkdirSync(profileDirPath(), { recursive: true });
+      const ziel = path.join(profileDirPath(), name);
+      // Vorhandenes Profil sichern, bevor es ersetzt wird.
+      try { if (fs.existsSync(ziel)) fs.copyFileSync(ziel, ziel + '.bak'); } catch (e) { /* Extra */ }
+      fs.copyFileSync(r.filePaths[0], ziel);
+      acc.profileFile = name;
+      try { acc.profileSize = fs.statSync(ziel).size; } catch (e) { /* egal */ }
+      saveConfig(cfg);
+      return { ok: true, profileFile: name, groesse: acc.profileSize || 0 };
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
+
   // Die vorhandenen Sicherungen auflisten.
   ipcMain.handle('backup:list', async () => {
     try {
       const backup = require('../backup');
       return { ok: true, sicherungen: backup.liste() };
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
+
+  // Eine Sicherungsdatei ausserhalb des Ordners waehlen.
+  ipcMain.handle('backup:chooseFile', async () => {
+    try {
+      const w = mainWindow && mainWindow();
+      const r = await dialog.showOpenDialog(w || undefined, {
+        title: tMain('set.restoreFromFile'),
+        properties: ['openFile'],
+        filters: [{ name: 'Sicherung', extensions: ['zip', 'enc'] }],
+      });
+      if (r.canceled || !r.filePaths || !r.filePaths.length) {
+        return { ok: false, abgebrochen: true };
+      }
+      const backup = require('../backup');
+      backup.erlaube(r.filePaths[0]);
+      return { ok: true, datei: r.filePaths[0] };
     } catch (e) {
       return { ok: false, fehler: e.message };
     }

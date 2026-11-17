@@ -21,6 +21,14 @@
   (kein Einfrieren der Oberfläche, kein 300-MB-Speicherbedarf).
 - Zwei Sicherungen im selben Millisekunden-Takt überschreiben sich
   nicht mehr.
+- Hash und ZIP-Inhalt stammen aus **einem Lesevorgang**; eine
+  gleichzeitig geänderte `config.json` macht die Sicherung nicht mehr
+  ungültig.
+- **Sicherung aus Datei** zurückspielen (USB-Stick, anderer Ordner).
+- **Einzelnes Profil** exportieren/importieren im Konto-Dialog.
+- Verschlüsselte Sicherungen heißen `.zip.enc`; das Passwort wird
+  zweimal abgefragt.
+- Abgebrochene Sicherungsläufe hinterlassen keine Temp-Dateien mehr.
 
 ### Updates
 - **Die Update-Prüfung funktioniert wieder.** Sie lief über
@@ -38,12 +46,23 @@
   **Tray-Eintrag**.
 - Das Release-Skript nimmt nur den Changelog-Abschnitt der aktuellen
   Version und prüft, dass alle Artefakte zur Versionsnummer passen.
+- Der Tag wird vor dem Release erzeugt und gepusht; der Arbeitsbaum
+  muss sauber sein.
+- Der Update-Download zeigt **Fortschritt**, lässt sich **abbrechen**
+  und prüft vorher den freien Speicher.
+- Ein fehlgeschlagener portabler Austausch landet in
+  `gw2-tool-update.log` statt in einem unsichtbaren `pause`.
 
 ### Oberfläche
 - **Tagesübersicht** in der Seitenleiste: Vault, Gold und Status aller
-  Konten auf einen Blick.
+  Konten auf einen Blick - mit Häkchen für „Vault erledigt".
 - **Event-Timer als kleines, immer sichtbares Fenster** (`Immer im
-  Vordergrund` im Event-Reiter).
+  Vordergrund` im Event-Reiter); Events unter 5 Minuten werden farbig
+  markiert, der Countdown läuft weiter.
+- **Sitzungslimit pro Konto**: nach X Minuten wird GW2 freundlich
+  beendet und das Profil gesichert.
+- **Profil exportieren/importieren** im Konto-Dialog.
+- Der Mini-Timer verschwindet nicht mehr mit dem Hauptfenster im Tray.
 - **Strg+K** öffnet die Befehlspalette jetzt auch aus einem Web-Reiter.
 - Datums- und Zeitangaben folgen der **Sprache der Oberfläche**, nicht
   der Windows-Sprache.

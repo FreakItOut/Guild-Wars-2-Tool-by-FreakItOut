@@ -61,6 +61,11 @@ function registriere(zustand) {
   // Absturz? Sauber beendet? Early-Exit? Schreibt die Session-
   // Zusammenfassung ins Konto und meldet sich im Log.
   function finishSession(accountId, snap, exitInfo, charName) {
+    // Ein evtl. gesetztes Sitzungslimit aufraeumen.
+    try {
+      const l = ctx.launches && ctx.launches.get(accountId);
+      if (l && l.limitTimer) clearTimeout(l.limitTimer);
+    } catch (e) { /* egal */ }
     const rep = gw2log.analyze(snap, exitInfo);
     let cfg, acc;
     try {

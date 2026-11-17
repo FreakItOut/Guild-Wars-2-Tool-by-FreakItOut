@@ -17,13 +17,11 @@
 // Jetzt wird die GitHub-Releases-API direkt gelesen. Das braucht
 // keine zusaetzliche Bibliothek - passend zum Projekt, das ohne
 // node_modules ausgeliefert wird.
-const { app, shell } = require('electron');
+const { app, shell, BrowserWindow } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
-const { Readable } = require('stream');
-const { pipeline } = require('stream/promises');
 const log = require('./logging');
 const { loadConfig, saveConfig } = require('./config');
 const { tMain } = require('./i18n');
@@ -40,6 +38,21 @@ let _download = null;
 // Die zuletzt gefundene neue Version (fuer Tray und Meldung).
 let _verfuegbar = null;
 let _gemeldet = '';
+let _abort = null;
+
+function sendeFortschritt(daten) {
+  try {
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w.isDestroyed()) w.webContents.send('update:progress', daten);
+    }
+  } catch (e) { /* Fenster kann weg sein */ }
+}
+
+// Einen laufenden Download abbrechen.
+function brichDownloadAb() {
+  try { if (_abort) _abort.abort(); } catch (e) { /* egal */ }
+  _abort = null;
+}
 
 function istUpdateFaehig() {
   return true;
@@ -167,20 +180,41 @@ function meldeUpdate() {
 // i18n im Hauptprozess - separat, damit der Name nicht mit dem
 // lokalen "t" kollidiert.
 
-// Eine Datei herunterladen und dabei den Fortschritt nicht im
-// Speicher halten (97 MB waeren sonst kurz doppelt vorhanden).
-async function ladeDatei(url, ziel) {
+// Eine Datei herunterladen und dabei den Fortschritt melden. Der
+// Speicher bleibt klein, weil blockweise geschrieben wird.
+async function ladeDatei(url, ziel, signal) {
   const antwort = await fetch(url, {
     headers: { 'User-Agent': "FreakItOuts-GW2-Tool/" + app.getVersion() },
-    signal: AbortSignal.timeout(10 * 60 * 1000),
+    signal,
   });
   if (!antwort.ok || !antwort.body) throw new Error('HTTP ' + antwort.status);
+  const gesamt = Number(antwort.headers.get('content-length')) || 0;
   const tmp = ziel + '.teil';
+  const aus = fs.createWriteStream(tmp);
+  const reader = antwort.body.getReader();
+  let empfangen = 0;
+  let letzteMeldung = 0;
   try {
-    await pipeline(Readable.fromWeb(/** @type {any} */ (antwort.body)), fs.createWriteStream(tmp));
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const buf = Buffer.from(value);
+      empfangen += buf.length;
+      if (!aus.write(buf)) {
+        await new Promise((res) => aus.once('drain', () => res(undefined)));
+      }
+      const jetzt = Date.now();
+      if (jetzt - letzteMeldung > 250) {
+        letzteMeldung = jetzt;
+        sendeFortschritt({ empfangen, gesamt, prozent: gesamt ? Math.round(empfangen / gesamt * 100) : 0 });
+      }
+    }
+    await new Promise((res, rej) => { aus.on('finish', () => res(undefined)); aus.on('error', rej); aus.end(); });
+    sendeFortschritt({ empfangen, gesamt, prozent: 100 });
     fs.renameSync(tmp, ziel);
   } catch (e) {
-    try { fs.unlinkSync(tmp); } catch (e2) { /* die halbe Datei ist wertlos */ }
+    try { aus.destroy(); } catch (e2) { /* egal */ }
+    try { fs.unlinkSync(tmp); } catch (e2) { /* egal */ }
     throw e;
   }
 }
@@ -252,7 +286,37 @@ async function ladeUpdateHerunter() {
     } else {
       ziel = path.join(app.getPath('downloads'), assetName);
     }
-    await ladeDatei(info.url, ziel);
+    // Alte .new.exe aus frueheren Versuchen entfernen.
+    try {
+      const ordner = path.dirname(ziel);
+      for (const name of fs.readdirSync(ordner)) {
+        if (/\.new\.exe$/i.test(name)) {
+          try { fs.unlinkSync(path.join(ordner, name)); } catch (e) { /* egal */ }
+        }
+      }
+    } catch (e) { /* egal */ }
+    // Freien Platz pruefen.
+    try {
+      const st = fs.statfsSync(path.dirname(ziel));
+      const frei = Number(st.bavail) * Number(st.bsize);
+      if (frei > 0 && frei < (info.groesse || 0) + 50 * 1024 * 1024) {
+        return { ok: false, fehler: 'kein-platz' };
+      }
+    } catch (e) { /* nicht ermittelbar */ }
+
+    const controller = new AbortController();
+    _abort = controller;
+    const signal = AbortSignal.any
+      ? AbortSignal.any([controller.signal, AbortSignal.timeout(10 * 60 * 1000)])
+      : controller.signal;
+    try {
+      await ladeDatei(info.url, ziel, signal);
+    } catch (e) {
+      if (controller.signal.aborted) return { ok: false, fehler: 'abgebrochen', abgebrochen: true };
+      throw e;
+    } finally {
+      _abort = null;
+    }
     const summe = await pruefeSumme(info, assetName, ziel);
     if (!summe.ok) {
       try { fs.unlinkSync(ziel); } catch (e) { /* egal */ }
@@ -282,21 +346,30 @@ async function ladeUpdateHerunter() {
 // startet das Tool neu.
 function tauschePortable(neu, alt, pid) {
   const skript = path.join(app.getPath('temp'), 'gw2-tool-update-' + Date.now() + '.cmd');
+  const logDatei = path.join(path.dirname(alt), 'gw2-tool-update.log');
   const inhalt = [
     '@echo off',
     'setlocal',
+    'set /a versuche=0',
     ':warte',
     'tasklist /FI "PID eq ' + Number(pid) + '" 2>nul | find "' + Number(pid) + '" >nul',
     'if not errorlevel 1 (',
+    '  set /a versuche+=1',
+    '  if %versuche% GEQ 120 (',
+    '    echo FEHLER: GW2-Tool wurde nach 120 s nicht beendet. > "' + logDatei + '"',
+    '    del "%~f0"',
+    '    exit /b 1',
+    '  )',
     '  timeout /t 1 /nobreak >nul',
     '  goto warte',
     ')',
     'copy /Y "' + neu + '" "' + alt + '" >nul',
     'if errorlevel 1 (',
-    '  echo Der Austausch ist fehlgeschlagen: ' + neu,
-    '  pause',
+    '  echo FEHLER: Die neue Datei konnte nicht kopiert werden: ' + neu + ' > "' + logDatei + '"',
+    '  del "%~f0"',
     '  exit /b 1',
     ')',
+    'echo OK: ' + neu + ' -> ' + alt + ' > "' + logDatei + '"',
     'start "" "' + alt + '"',
     'del "%~f0"',
     '',
@@ -346,6 +419,26 @@ function starteUpdateInstallation() {
   }
 }
 
+// Ergebnis des letzten portable-Austauschs melden.
+//
+// Das Skript schreibt OK oder FEHLER neben die EXE. So bleibt ein
+// fehlgeschlagener Austausch nicht unsichtbar (das Fenster laeuft
+// versteckt und hat kein "pause" mehr).
+function pruefeUpdateProtokoll() {
+  try {
+    const datei = path.join(path.dirname(portableExe()), 'gw2-tool-update.log');
+    if (!fs.existsSync(datei)) return null;
+    const text = fs.readFileSync(datei, 'utf8').trim();
+    if (/^FEHLER/i.test(text)) {
+      log.logHinweis('update.install', 'Letzter Update-Austausch fehlgeschlagen: ' + text);
+      return { ok: false, text };
+    }
+    return { ok: true, text };
+  } catch (e) {
+    return null;
+  }
+}
+
 // Die Seite mit den Release-Notes oeffnen.
 function oeffneReleaseSeite() {
   try {
@@ -389,4 +482,6 @@ module.exports = {
   vergleicheVersionen,
   verfuegbaresUpdate,
   meldeUpdate,
+  brichDownloadAb,
+  pruefeUpdateProtokoll,
 };

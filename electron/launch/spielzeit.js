@@ -85,10 +85,28 @@ function registriere(zustand) {
     }
   }
 
+  // Sitzungslimit setzen: nach X Minuten freundlich beenden.
+  function setzeSitzungslimit(accountId, launch, minuten) {
+    const min = Number(minuten) || 0;
+    if (min <= 0 || !launch) return;
+    launch.limitTimer = setTimeout(() => {
+      const l = zustand.ctx && zustand.ctx.launches && zustand.ctx.launches.get(accountId);
+      if (!l || l !== launch || l.cancelled) return;
+      logToRenderer(accountId, tMain('acc.sessionLimitReached').replace('{min}', min));
+      try {
+        if (typeof zustand.stoppeGw2Sanft === 'function') {
+          zustand.stoppeGw2Sanft(accountId).catch(() => {});
+        }
+      } catch (e) { /* der Timer ist nur eine Erinnerung */ }
+    }, min * 60000);
+    if (typeof launch.limitTimer.unref === 'function') launch.limitTimer.unref();
+  }
+
   // In den Zustand legen, damit die anderen Module sie nutzen koennen.
   zustand.recordPlaytime = recordPlaytime;
+  zustand.setzeSitzungslimit = setzeSitzungslimit;
 
-  return { recordPlaytime };
+  return { recordPlaytime, setzeSitzungslimit };
 }
 
 module.exports = { registriere };

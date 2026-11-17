@@ -59,9 +59,6 @@ function sammleArtefakte() {
   if (!out.some(a => /setup.*\.exe$/i.test(a.name))) {
     console.warn('WARNUNG: kein Setup-Installer gefunden - der In-App-Update nutzt dann die portable EXE.');
   }
-  if (!out.some(a => /^latest\.yml$/i.test(a.name))) {
-    console.warn('WARNUNG: latest.yml fehlt. electron-builder erzeugt sie nur mit publish-Konfiguration.');
-  }
   return out;
 }
 
@@ -147,6 +144,25 @@ async function main() {
     fehler('gh (GitHub CLI) ist nicht installiert oder nicht im PATH.');
   }
   const tag = 'v' + version;
+  // Erst den Arbeitsbaum und den Tag pruefen. Sonst legt gh den Tag
+  // am HEAD des Remote-Standardbranches an - und der Release zeigt
+  // auf einen aelteren Commit als die gebauten Dateien.
+  const schmutz = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' });
+  if (String(schmutz.stdout || '').trim()) {
+    fehler('der Arbeitsbaum ist nicht sauber - bitte zuerst committen.');
+  }
+  const head = String(spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout || '').trim();
+  const tagDa = spawnSync('git', ['rev-parse', '-q', '--verify', 'refs/tags/' + tag], { encoding: 'utf8' });
+  if (tagDa.status === 0) {
+    const tagCommit = String(spawnSync('git', ['rev-list', '-n', '1', tag], { encoding: 'utf8' }).stdout || '').trim();
+    if (tagCommit !== head) fehler('der Tag ' + tag + ' zeigt nicht auf HEAD.');
+  } else {
+    const t = spawnSync('git', ['tag', '-a', tag, '-m', 'FreakItOut\'s GW2 Tool ' + version], { encoding: 'utf8' });
+    if (t.status !== 0) fehler('git tag ist fehlgeschlagen: ' + String(t.stderr || ''));
+  }
+  const p = spawnSync('git', ['push', 'origin', tag], { encoding: 'utf8' });
+  if (p.status !== 0) fehler('git push ' + tag + ' ist fehlgeschlagen: ' + String(p.stderr || ''));
+
   const vorhanden = spawnSync('gh', ['release', 'view', tag], { encoding: 'utf8' });
   const dateien = fs.readdirSync(zielOrdner)
     .filter(n => n !== 'RELEASE_NOTES.md')

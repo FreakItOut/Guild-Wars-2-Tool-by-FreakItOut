@@ -296,6 +296,8 @@ function openAccountModal(accountId){
     document.getElementById('accProvider').value = acc.provider || '';
     document.getElementById('accExtraArgs').value = acc.extraArgs || '';
     document.getElementById('accCredDelay').value = acc.credDelayMs ?? '';
+    const sl = document.getElementById('accSessionLimit');
+    if (sl) sl.value = acc.sessionLimitMinutes || '';
   } else {
     title.textContent = t('acc.newTitle');
     document.getElementById('accName').value = '';
@@ -315,6 +317,8 @@ function openAccountModal(accountId){
     }
     document.getElementById('accExtraArgs').value = '';
     document.getElementById('accCredDelay').value = '';
+    const slNeu = document.getElementById('accSessionLimit');
+    if (slNeu) slNeu.value = '';
   }
   modalOeffnen(modal, document.getElementById('accName'));
 }
@@ -325,6 +329,30 @@ document.getElementById('accProfileAuto').addEventListener('click', () => {
   const name = document.getElementById('accName').value;
   document.getElementById('accProfileFile').value = profilName(name);
 });
+const btnProfileExport = document.getElementById('accProfileExport');
+if (btnProfileExport) {
+  btnProfileExport.addEventListener('click', async () => {
+    if (!editingAccountId) { showError(t('acc.profileExport'), t('acc.saveFirst')); return; }
+    try {
+      const r = await window.api.exportProfile(editingAccountId);
+      if (r && r.ok) appendLog(t('acc.profileExported').replace('{path}', r.datei || ''));
+      else if (r && !r.abgebrochen) showError(t('acc.profileExport'), (r && r.fehler) || '');
+    } catch (e) { logError('accounts.aktion', e); }
+  });
+}
+const btnProfileImport = document.getElementById('accProfileImport');
+if (btnProfileImport) {
+  btnProfileImport.addEventListener('click', async () => {
+    if (!editingAccountId) { showError(t('acc.profileImport'), t('acc.saveFirst')); return; }
+    try {
+      const r = await window.api.importProfile(editingAccountId);
+      if (r && r.ok) {
+        document.getElementById('accProfileFile').value = r.profileFile || '';
+        appendLog(t('acc.profileImported').replace('{name}', r.profileFile || ''));
+      } else if (r && !r.abgebrochen) showError(t('acc.profileImport'), (r && r.fehler) || '');
+    } catch (e) { logError('accounts.aktion', e); }
+  });
+}
 
 document.getElementById('accSave').addEventListener('click', async () => {
   const name = document.getElementById('accName').value.trim();
@@ -348,6 +376,9 @@ document.getElementById('accSave').addEventListener('click', async () => {
   const extraArgs = document.getElementById('accExtraArgs').value.trim();
   const delayFeld = document.getElementById('accCredDelay').value.trim();
   const credDelayMs = delayFeld === '' ? null : Math.max(5000, Number(delayFeld) || 0);
+  const limitFeld = document.getElementById('accSessionLimit');
+  const limitRoh = limitFeld ? Number(String(limitFeld.value || '0').trim()) : 0;
+  const sessionLimitMinutes = Number.isFinite(limitRoh) ? Math.min(1440, Math.max(0, Math.round(limitRoh))) : 0;
   let targetId = editingAccountId;
 
   // Duplikatspruefung: gleicher Name, gleiche Email oder gleiche Profildatei
@@ -383,7 +414,7 @@ document.getElementById('accSave').addEventListener('click', async () => {
   const apiFeld = document.getElementById('accApiKey');
   const apiKey = apiFeld ? apiFeld.value.trim() : '';
   const apiKeyLoeschen = !!(apiFeld && apiFeld.dataset.loeschen === '1');
-  const daten = { id: editingAccountId || neueId(), name, profileFile, email, character, notes, tags, provider, extraArgs, credDelayMs };
+  const daten = { id: editingAccountId || neueId(), name, profileFile, email, character, notes, tags, provider, extraArgs, credDelayMs, sessionLimitMinutes };
   // Nur senden, wenn ein neuer Schluessel eingegeben oder ausdruecklich
   // geloescht wurde. Ein leeres Feld laesst den gespeicherten Schluessel
   // unangetastet.

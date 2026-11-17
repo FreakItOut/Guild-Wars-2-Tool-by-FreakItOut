@@ -67,6 +67,7 @@ function registerIpc(ctx) {
   ipcMain.handle('update:check', () => update.pruefeUpdate());
   ipcMain.handle('update:download', () => update.ladeUpdateHerunter());
   ipcMain.handle('update:install', () => update.starteUpdateInstallation());
+  ipcMain.handle('update:cancel', () => { update.brichDownloadAb(); return { ok: true }; });
   ipcMain.handle('update:releases', () => update.oeffneReleaseSeite());
 }
 

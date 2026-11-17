@@ -92,24 +92,30 @@ async function ladeTagesuebersicht(erzwingen) {
   }
   box.innerHTML = '<span class="muted small">' + esc(t('dash.loading')) + '</span>';
   const zeilen = [];
+  const heute = new Date().toISOString().slice(0, 10);
+  const erledigt = (config && config.vaultDone && typeof config.vaultDone === 'object') ? config.vaultDone : {};
   // Nacheinander statt parallel: die GW2-API erlaubt 300 Anfragen je
   // Minute; bei zehn Konten mit je vier Aufrufen waere ein Stoss
   // unnoetig. So bleibt die Anzeige auch bei langsamer Leitung stabil.
   for (const acc of konten) {
     const name = String(acc.name || acc.id || '?');
+    const haken = erledigt[acc.id] === heute;
     try {
       const r = await window.api.apiDashboard(acc.id);
       if (r && r.ok) {
         const teile = [];
-        const k = r.konto || {};
         if (r.vaultDaily) teile.push('Vault ' + r.vaultDaily.fertig + '/' + r.vaultDaily.gesamt);
         else if (r.vaultWeekly) teile.push('Vault ' + r.vaultWeekly.fertig + '/' + r.vaultWeekly.gesamt);
         if (r.gold) teile.push(goldAnzeige(r.gold));
-        zeilen.push('<div class="daily-row"><strong>' + esc(name) + '</strong>'
+        zeilen.push('<div class="daily-row"><button type="button" class="daily-done" data-id="' + esc(acc.id || '') + '"'
+          + ' aria-label="' + esc(t('dash.markDone')) + '">' + (haken ? '☑' : '☐') + '</button>'
+          + '<strong>' + esc(name) + '</strong>'
           + '<span class="muted small">' + esc(teile.join(' · ') || '–') + '</span></div>');
       } else {
         const grund = (r && r.code === 'kein-key') ? t('dash.noKey') : t('dash.error');
-        zeilen.push('<div class="daily-row"><strong>' + esc(name) + '</strong>'
+        zeilen.push('<div class="daily-row"><button type="button" class="daily-done" data-id="' + esc(acc.id || '') + '"'
+          + ' aria-label="' + esc(t('dash.markDone')) + '">' + (haken ? '☑' : '☐') + '</button>'
+          + '<strong>' + esc(name) + '</strong>'
           + '<span class="muted small">' + esc(grund) + '</span></div>');
       }
     } catch (e) {
@@ -130,6 +136,30 @@ function initUebersicht() {
   const dailyBtn = document.getElementById('dailyRefresh');
   if (dailyBtn) dailyBtn.addEventListener('click', () => ladeTagesuebersicht(true));
   ladeTagesuebersicht(false);
+  // Die Uebersicht veraltet sonst nach dem ersten Laden. Beim
+  // Zurueckkommen ins Fenster und alle fuenf Minuten nachziehen.
+  try {
+    setInterval(() => ladeTagesuebersicht(true), 5 * 60 * 1000);
+    window.addEventListener('focus', () => ladeTagesuebersicht(false));
+  } catch (e) { /* Anzeige ist optional */ }
+  const dailyBox = document.getElementById('dailyBox');
+  if (dailyBox && !dailyBox.dataset.gebunden) {
+    dailyBox.dataset.gebunden = '1';
+    dailyBox.addEventListener('click', async (e) => {
+      const knopf = e.target.closest('.daily-done');
+      if (!knopf) return;
+      const id = knopf.dataset.id;
+      if (!id) return;
+      const heute = new Date().toISOString().slice(0, 10);
+      const map = (config && config.vaultDone && typeof config.vaultDone === 'object')
+        ? Object.assign({}, config.vaultDone) : {};
+      if (map[id] === heute) delete map[id]; else map[id] = heute;
+      try {
+        config = await window.api.setConfig({ vaultDone: map });
+        ladeTagesuebersicht(true);
+      } catch (err) { logError('uebersicht.laden', err); }
+    });
+  }
 
   // Beim Sprachwechsel soll der Dashboard-Text aktualisiert werden.
   const langSel = document.getElementById('langSelect');

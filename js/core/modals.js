@@ -223,9 +223,11 @@ document.addEventListener('keydown', (e) => {
 // Passwort oder null (abgebrochen).
 let _passwortWarten = null;
 
-function fragePasswort(text) {
+function fragePasswort(text, bestaetigen) {
   const modal = document.getElementById('passModal');
   const eingabe = /** @type {HTMLInputElement | null} */ (document.getElementById('passInput'));
+  const eingabe2 = /** @type {HTMLInputElement | null} */ (document.getElementById('passInput2'));
+  const wiederholung = document.getElementById('passWiederholung');
   const hinweis = document.getElementById('passText');
   const fehler = document.getElementById('passFehler');
   const ok = document.getElementById('passOk');
@@ -236,6 +238,8 @@ function fragePasswort(text) {
   if (hinweis) hinweis.textContent = String(text || '');
   if (fehler) fehler.textContent = '';
   eingabe.value = '';
+  if (eingabe2) eingabe2.value = '';
+  if (wiederholung) wiederholung.style.display = bestaetigen ? '' : 'none';
   return new Promise((resolve) => {
     const fertig = (wert) => {
       _passwortWarten = null;
@@ -251,6 +255,11 @@ function fragePasswort(text) {
       if (!wert) {
         if (fehler) fehler.textContent = t('pass.missing');
         eingabe.focus();
+        return;
+      }
+      if (bestaetigen && eingabe2 && String(eingabe2.value || '') !== wert) {
+        if (fehler) fehler.textContent = t('pass.mismatch');
+        eingabe2.focus();
         return;
       }
       fertig(wert);

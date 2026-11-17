@@ -47,7 +47,7 @@ async function legeSicherungAn(opts) {
     // diesen einen Aufruf gehalten - es landet nicht in der Config.
     const chk = document.getElementById('setBackupEncrypt');
     if (chk && chk.checked) {
-      const pw = await fragePasswort(t('set.backupPassphraseHint'));
+      const pw = await fragePasswort(t('set.backupPassphraseHint'), true);
       if (!pw) return;
       optionen.passphrase = pw;
     }

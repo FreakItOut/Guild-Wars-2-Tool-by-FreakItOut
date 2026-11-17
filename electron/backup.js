@@ -10,6 +10,7 @@
 //     laesst sich schwer kopieren, eine Datein schon)
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { loadConfig, dataDirPath, profileDirPath } = require('./config');
 const zip = require('./zip');
 const krypto = require('./backup-krypto');
@@ -64,7 +65,7 @@ function zeitStempel() {
 // Einen freien Pfad finden (falls zwei Sicherungen im selben
 // Millisekunden-Takt entstehen).
 function freierPfad(basis, name) {
-  const ext = path.extname(name);
+  const ext = /\.zip\.enc$/i.test(name) ? '.zip.enc' : path.extname(name);
   const stamm = ext ? name.slice(0, -ext.length) : name;
   let ziel = path.join(basis, name);
   let i = 1;
@@ -122,7 +123,8 @@ function erstelleOrdner(mitProfilen) {
 // 60-MB-Profilen braucht das kurz Speicher - aber es gibt keine
 // Alternative, ohne die Datei mehrfach zu schreiben.
 async function erstelleZip(mitProfilen, automatisch, passwort) {
-  const ziel = freierPfad(basisPfad(), (automatisch ? 'auto-' : '') + zeitStempel() + '.zip');
+  const endung = passwort ? '.zip.enc' : '.zip';
+  const ziel = freierPfad(basisPfad(), (automatisch ? 'auto-' : '') + zeitStempel() + endung);
   fs.mkdirSync(path.dirname(ziel), { recursive: true });
   const dateien = sammleDateien(mitProfilen);
   let bytes = 0;
@@ -187,8 +189,7 @@ async function erstelleZip(mitProfilen, automatisch, passwort) {
 async function profileListe(datei, passwort) {
   try {
     const ziel = path.resolve(String(datei || ''));
-    const basis = path.resolve(basisPfad());
-    if (ziel !== basis && !ziel.startsWith(basis + path.sep)) {
+    if (!quellErlaubt(ziel)) {
       return { ok: false, fehler: 'das ist keine Sicherung dieses Programms' };
     }
     const verschluesselt = krypto.istDateiVerschluesselt(ziel);
@@ -225,37 +226,79 @@ async function profileListe(datei, passwort) {
   }
 }
 
+// Reste eines abgebrochenen Sicherungs- oder Wiederherstellungslaufs
+// entfernen. Bei einem Stromausfall bleibt sonst eine `.bau.teil-*`-
+// Datei liegen, die niemand mehr braucht.
+function raeumeTempAuf() {
+  let entfernt = 0;
+  const ordner = new Set([basisPfad(), path.join(dataDirPath(), ORDNER), dataDirPath()]);
+  for (const basis of ordner) {
+    let namen = [];
+    try { namen = fs.readdirSync(basis); } catch (e) { continue; }
+    for (const name of namen) {
+      if (!/\.(teil-.*|deflate|klar.*|probe|bau.*)$/i.test(name)
+        && !/^\.restore-\d+$/i.test(name)) continue;
+      try { fs.rmSync(path.join(basis, name), { recursive: true, force: true }); entfernt++; }
+      catch (e) { /* gesperrt - beim naechsten Start */ }
+    }
+  }
+  return entfernt;
+}
+
+// Zusaetzlich freigegebene Sicherungsdateien (ueber "Aus Datei
+// wiederherstellen"). Der Dialog im Hauptprozess traegt sie hier ein.
+const _freigegeben = new Set();
+
+function erlaube(pfad) {
+  try { _freigegeben.add(path.resolve(String(pfad))); } catch (e) { /* egal */ }
+}
+
+function quellErlaubt(pfad) {
+  try {
+    const ziel = path.resolve(String(pfad || ''));
+    if (_freigegeben.has(ziel)) return true;
+    const basen = [basisPfad(), path.join(dataDirPath(), ORDNER)];
+    return basen.some(b => {
+      const basis = path.resolve(b);
+      return ziel === basis || ziel.startsWith(basis + path.sep);
+    });
+  } catch (e) { return false; }
+}
+
 // Alle Sicherungen auflisten.
 //
 // Wichtig: nach "zeit" sortiert - die neueste steht hinten. So
 // nimmt der Wiederherstellen-Knopf ohne Auswahl automatisch die
 // neueste Sicherung.
 function liste() {
-  const basis = basisPfad();
   const out = [];
-  try {
-    if (!fs.existsSync(basis)) return out;
-    for (const n of fs.readdirSync(basis)) {
-      const p = path.join(basis, n);
-      try {
-        const st = fs.statSync(p);
-        if (st.isDirectory()) {
-          out.push({ ordner: p, name: n, zeit: st.mtimeMs, art: 'ordner', groesse: ordnerGroesse(p) });
-        } else if (/\.zip$/i.test(n)) {
-          let verschluesselt = false;
-          try {
-            const fd = fs.openSync(p, 'r');
-            try {
-              const kopf = Buffer.alloc(krypto.MAGIC.length);
-              fs.readSync(fd, kopf, 0, kopf.length, 0);
-              verschluesselt = krypto.istVerschluesselt(kopf);
-            } finally { fs.closeSync(fd); }
-          } catch (e) { /* nicht lesbar - dann eben ohne Angabe */ }
-          out.push({ ordner: p, name: n, zeit: st.mtimeMs, art: 'zip', groesse: st.size, verschluesselt });
-        }
-      } catch (e) { /* nicht lesbar */ }
-    }
-  } catch (e) { /* der Ordner fehlt */ }
+  const gesehen = new Set();
+  // Auch den Standardordner listen. Sonst waeren alte Sicherungen
+  // nach einem Wechsel des Sicherungsordners unsichtbar.
+  const ordner = new Set([basisPfad(), path.join(dataDirPath(), ORDNER)]);
+  for (const basis of ordner) {
+    try {
+      if (!fs.existsSync(basis)) continue;
+      for (const n of fs.readdirSync(basis)) {
+        const p = path.join(basis, n);
+        const schluessel = path.resolve(p).toLowerCase();
+        if (gesehen.has(schluessel)) continue;
+        try {
+          const st = fs.statSync(p);
+          if (st.isDirectory()) {
+            gesehen.add(schluessel);
+            out.push({ ordner: p, name: n, zeit: st.mtimeMs, art: 'ordner', groesse: ordnerGroesse(p) });
+          } else if (/\.(zip|zip\.enc)$/i.test(n)) {
+            gesehen.add(schluessel);
+            out.push({
+              ordner: p, name: n, zeit: st.mtimeMs, art: 'zip',
+              groesse: st.size, verschluesselt: krypto.istDateiVerschluesselt(p),
+            });
+          }
+        } catch (e) { /* nicht lesbar */ }
+      }
+    } catch (e) { /* der Ordner fehlt */ }
+  }
   out.sort((a, b) => a.zeit - b.zeit);
   return out;
 }
@@ -274,27 +317,28 @@ function ordnerGroesse(pfad) {
   return summe;
 }
 
-// Einen Eintrag aus der ZIP in eine Datei schreiben. Erst in eine
-// temporaere Datei, dann umbenennen - ein Abbruch darf keine halbe
-// Local.dat hinterlassen.
-async function schreibeEintrag(zipDatei, eintrag, zielPfad) {
-  const tmp = zielPfad + '.' + process.pid + '.tmp';
-  const aus = fs.createWriteStream(tmp);
+// Einen Eintrag entpacken, dabei SHA256/Groesse pruefen und erst dann
+// an seinen Platz schieben. Der Staging-Ordner liegt im Datenordner,
+// damit das Umbenennen auf derselben Platte passiert.
+async function entpackeMitPruefung(zipDatei, eintrag, stagingPfad, soll) {
+  const hash = crypto.createHash('sha256');
+  let groesse = 0;
+  const aus = fs.createWriteStream(stagingPfad);
   try {
-    await zip.stromEintrag(zipDatei, eintrag, d => { aus.write(d); });
-    await new Promise((res, rej) => {
-      aus.on('finish', res);
-      aus.on('error', rej);
-      aus.end();
-    });
-    try { fs.renameSync(tmp, zielPfad); }
-    catch (e) {
-      try { if (fs.existsSync(zielPfad)) fs.unlinkSync(zielPfad); } catch (e2) { /* egal */ }
-      fs.renameSync(tmp, zielPfad);
+    await zip.stromEintrag(zipDatei, eintrag, d => { hash.update(d); groesse += d.length; aus.write(d); });
+    await new Promise((res, rej) => { aus.on('finish', res); aus.on('error', rej); aus.end(); });
+    if (soll) {
+      if (soll.groesse != null && Number(soll.groesse) !== groesse) {
+        throw new Error('Groesse stimmt nicht: ' + eintrag.name);
+      }
+      if (soll.sha256 && hash.digest('hex') !== String(soll.sha256).toLowerCase()) {
+        throw new Error('Pruefsumme stimmt nicht: ' + eintrag.name);
+      }
     }
+    return groesse;
   } catch (e) {
     try { aus.destroy(); } catch (e2) { /* egal */ }
-    try { fs.unlinkSync(tmp); } catch (e2) { /* egal */ }
+    try { fs.unlinkSync(stagingPfad); } catch (e2) { /* egal */ }
     throw e;
   }
 }
@@ -314,7 +358,7 @@ async function wiederherstellen(quelle, passwort, nurProfil) {
     ziel = alle[alle.length - 1].ordner;
   }
   ziel = path.resolve(ziel);
-  if (ziel !== basis && !ziel.startsWith(basis + path.sep)) {
+  if (!quellErlaubt(ziel)) {
     return { ok: false, fehler: 'das ist keine Sicherung dieses Programms' };
   }
   if (!fs.existsSync(ziel)) return { ok: false, fehler: 'die Sicherung gibt es nicht mehr' };
@@ -329,7 +373,7 @@ async function wiederherstellen(quelle, passwort, nurProfil) {
   let dateien = 0;
   let profile = 0;
 
-  if (/\.zip$/i.test(ziel)) {
+  if (/\.(zip|zip\.enc)$/i.test(ziel)) {
     // Aus der ZIP-Datei. Verschluesselte Sicherungen werden zuerst in
     // eine temporaere ZIP entpackt - das passiert streamend.
     let arbeitsDatei = ziel;
@@ -358,54 +402,65 @@ async function wiederherstellen(quelle, passwort, nurProfil) {
         try { manifest = JSON.parse(manifestBuf.toString('utf8')); }
         catch (e) { return { ok: false, fehler: 'das Manifest ist unlesbar' }; }
       }
+      // Erst ALLES in einen Staging-Ordner entpacken und pruefen,
+      // dann an die endgueltigen Plaetze schieben. So wird bei einer
+      // beschaedigten Datei nichts halb ueberschrieben.
+      const sollMap = new Map();
       if (manifest && Array.isArray(manifest.dateien)) {
-        const probe = await zip.pruefeZipDatei(arbeitsDatei, manifest.dateien);
-        if (!probe.ok) {
-          return { ok: false, fehler: 'die Sicherung ist beschaedigt: ' + probe.fehler, code: 'MANIFEST' };
+        for (const d of manifest.dateien) {
+          sollMap.set(path.basename(String(d.name || '')), d);
         }
       }
 
-      // Nur ein Profil zurueckspielen: die Config und die anderen
-      // Konten bleiben unberuehrt.
       const gewaehlt = nurProfil ? path.basename(String(nurProfil)) : '';
-      if (gewaehlt) {
-        if (!/\.dat(\.bak)?$/i.test(gewaehlt)) {
-          return { ok: false, fehler: 'das ist keine Profildatei' };
-        }
-        const treffer = eintraege.find(e => path.basename(e.name) === gewaehlt);
-        if (!treffer) {
-          return { ok: false, fehler: 'das Profil ist nicht in der Sicherung: ' + gewaehlt };
-        }
-        try {
-          fs.mkdirSync(profileDirPath(), { recursive: true });
-          await schreibeEintrag(arbeitsDatei, treffer, path.join(profileDirPath(), gewaehlt));
-          return {
-            ok: true, ordner: ziel, dateien: 0, profile: 1,
-            nurProfil: true, geprueft: !!manifest,
-          };
-        } catch (e) {
-          return { ok: false, fehler: 'das Profil konnte nicht geschrieben werden: ' + e.message };
-        }
+      if (gewaehlt && !/\.dat(\.bak)?$/i.test(gewaehlt)) {
+        return { ok: false, fehler: 'das ist keine Profildatei' };
+      }
+      const treffer = gewaehlt ? eintraege.find(e => path.basename(e.name) === gewaehlt) : null;
+      if (gewaehlt && !treffer) {
+        return { ok: false, fehler: 'das Profil ist nicht in der Sicherung: ' + gewaehlt };
       }
 
-      for (const e of eintraege) {
-        const name = path.basename(e.name);
-        if (!name || name === 'manifest.json') continue;
-        if (/\.dat(\.bak)?$/i.test(name)) {
-          try {
-            fs.mkdirSync(profileDirPath(), { recursive: true });
-            await schreibeEintrag(arbeitsDatei, e, path.join(profileDirPath(), name));
-            profile++;
-          } catch (e2) { /* das Ziel ist nicht schreibbar */ }
-          continue;
+      const staging = path.join(dataDirPath(), '.restore-' + process.pid);
+      fs.mkdirSync(staging, { recursive: true });
+      const geplant = [];
+      try {
+        const auswahl = gewaehlt ? [treffer] : eintraege;
+        let nr = 0;
+        for (const e of auswahl) {
+          const name = path.basename(e.name);
+          if (!name || name === 'manifest.json') continue;
+          const istProfil = /\.dat(\.bak)?$/i.test(name);
+          const istKlein = KLEINE_DATEIEN.includes(name);
+          if (!gewaehlt && !istProfil && !istKlein) continue;
+          const stagingPfad = path.join(staging, (nr++) + '-' + name);
+          await entpackeMitPruefung(arbeitsDatei, e, stagingPfad, sollMap.get(name));
+          geplant.push({
+            staging: stagingPfad,
+            ziel: istProfil ? path.join(profileDirPath(), name) : path.join(dataDirPath(), name),
+            istProfil,
+          });
         }
-        if (!KLEINE_DATEIEN.includes(name)) continue;
-        try {
-          await schreibeEintrag(arbeitsDatei, e, path.join(dataDirPath(), name));
-          dateien++;
-        } catch (e2) { /* nicht schreibbar */ }
+        // Alle Pruefungen bestanden - jetzt umbenennen.
+        for (const p of geplant) {
+          fs.mkdirSync(path.dirname(p.ziel), { recursive: true });
+          try { fs.renameSync(p.staging, p.ziel); }
+          catch (e) {
+            try { if (fs.existsSync(p.ziel)) fs.unlinkSync(p.ziel); } catch (e2) { /* egal */ }
+            fs.renameSync(p.staging, p.ziel);
+          }
+          if (p.istProfil) profile++;
+          else dateien++;
+        }
+      } catch (e) {
+        return { ok: false, fehler: 'die Sicherung ist beschaedigt: ' + e.message, code: 'MANIFEST' };
+      } finally {
+        try { fs.rmSync(staging, { recursive: true, force: true }); } catch (e) { /* egal */ }
       }
-      return { ok: true, ordner: ziel, dateien, profile, geprueft: !!manifest };
+      return {
+        ok: true, ordner: ziel, dateien, profile,
+        nurProfil: !!gewaehlt, geprueft: !!manifest,
+      };
     } catch (e) {
       return { ok: false, fehler: 'die Sicherung ist kaputt: ' + e.message };
     } finally {
@@ -522,6 +577,7 @@ function speicherplatz() {
 
 module.exports = {
   erstelleOrdner, erstelleZip, liste, profileListe, wiederherstellen,
-  automatischeSicherung, speicherplatz, basisPfad,
+  automatischeSicherung, speicherplatz, basisPfad, raeumeTempAuf,
+  erlaube, quellErlaubt,
   MAX_AUTOSICHERUNGEN, KLEINE_DATEIEN,
 };

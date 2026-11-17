@@ -124,9 +124,13 @@ Dazu:
   Start bleibt dadurch schnell.
 - **Favoriten** zuerst, dazu ein **ICS-Export** für den Kalender.
 - **Immer im Vordergrund**: Der Timer lässt sich als kleines Fenster
-  öffnen und bleibt beim Spielen sichtbar.
+  öffnen und bleibt beim Spielen sichtbar. Events unter 5 Minuten
+  werden farbig markiert.
 - **Tagesübersicht** in der Seitenleiste: Vault, Gold und Status aller
-  Konten auf einen Blick.
+  Konten auf einen Blick, mit Häkchen für „Vault erledigt".
+- **Sitzungslimit pro Konto**: nach X Minuten wird GW2 freundlich
+  beendet und das Profil gesichert.
+- **Profil exportieren/importieren** direkt im Konto-Dialog.
 - **Reset-Zeiten** (täglich 00:00 UTC, wöchentlich Montag 07:30 UTC)
   sind eingetragen.
 - **Eigene Erinnerungen** lassen sich anlegen.
@@ -137,8 +141,9 @@ Dazu:
 
 - **Sicherung** der Config und der Konten (ZIP, mit Zeitstempel).
   Jede ZIP trägt ein Manifest mit Prüfsummen; Sicherungen mit Profilen
-  lassen sich zusätzlich mit einem Passwort verschlüsseln. Der
-  Sicherungsordner ist frei wählbar, und ein einzelnes Profil lässt
+  lassen sich zusätzlich mit einem Passwort verschlüsseln (`.zip.enc`).
+  Der Sicherungsordner ist frei wählbar, Sicherungen lassen sich aus
+  einer beliebigen Datei zurückspielen, und ein einzelnes Profil lässt
   sich wiederherstellen, ohne die Konten anzufassen.
   Die Sicherung enthält die `Local.dat` — damit kann jeder das
   Konto übernehmen, also **nicht weitergeben**.
@@ -540,15 +545,18 @@ gefahrlos weitergeben oder in ein Ticket hängen. Zum Wiederherstellen
 eigener Konten ist die vollständige Sicherung nötig.
 
 Mit **Mit Passwort schützen** wird die ganze ZIP mit AES-256-GCM
-verschlüsselt. Das Passwort wird nirgends gespeichert — ohne es lässt
-sich die Sicherung nicht mehr öffnen. Wie viele automatische
+verschlüsselt (Endung `.zip.enc`). Das Passwort wird nirgends
+gespeichert — ohne es lässt sich die Sicherung nicht mehr öffnen. Es
+muss zur Sicherheit zweimal eingegeben werden. Wie viele automatische
 Sicherungen behalten werden, steht in der Config (`backupAutoKeep`,
 Standard 5).
 
 Über **Sicherungsordner wählen** lässt sich ein anderer Ordner
-einstellen (z. B. OneDrive). Im Feld **Nur ein Profil wiederherstellen**
-steht standardmäßig „Alles"; wählst du dort eine `Local - ….dat`, wird
-nur dieses Profil ersetzt und die Konten bleiben unberührt.
+einstellen (z. B. OneDrive). Mit **Aus Datei …** lässt sich eine
+Sicherung von einem USB-Stick oder aus einem anderen Ordner
+zurückspielen. Im Feld **Nur ein Profil wiederherstellen** steht
+standardmäßig „Alles"; wählst du dort eine `Local - ….dat`, wird nur
+dieses Profil ersetzt und die Konten bleiben unberührt.
 
 > **Wichtig:** Sichern und Wiederherstellen sind nur erlaubt, solange
 > GW2 geschlossen ist. Eine laufende Sitzung schreibt `Local.dat`

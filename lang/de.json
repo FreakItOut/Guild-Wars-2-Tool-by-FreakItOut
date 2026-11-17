@@ -2,9 +2,11 @@
   "pass": {
     "title": "Passwort für die Sicherung",
     "label": "Passwort",
+    "repeat": "Passwort wiederholen",
     "ok": "OK",
     "cancel": "Abbrechen",
-    "missing": "Bitte ein Passwort eingeben."
+    "missing": "Bitte ein Passwort eingeben.",
+    "mismatch": "Die beiden Passwörter stimmen nicht überein."
   },
   "app": {
     "tagline": "Mehrere Konten · Auto-Login · Blish HUD · Webseiten",
@@ -132,6 +134,11 @@
     "exportFailed": "Export fehlgeschlagen: ",
     "importFailed": "Import fehlgeschlagen: ",
     "auto": "Auto",
+    "profileExport": "Profil exportieren",
+    "profileImport": "Profil importieren",
+    "profileExported": "Profil exportiert: {path}",
+    "profileImported": "Profil importiert: {name}",
+    "saveFirst": "Bitte das Konto zuerst speichern.",
     "displayName": "Anzeigename",
     "profileFile": "Profildatei (Local.dat-Kopie)",
     "apiKeyLabel": "GW2-API-Schlüssel (nur für dieses Konto)",
@@ -202,6 +209,9 @@
     "deleteFailedHint": "Der Eintrag bleibt in der Datei. Bitte den Ordner prüfen, in dem die EXE liegt.",
     "statsResetFailed": "Statistik konnte nicht zurueckgesetzt werden",
     "statsResetFailedHint": "Der Eintrag bleibt unverändert.",
+    "sessionLimitLabel": "Sitzungslimit (Minuten, 0 = aus)",
+    "sessionLimitHint": "Nach dieser Zeit wird GW2 freundlich beendet und das Profil gesichert.",
+    "sessionLimitReached": "Sitzungslimit erreicht ({min} Minuten) - GW2 wird beendet.",
     "notesLabel": "Notiz",
     "tagsLabel": "Tags (durch Komma getrennt)",
     "tagsPlaceholder": "z.B. PvE, Raid, Twink",
@@ -381,6 +391,7 @@
     "backupRestoredOne": "Profil wiederhergestellt: {name}",
     "backupDirChoose": "Sicherungsordner wählen",
     "backupDirChanged": "Sicherungen liegen jetzt in: {path}",
+    "restoreFromFile": "Sicherung aus Datei …",
     "noBackup": "Es gibt noch keine Sicherung.",
     "trash": "Papierkorb",
     "trashEmpty": "Alte (30 Tage) löschen",
@@ -492,6 +503,7 @@
     "deleteAllConfirm": "Wirklich ALLE Daten löschen? Config, Konten, Profile, Sicherungen und Caches werden entfernt. Das lässt sich nicht rückgängig machen.",
     "deleteAllConfirm2": "Letzte Warnung: Auch die Local.dat-Profile und alle Sicherungen werden gelöscht. Fortfahren?",
     "deleteAllDone": "Alle Daten gelöscht. Das Tool startet neu.",
+    "deleteAllPartial": "{count} Dateien waren gesperrt und konnten nicht gelöscht werden. Das Tool startet neu; bitte danach den Datenordner prüfen.",
     "deleteAllFailed": "Löschen fehlgeschlagen: {error}",
     "diagHint": "Der Bericht enthält Versionen, Pfade, Speichergrößen und die letzten Fehler. Er enthält keine Kontodaten.",
     "diagLoading": "Wird ermittelt …",
@@ -526,6 +538,10 @@
     "updateAvailable": "Version {version} ist verfügbar.",
     "updateDownloaded": "Das Update wurde geladen. Beim Neustart installieren.",
     "updateDownloading": "Update wird geladen …",
+    "updateProgress": "{percent} % ({received} von {total} MB)",
+    "updateCancel": "Download abbrechen",
+    "updateCanceled": "Der Download wurde abgebrochen.",
+    "updateNoSpace": "Auf der Festplatte ist nicht genug Platz für das Update.",
     "updateInstalled": "Das Update wird installiert. Die App startet neu.",
     "updateManual": "Für diesen Build gibt es nur die ZIP-Datei. Bitte die Release-Seite öffnen.",
     "updateFailed": "Das Update konnte nicht geladen werden: {error}",
@@ -876,7 +892,8 @@
   },
   "update": {
     "availableTitle": "Update verfügbar",
-    "availableBody": "Version {version} steht bereit. Einstellungen → Updates öffnen."
+    "availableBody": "Version {version} steht bereit. Einstellungen → Updates öffnen.",
+    "installFailed": "Der letzte Update-Austausch ist fehlgeschlagen. Details stehen in gw2-tool-update.log neben der EXE."
   },
   "mini": {
     "title": "Event-Timer",
@@ -951,6 +968,7 @@
     "refreshTitle": "Übersicht neu laden",
     "dailyTitle": "Tagesübersicht",
     "dailyRefresh": "Tagesübersicht neu laden",
+    "markDone": "Vault für heute als erledigt markieren",
     "loading": "Wird geladen …",
     "gold": "Gold",
     "gems": "Gems",

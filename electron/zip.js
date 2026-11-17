@@ -262,8 +262,15 @@ async function kopiereInStrom(quelle, aus) {
   });
 }
 
-// Einen Eintrag vorbereiten: komprimieren, CRC/SHA256 berechnen.
+// Einen Eintrag vorbereiten: einmal lesen, dabei komprimieren und
+// CRC/SHA256 berechnen.
+//
+// Wichtig: Hash und komprimierte Daten stammen aus DEMSELBEN Lesevorgang.
+// Vorher wurde die Quelle zweimal gelesen - aenderte sie sich dazwischen
+// (z. B. config.json), passte das Manifest nicht mehr zur ZIP und die
+// Sicherung wurde zu Recht verworfen.
 async function bereiteEintrag(eintrag, nr, basis) {
+  const { Transform } = require('stream');
   const name = String(eintrag.name || '').replace(/\\/g, '/');
   const quelle = eintrag.quelle;
   const puffer = eintrag.inhalt;
@@ -273,27 +280,22 @@ async function bereiteEintrag(eintrag, nr, basis) {
   const hash = crypto.createHash('sha256');
   let crc = crcStart();
   let rohGroesse = 0;
-  if (puffer) {
-    crc = crcUpdate(crc, puffer);
-    rohGroesse = puffer.length;
-    hash.update(puffer);
-  } else {
-    await new Promise((res, rej) => {
-      const r = fs.createReadStream(quelle);
-      r.on('data', d => { crc = crcUpdate(crc, d); rohGroesse += d.length; hash.update(d); });
-      r.on('error', rej);
-      r.on('end', res);
-    });
-  }
-  // Komprimierte Fassung in eine Zwischendatei schreiben.
   const compDatei = tmp + '.deflate';
   await new Promise((res, rej) => {
     const r = fs.createReadStream(quellePfad);
+    const messen = new Transform({
+      transform(chunk, _enc, cb) {
+        crc = crcUpdate(crc, chunk);
+        rohGroesse += chunk.length;
+        hash.update(chunk);
+        cb(null, chunk);
+      },
+    });
     const z = zlib.createDeflateRaw({ level: 6 });
     const aus = fs.createWriteStream(compDatei);
-    r.on('error', rej); z.on('error', rej); aus.on('error', rej);
-    aus.on('finish', res);
-    r.pipe(z).pipe(aus);
+    r.on('error', rej); messen.on('error', rej); z.on('error', rej); aus.on('error', rej);
+    aus.on('finish', () => res(undefined));
+    r.pipe(messen).pipe(z).pipe(aus);
   });
   let compGroesse = 0;
   try { compGroesse = fs.statSync(compDatei).size; } catch (e) { compGroesse = 0; }
@@ -348,7 +350,7 @@ async function schreibeZipStrom(eintraege, ziel, optionen) {
     // write + optional drain
     const schreiben = async (buf) => {
       if (!aus.write(buf)) {
-        await new Promise((res) => aus.once('drain', res));
+        await new Promise((res) => aus.once('drain', () => res(undefined)));
       }
       offset += buf.length;
     };
@@ -410,7 +412,7 @@ async function schreibeZipStrom(eintraege, ziel, optionen) {
     ende.writeUInt32LE(cdStart, 16);
     ende.writeUInt16LE(0, 20);
     await schreiben(ende);
-    await new Promise((res, rej) => { aus.on('finish', res); aus.on('error', rej); aus.end(); });
+    await new Promise((res, rej) => { aus.on('finish', () => res(undefined)); aus.on('error', rej); aus.end(); });
     return { dateien: alle.length, groesse: offset, eintraege: alle.map(e => ({ name: e.name, sha256: e.sha256, groesse: e.rohGroesse })) };
   } finally {
     for (const p of aufraeumen) { try { fs.unlinkSync(p); } catch (e) { /* schon weg */ } }
@@ -476,7 +478,7 @@ async function stromEintrag(datei, eintrag, onDaten) {
       if (onDaten) onDaten(d);
     });
     quelle.on('error', rej);
-    quelle.on('end', res);
+    quelle.on('end', () => res(undefined));
     r.on('error', rej);
   });
   return { crc: crcEnde(crc), groesse };

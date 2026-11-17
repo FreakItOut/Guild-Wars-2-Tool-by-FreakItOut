@@ -4,7 +4,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { ipcMain, dialog, shell, app } = require('electron');
+const { ipcMain, dialog, shell, app, BrowserWindow, session } = require('electron');
 const gw2window = require('../gw2window');
 const gw2api = require('../api');
 const api = require('../api');
@@ -290,7 +290,18 @@ function registriere(ctx) {
       return { ok: false, fehler: 'gw2-laeuft', code: 'GW2_LAEUFT' };
     }
     const entfernt = [];
+    const fehlgeschlagen = [];
     const ordner = dataDirPath();
+    // Erst die anderen Fenster schliessen und den Browser-Speicher
+    // leeren - sonst halten Chromium und die Web-Reiter die Dateien
+    // unter "Network"/"Local Storage" noch offen.
+    try {
+      for (const w of BrowserWindow.getAllWindows()) {
+        if (w !== mainWindow()) { try { w.destroy(); } catch (e) { /* egal */ } }
+      }
+      await session.defaultSession.clearStorageData();
+      await new Promise(r => setTimeout(r, 300));
+    } catch (e) { log.trotz(e, 'main.beenden'); }
     const dateien = /^(config\.json.*|theme\.json|localdaten\.json|eventplan\.json|automationsprotokoll-.*\.txt|rendererfehler\.log.*|\.gw2-sperre|Local State|Preferences|DIPS|DIPS-wal|declarative_performance_observer\.db(-journal)?)$/i;
     const verzeichnisse = /^(sicherung|Partitions|Cache|Code Cache|GPUCache|DawnGraphiteCache|DawnWebGPUCache|blob_storage|ShaderCache|Crashpad|Local Storage|Session Storage|Network)$/i;
     try {
@@ -303,7 +314,7 @@ function registriere(ctx) {
           if (st.isDirectory()) fs.rmSync(voll, { recursive: true, force: true });
           else fs.unlinkSync(voll);
           entfernt.push(name);
-        } catch (e) { log.trotz(e, 'main.beenden'); }
+        } catch (e) { fehlgeschlagen.push(name); log.trotz(e, 'main.beenden'); }
       }
     } catch (e) {
       return { ok: false, fehler: e.message };
@@ -316,19 +327,29 @@ function registriere(ctx) {
       if (eigener) {
         const basis = path.resolve(eigener);
         for (const name of fs.readdirSync(basis)) {
-          if (!/\.(zip|zip\.klar)$/i.test(name)) continue;
+          if (!/\.(zip|zip\.enc)$/i.test(name)) continue;
           try { fs.unlinkSync(path.join(basis, name)); entfernt.push(path.join(basis, name)); }
-          catch (e) { /* egal */ }
+          catch (e) { fehlgeschlagen.push(path.join(basis, name)); }
         }
       }
     } catch (e) { /* kein eigener Ordner */ }
-    log.logHinweis('main.beenden', 'Alle Nutzerdaten geloescht: ' + entfernt.length + ' Eintraege');
+    // Die Sammelberichte liegen in "Dokumente" und gehoeren auch dazu.
+    try {
+      const docs = app.getPath('documents');
+      for (const name of fs.readdirSync(docs)) {
+        if (!/^gw2-tool-bericht-.*\.zip$/i.test(name)) continue;
+        try { fs.unlinkSync(path.join(docs, name)); entfernt.push(path.join(docs, name)); }
+        catch (e) { fehlgeschlagen.push(path.join(docs, name)); }
+      }
+    } catch (e) { /* kein Dokumente-Ordner */ }
+    log.logHinweis('main.beenden', 'Alle Nutzerdaten geloescht: ' + entfernt.length + ' Eintraege'
+      + (fehlgeschlagen.length ? ', ' + fehlgeschlagen.length + ' gesperrt' : ''));
     // Kurz warten, damit die Antwort noch beim Renderer ankommt.
     setTimeout(() => {
       try { app.relaunch(); } catch (e) { /* egal */ }
       try { app.exit(0); } catch (e) { /* egal */ }
-    }, 800);
-    return { ok: true, entfernt: entfernt.length };
+    }, 1200);
+    return { ok: true, entfernt: entfernt.length, fehlgeschlagen };
   });
 
   // Den Diagnosebericht als Textdatei speichern.

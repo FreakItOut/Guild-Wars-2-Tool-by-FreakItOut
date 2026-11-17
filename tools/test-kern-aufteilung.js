@@ -51,7 +51,7 @@ test('3: settings.js ist klein', () => {
 });
 
 test('4: alle Settings-Module sind vorhanden und klein genug', () => {
-  const erwartet = ['dialog.js', 'suche.js', 'update.js', 'daten.js',
+  const erwartet = ['dialog.js', 'suche.js', 'update.js', 'daten.js', 'sicherung.js',
     'protokoll.js', 'blish.js', 'kalibrieren.js', 'theme.js'];
   for (const name of erwartet) {
     assert.ok(fs.existsSync(path.join(settingsOrdner, name)), name + ' fehlt');

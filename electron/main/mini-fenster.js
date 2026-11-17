@@ -26,7 +26,8 @@ function zeichnen() {
   }
   ziel.innerHTML = liste.map(e => {
     const aktiv = !!e.aktiv;
-    return '<div class="eintrag' + (aktiv ? ' laeuft' : '') + '">'
+    const bald = !aktiv && e.minuten != null && e.minuten <= 5;
+    return '<div class="eintrag' + (aktiv ? ' laeuft' : (bald ? ' bald' : '')) + '">'
       + '<div><span class="name">' + text(e.name) + '</span>'
       + '<span class="zone">' + text(e.zone) + '</span></div>'
       + '<span class="zeit">' + text(e.zeit) + '</span>'

@@ -8,7 +8,7 @@
 // normalen Symbolen zu unterscheiden. Ohne sie wuerde er jedes
 // Symbol als "unbekannt" melden.
 //
-// Erzeugt aus 30 Dateien.
+// Erzeugt aus 31 Dateien.
 window.__gw2Symbole = {
   // gemeinsam.js
   'groesseText': true, 'neueId': true, 'profilName': true,
@@ -21,7 +21,8 @@ window.__gw2Symbole = {
   'setzeStatuses': true, 'setzeZustand': true, 'statuses': true, 'zustand': true,
   // accounts.js
   '_wechselLaeuft': true, 'accImportFile': true, 'btnAccApiKeyDelete': true, 'btnAccResetStats': true, 'btnExport': true, 'btnImport': true,
-  'healthCheck': true, 'onAccountAction': true, 'openAccountModal': true, 'showError': true, 'statistikZuruecksetzen': true, 'updateRunningBox': true,
+  'btnProfileExport': true, 'btnProfileImport': true, 'healthCheck': true, 'onAccountAction': true, 'openAccountModal': true, 'showError': true,
+  'statistikZuruecksetzen': true, 'updateRunningBox': true,
   // setup.js
   '_setupKontoId': true, '_setupSchritt': true, '_setupSchritte': true, 'setupAnbieterErkennen': true, 'setupArbeitsKonto': true, 'setupBlishSuchen': true,
   'setupEinmessen': true, 'setupFertig': true, 'setupFuellung': true, 'setupFundorteFuellen': true, 'setupGewaehltesKonto': true, 'setupKontenFuellen': true,
@@ -52,13 +53,13 @@ window.__gw2Symbole = {
   'naechsterWoechentlicherReset': true, 'sortiereErweiterungen': true, 'spawnMinuten': true,
   // eventtimer.js
   'TYP_EN': true, '_erinnerTimer': true, '_erinnert': true, '_evCountElems': true, '_evPlan': true, '_evPlanTimerId': true,
-  '_evQuelle': true, '_evTimerId': true, '_evTimerSichtbar': true, '_evZustand': true, '_planCache': true, 'beobachteSichtbarkeit': true,
-  'btnAddOwnEvent': true, 'dauerBis': true, 'evFavoriten': true, 'evFilterwerte': true, 'evName': true, 'evTyp': true,
-  'evZone': true, 'exportiereIcs': true, 'fuelleEvFilter': true, 'gebiet': true, 'icsDatum': true, 'icsTextWert': true,
-  'invalidatePlanCache': true, 'istEvFavorit': true, 'ladeEvPlan': true, 'ladeEventtimer': true, 'passeTimerAnSichtbarkeitAn': true, 'pruefeEigeneErinnerungen': true,
-  'sendeMiniListe': true, 'spracheIstEn': true, 'startEventTimer': true, 'starteEigeneErinnerungen': true, 'startePlanAktualisierung': true, 'stopEventTimer': true,
-  'tickEventliste': true, 'toggleEvFavorit': true, 'uebernimmPlan': true, 'zeichneAlle': true, 'zeichneEventliste': true, 'zeichneResets': true,
-  'zeitAnzeige': true,
+  '_evQuelle': true, '_evTimerId': true, '_evTimerSichtbar': true, '_evZustand': true, '_miniSendeZeit': true, '_planCache': true,
+  'beobachteSichtbarkeit': true, 'btnAddOwnEvent': true, 'dauerBis': true, 'evFavoriten': true, 'evFilterwerte': true, 'evName': true,
+  'evTyp': true, 'evZone': true, 'exportiereIcs': true, 'fuelleEvFilter': true, 'gebiet': true, 'icsDatum': true,
+  'icsTextWert': true, 'invalidatePlanCache': true, 'istEvFavorit': true, 'ladeEvPlan': true, 'ladeEventtimer': true, 'passeTimerAnSichtbarkeitAn': true,
+  'pruefeEigeneErinnerungen': true, 'sendeMiniListe': true, 'spracheIstEn': true, 'startEventTimer': true, 'starteEigeneErinnerungen': true, 'startePlanAktualisierung': true,
+  'stopEventTimer': true, 'tickEventliste': true, 'toggleEvFavorit': true, 'uebernimmPlan': true, 'zeichneAlle': true, 'zeichneEventliste': true,
+  'zeichneResets': true, 'zeitAnzeige': true,
   // shortcuts.js
   'FONT_KEY': true, 'KURZEL_LISTE': true, 'NOTIF_KEY': true, 'benachrichtigungenAktiv': true, 'btnShortcutClose': true, 'btnShortcuts': true,
   'holeSchriftGroesse': true, 'initTastenkuerzel': true, 'setzeBenachrichtigungen': true, 'setzeSchriftGroesse': true, 'tabReihe': true, 'verarbeiteKuerzel': true,
@@ -103,10 +104,11 @@ window.__gw2Symbole = {
   '_updateVerfuegbar': true, 'btnUpdateCheck': true, 'btnUpdateDownload': true, 'btnUpdateInstall': true, 'btnUpdateReleases': true, 'installiereUpdate': true,
   'ladeUpdateHerunter': true, 'pruefeUpdate': true,
   // settings/daten.js
-  'btnBackupDir': true, 'btnClearWebCache': true, 'btnDeleteAll': true, 'btnDiagBundle': true, 'btnDiagCopy': true, 'btnDiagRefresh': true,
-  'btnDiagSave': true, 'btnEmptyTrash': true, 'btnLoadLogFile': true, 'btnOpenLocalDir': true, 'btnOpenLog': true, 'btnOpenProfileDir': true,
-  'btnPurgeTrash': true, 'btnRestoreBackup': true, 'btnTrash': true, 'btnTrashAll': true, 'fuelleLogListe': true, 'logListe': true,
-  'ordnerOeffnen': true,
+  'btnClearWebCache': true, 'btnDeleteAll': true, 'btnDiagBundle': true, 'btnDiagCopy': true, 'btnDiagRefresh': true, 'btnDiagSave': true,
+  'btnEmptyTrash': true, 'btnLoadLogFile': true, 'btnOpenLocalDir': true, 'btnOpenLog': true, 'btnOpenProfileDir': true, 'btnPurgeTrash': true,
+  'btnTrash': true, 'btnTrashAll': true, 'fuelleLogListe': true, 'logListe': true, 'ordnerOeffnen': true,
+  // settings/sicherung.js
+  'btnBackupDir': true, 'btnRestoreBackup': true, 'btnRestoreFromFile': true,
   // settings/protokoll.js
   'btnClearErrorLog': true, 'btnErrorLog': true, 'btnExportCsv': true, 'zeigeTextFenster': true,
   // settings/blish.js

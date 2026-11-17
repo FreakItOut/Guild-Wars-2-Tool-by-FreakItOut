@@ -7,9 +7,11 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
+    "prestart": "node tools/start-vorbereiten.js",
     "dev": "electron .",
+    "predev": "node tools/start-vorbereiten.js",
     "check:types": "tsc --noEmit -p tsconfig.json",
-    "check:js": "tsc --noEmit -p tsconfig.check.json",
+    "check:js": "tsc --noEmit -p tsconfig.js-check.json",
     "migrate:i18n": "node tools/migriere-sprachen.js",
     "fix:encoding": "node tools/repariere-encoding.js",
     "check:i18n": "node tools/check-i18n.js",
@@ -77,14 +79,6 @@
     "type": "git",
     "url": "https://github.com/FreakItOut/GW2-Tool.git"
   },
-  "publish": [
-    {
-      "provider": "github",
-      "owner": "FreakItOut",
-      "repo": "GW2-Tool",
-      "releaseType": "release"
-    }
-  ],
   "electronFuses": {
     "runAsNode": false,
     "onlyLoadAppFromAsar": true,

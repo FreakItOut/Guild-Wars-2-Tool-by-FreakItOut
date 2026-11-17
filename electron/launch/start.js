@@ -46,7 +46,6 @@ function registriere(zustand) {
   // ------------------------------------------------------------
     // ihn verwenden kann.
     // Wichtig: die Starts werden SERIALISIERT.
-    //
     // Zwischen der Pruefung ("laeuft schon?") und dem Spawn liegen
     // mehrere awaits - darunter das Kopieren von 65 MB. Zwei schnelle
     // Klicks auf "Start" kommen beide durch und legen ihr Profil ueber
@@ -288,6 +287,7 @@ function registriere(zustand) {
   
       const launch = { accountId, gw2, blish: null, profile: pp, localDat: ld, cancelled: false, startedAt: Date.now(), crashSnap: crashSnap, win: null, exitCode: null, playtimeGezaehlt: false, admin: false, steamTimer: null };
       launches.set(accountId, launch);
+      zustand.setzeSitzungslimit(accountId, launch, acc && acc.sessionLimitMinutes);
       // Steam-Modus: Exit per Polling. Der Timer beendet sich selbst,
       // sobald der Eintrag weg oder abgebrochen ist. unref() haelt das
       // Beenden der App nicht auf.

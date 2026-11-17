@@ -390,9 +390,13 @@ function sendeMiniListe(liste) {
     const s = naechsterSpawn(e);
     const aktiv = laeuftGerade(e);
     let zeit = t('ev.noSchedule');
+    let minuten = null;
     if (aktiv) zeit = t('ev.endsAt');
-    else if (s) zeit = dauerBis(s);
-    return { name: evName(e), zone: evZone(e), aktiv, zeit };
+    else if (s) {
+      zeit = dauerBis(s);
+      minuten = Math.max(0, Math.round((new Date(s).getTime() - Date.now()) / 60000));
+    }
+    return { name: evName(e), zone: evZone(e), aktiv, zeit, minuten };
   });
   window.api.miniUpdate(out);
 }
@@ -650,6 +654,13 @@ function zeichneAlle() {
   zeichneResets();
   tickEventliste();
   aktualisiereTitel();
+  // Das Mini-Fenster regelmaessig mitziehen - sonst bleibt dort
+  // "in 5 Min." stehen, bis die Liste neu aufgebaut wird.
+  const jetzt = Date.now();
+  if (jetzt - _miniSendeZeit > 15000) {
+    _miniSendeZeit = jetzt;
+    try { sendeMiniListe(evFilterwerte()); } catch (e) { logError('eventtimer.zeichnen', e); }
+  }
 }
 
 
@@ -698,6 +709,7 @@ let _evTimerId = null;
 // sieht. Mit document.hidden wird der Timer angehalten, sobald das
 // Fenster im Hintergrund ist.
 let _evTimerSichtbar = true;
+let _miniSendeZeit = 0;
 
 function startEventTimer() {
   // Wichtig: ohne "frisch". Der Plan kommt aus dem Cache des

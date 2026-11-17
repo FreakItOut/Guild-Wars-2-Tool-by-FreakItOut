@@ -369,6 +369,7 @@ if (einzigeInstanz) app.whenReady().then(() => {
   // 60 MB - taeglich waeren das nach einem Jahr 20 GB.
   try {
     const backup = require('./backup');
+    backup.raeumeTempAuf();
     backup.automatischeSicherung().then(r => {
       if (r && r.ok && !r.uebersprungen) logToRenderer('', 'Automatische Sicherung angelegt: ' + path.basename(r.ordner));
     }).catch(() => { /* die Sicherung darf den Start nie verhindern */ });
@@ -588,6 +589,10 @@ ipcMain.handle('i18n:setLang', (_, lang) => { ladeMainSprache(lang); return true
   // nicht verzoegert.
   try {
     update.planeUpdatePruefungen();
+    const protokoll = update.pruefeUpdateProtokoll();
+    if (protokoll && protokoll.ok === false) {
+      try { logToRenderer('', tMain('update.installFailed')); } catch (e) { /* egal */ }
+    }
   } catch (e) { log.trotz(e, 'main.updatePlan'); }
 
 ipcMain.handle('account:setPassword', (_, accountId, password) => {

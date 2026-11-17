@@ -30,6 +30,7 @@ const DATEIEN = [
   'core/logging.js', 'core/modals.js', 'core/webviews.js',
   'core/farm.js', 'core/protokoll.js', 'core/konto.js',
   'settings/dialog.js', 'settings/suche.js', 'settings/update.js', 'settings/daten.js',
+  'settings/sicherung.js',
   'settings/protokoll.js', 'settings/blish.js', 'settings/kalibrieren.js', 'settings/theme.js',
 ];
 

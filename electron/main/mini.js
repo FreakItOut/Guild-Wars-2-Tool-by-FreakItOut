@@ -68,8 +68,12 @@ function oeffnen(ctx) {
     });
     fenster.setMenuBarVisibility(false);
     fenster.setAlwaysOnTop(true, 'screen-saver');
+    // Wichtig: KEIN setParentWindow. Ein untergeordnetes Fenster
+    // verschwindet mit dem Hauptfenster (Minimieren/Tray) - genau dann
+    // braucht man den Timer beim Spielen. Nur beim echten Schliessen
+    // des Hauptfensters wird auch der Timer beendet.
     if (host && !host.isDestroyed()) {
-      try { fenster.setParentWindow(host); } catch (e) { /* nicht ueberall erlaubt */ }
+      host.once('closed', () => { try { schliessen(); } catch (e) { /* egal */ } });
     }
     fenster.loadFile(path.join(__dirname, 'mini.html')).catch((e) => {
       log.trotz(e, 'main.paletteLaden');
