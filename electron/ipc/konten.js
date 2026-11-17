@@ -26,6 +26,8 @@ function registriere(ctx) {
   const neueId = ctx.neueId;
   const slugify = ctx.slugify;
   const nowIso = ctx.nowIso;
+  const isGw2Running = ctx.isGw2Running;
+  const mainWindow = ctx.mainWindow;
 
   // Ausgelagert aus main.js. Die Handler liegen bei den anderen
   // einfachen Handlern.
@@ -240,13 +242,21 @@ function registriere(ctx) {
   //
   // Wird ein Ordner angegeben, wird dieser verwendet. Ohne Angabe
   // wird die neueste Sicherung genommen.
-  ipcMain.handle('backup:restore', async (_, ordner, passwort) => {
+  ipcMain.handle('backup:restore', async (_, ordner, passwort, nurProfil) => {
     try {
       // Wichtig: nur aus dem Sicherungsordner lesen. Sonst koennte
       // ein fremder Pfad dazu fuehren, dass Dateien von irgendwoher
       // kopiert werden.
-      const backup = require('../backup');
-      return backup.wiederherstellen(ordner, passwort);
+      // Wichtig: Waehrend GW2 laeuft, wuerde die laufende Sitzung das
+      // wiederhergestellte Profil beim Beenden ueberschreiben. Deshalb
+      // ist Wiederherstellen nur bei geschlossenem GW2 erlaubt.
+      if (typeof isGw2Running === 'function' && isGw2Running()) {
+        return { ok: false, fehler: 'gw2-laeuft', code: 'GW2_LAEUFT' };
+      }
+      // Wichtig: nur aus dem Sicherungsordner lesen. Sonst koennte
+      // ein fremder Pfad dazu fuehren, dass Dateien von irgendwoher
+      // kopiert werden.
+      return backup.wiederherstellen(ordner, passwort, nurProfil);
     } catch (e) {
       return { ok: false, fehler: e.message };
     }
@@ -257,6 +267,46 @@ function registriere(ctx) {
     try {
       const backup = require('../backup');
       return { ok: true, sicherungen: backup.liste() };
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
+
+  // Die Profilnamen in einer Sicherung.
+  ipcMain.handle('backup:profiles', async (_, datei, passwort) => {
+    try {
+      const backup = require('../backup');
+      return backup.profileListe(datei, passwort);
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
+
+  // Den Sicherungsordner waehlen.
+  ipcMain.handle('backup:chooseDir', async () => {
+    try {
+      const w = mainWindow && mainWindow();
+      const r = await dialog.showOpenDialog(w || undefined, {
+        title: tMain('set.backupDirChoose'),
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (r.canceled || !r.filePaths || !r.filePaths.length) {
+        return { ok: false, abgebrochen: true };
+      }
+      const cfg = loadConfig();
+      cfg.backupDir = r.filePaths[0];
+      saveConfig(cfg);
+      return { ok: true, ordner: r.filePaths[0] };
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
+
+  // Den aktuellen Sicherungsordner anzeigen.
+  ipcMain.handle('backup:dir', async () => {
+    try {
+      const backup = require('../backup');
+      return { ok: true, ordner: backup.basisPfad() };
     } catch (e) {
       return { ok: false, fehler: e.message };
     }

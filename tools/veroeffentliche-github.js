@@ -75,10 +75,44 @@ function sha256(datei) {
   });
 }
 
+// Nur die Artefakte der aktuellen Version hochladen.
+//
+// Wichtig: In dist/ liegen oft noch Reste der vorherigen Version. Ohne
+// diese Pruefung landete ein 1.1.2-Installer unter dem Tag v1.2.0.
+function pruefeArtefaktVersion(artefakte) {
+  const falsch = artefakte
+    .filter(a => /\.(exe|zip|blockmap)$/i.test(a.name))
+    .filter(a => !a.name.includes(version));
+  if (falsch.length) {
+    fehler('diese Artefakte gehoeren nicht zu ' + version + ': ' + falsch.map(a => a.name).join(', '));
+  }
+  const yml = artefakte.find(a => /^latest\.yml$/i.test(a.name));
+  if (yml) {
+    const text = fs.readFileSync(yml.voll, 'utf8');
+    const m = text.match(/^\s*version:\s*([^\s]+)/m);
+    if (m && m[1].trim() !== version) {
+      fehler('latest.yml nennt Version ' + m[1].trim() + ', package.json sagt ' + version);
+    }
+  }
+}
+
+// Den Abschnitt der aktuellen Version aus dem Changelog holen.
+function notesFuerVersion() {
+  const changelog = path.join(wurzel, 'CHANGELOG.md');
+  if (!fs.existsSync(changelog)) return '';
+  const text = fs.readFileSync(changelog, 'utf8');
+  const start = text.search(new RegExp('^##\\s+' + version.replace(/\./g, '\\.') + '\\b', 'm'));
+  if (start < 0) return text.slice(0, 4000);
+  const rest = text.slice(start);
+  const naechste = rest.slice(1).search(/^##\s/m);
+  return (naechste > 0 ? rest.slice(0, naechste + 1) : rest).trim();
+}
+
 async function main() {
   if (!version) fehler('package.json hat keine version.');
   const artefakte = sammleArtefakte();
   if (!artefakte.length) fehler('keine Artefakte in dist/ gefunden.');
+  pruefeArtefaktVersion(artefakte);
   if (trocken) {
     console.log('Trockenlauf - gefunden:');
     for (const a of artefakte) console.log('  ' + a.name + '  ' + a.groesse + ' Bytes');
@@ -110,18 +144,27 @@ async function main() {
   }
   const tag = 'v' + version;
   const vorhanden = spawnSync('gh', ['release', 'view', tag], { encoding: 'utf8' });
-  const dateien = fs.readdirSync(zielOrdner).map(n => path.join(zielOrdner, n));
+  const dateien = fs.readdirSync(zielOrdner)
+    .filter(n => n !== 'RELEASE_NOTES.md')
+    .map(n => path.join(zielOrdner, n));
+  // Release-Notes nur fuer die aktuelle Version - nicht das ganze
+  // Changelog. Die Datei liegt neben den Artefakten, wird aber nicht
+  // mit hochgeladen (deshalb erst nach "dateien" schreiben).
+  const notesDatei = path.join(zielOrdner, 'RELEASE_NOTES.md');
+  fs.writeFileSync(notesDatei, notesFuerVersion() + '\n', 'utf8');
   const gemeinsam = ['--repo', 'FreakItOut/GW2-Tool'];
   if (vorhanden.status === 0) {
     console.log('\nRelease ' + tag + ' gibt es schon - Dateien werden ergaenzt.');
     const r = spawnSync('gh', ['release', 'upload', tag, ...dateien, '--clobber', ...gemeinsam], { stdio: 'inherit' });
     if (r.status !== 0) fehler('gh release upload ist fehlgeschlagen.');
+    const n = spawnSync('gh', ['release', 'edit', tag, '--notes-file', notesDatei, ...gemeinsam], { stdio: 'inherit' });
+    if (n.status !== 0) fehler('gh release edit ist fehlgeschlagen.');
   } else {
     console.log('\nRelease ' + tag + ' wird angelegt.');
     const r = spawnSync('gh', [
       'release', 'create', tag, ...dateien,
       '--title', 'FreakItOut\'s GW2 Tool ' + version,
-      '--notes-file', path.join(wurzel, 'CHANGELOG.md'),
+      '--notes-file', notesDatei,
       ...gemeinsam,
     ], { stdio: 'inherit' });
     if (r.status !== 0) fehler('gh release create ist fehlgeschlagen.');

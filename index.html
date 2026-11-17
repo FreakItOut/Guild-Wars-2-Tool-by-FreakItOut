@@ -111,6 +111,13 @@
             <div id="dashInfo" class="muted small"></div>
           </section>
           <section class="card">
+            <div class="section-head" style="margin:0 0 6px">
+              <h3 style="margin:0"><span data-i18n="dash.dailyTitle">Tagesübersicht</span></h3>
+              <button id="dailyRefresh" type="button" class="btn btn-sm" data-i18n-title="dash.dailyRefresh" data-i18n-aria-label="dash.dailyRefresh" title="Tagesübersicht neu laden" aria-label="Tagesübersicht neu laden">⟳</button>
+            </div>
+            <div id="dailyBox" class="muted small" data-i18n="dash.loading">Wird geladen …</div>
+          </section>
+          <section class="card">
             <h3><span data-i18n="acc.runningActions">Laufende Aktionen</span></h3>
             <div id="runningBox" class="muted small"><span data-i18n="acc.noneRunning">Kein Konto gestartet.</span></div>
           </section>
@@ -186,6 +193,7 @@
   <input id="evOwnZone" type="text" placeholder="Ort" data-i18n-placeholder="set.ownEventZone" />
   <button id="btnAddOwnEvent" type="button" class="btn btn-sm" data-i18n="set.ownEventAdd">Eigenes Ereignis</button>
   <button id="btnEvIcs" type="button" class="btn btn-sm" data-i18n="ev.icsButton">Als ICS exportieren</button>
+  <button id="btnEvMini" type="button" class="btn btn-sm" data-i18n="ev.miniButton" title="Event-Timer als kleines Fenster">Immer im Vordergrund</button>
   <span id="evOwnInfo" class="muted small"></span>
   <span id="evIcsInfo" class="muted small" aria-live="polite"></span>
 </div>
@@ -721,6 +729,14 @@
             <input id="setBackupEncrypt" type="checkbox" />
             <span data-i18n="set.backupEncrypt">Mit Passwort schützen</span>
           </label>
+          <label><span data-i18n="set.restoreProfile">Nur ein Profil wiederherstellen</span>
+            <select id="setRestoreProfil" class="btn btn-sm"></select>
+            <span class="muted small"><span data-i18n="set.restoreProfileHint">Leer = alles. Ein einzelnes Profil lässt die Konten und Einstellungen unberührt.</span></span>
+          </label>
+          <div class="row">
+            <button id="btnBackupDir" type="button" class="btn btn-sm" data-i18n="set.backupDirChoose">Sicherungsordner wählen</button>
+            <span id="setBackupDir" class="muted small"></span>
+          </div>
           <label><span data-i18n="set.trashList">Papierkorb</span>
             <div class="row">
               <select id="setTrashListe" class="btn btn-sm"></select>
@@ -800,6 +816,7 @@
           <button id="btnDiagCopy" type="button" class="btn btn-sm" data-i18n="set.diagCopy">Bericht kopieren</button>
           <button id="btnDiagSave" type="button" class="btn btn-sm" data-i18n="set.diagSave">Bericht speichern</button>
           <button id="btnDiagBundle" type="button" class="btn btn-sm btn-primary" data-i18n="set.diagBundle">Sammelbericht (ZIP)</button>
+          <button id="btnDeleteAll" type="button" class="btn btn-sm" data-i18n="set.deleteAll">Alle Daten löschen</button>
           <span id="setDiagInfo" class="muted small" aria-live="polite"></span>
         </div>
         <pre id="setDiagText" class="diag-text" aria-live="polite"></pre>

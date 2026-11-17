@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "description": "FreakItOut's GW2 Tool – Multi-Account Launcher mit Auto-Login, Blish HUD, Farming-, Handels-, Build- und Guide-Webseiten",
   "main": "electron/main.js",
-  "author": "FrakItOut",
+  "author": "FreakItOut",
   "license": "MIT",
   "scripts": {
     "start": "electron .",

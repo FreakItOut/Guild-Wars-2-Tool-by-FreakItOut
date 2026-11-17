@@ -25,6 +25,8 @@ const { spawn } = require('child_process');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const log = require('./logging');
+const { loadConfig, saveConfig } = require('./config');
+const { tMain } = require('./i18n');
 const { vergleicheVersionen, waehleFuerInstallation, summeFuer } = require('./update-logik');
 
 const REPO = 'FreakItOut/GW2-Tool';
@@ -34,6 +36,10 @@ const RELEASES_URL = 'https://github.com/' + REPO + '/releases';
 // Der zuletzt heruntergeladene Stand. Ohne ihn wuerde "Installieren"
 // nach einem Neustart des Fensters nichts mehr finden.
 let _download = null;
+
+// Die zuletzt gefundene neue Version (fuer Tray und Meldung).
+let _verfuegbar = null;
+let _gemeldet = '';
 
 function istUpdateFaehig() {
   return true;
@@ -98,11 +104,17 @@ async function pruefeUpdate() {
     const version = String((info && info.tag_name) || (info && info.name) || '').replace(/^v/i, '');
     if (!version) return { ok: true, verfuegbar: false, grund: 'keinFeed' };
     if (vergleicheVersionen(version, app.getVersion()) <= 0) {
+      _verfuegbar = null;
       return { ok: true, verfuegbar: false, aktuelleVersion: app.getVersion() };
     }
     const assets = Array.isArray(info.assets) ? info.assets : [];
     const wahl = waehleFuerInstallation(assets, istPortableInstallation());
     const gewaehlt = wahl.asset || null;
+    _verfuegbar = {
+      version,
+      seite: String(info.html_url || RELEASES_URL),
+      art: wahl.art,
+    };
     return {
       ok: true,
       verfuegbar: true,
@@ -127,6 +139,33 @@ async function pruefeUpdate() {
     return { ok: true, verfuegbar: false, grund: 'keinFeed' };
   }
 }
+
+// Die zuletzt gefundene neue Version (oder null).
+function verfuegbaresUpdate() {
+  return _verfuegbar;
+}
+
+// Einmal pro Version eine Windows-Meldung zeigen.
+//
+// Wichtig: Die Pruefung laeuft im Hintergrund. Ohne Meldung erfaehrt
+// der Nutzer nie davon, weil er den Einstellungsdialog nicht offen hat.
+function meldeUpdate() {
+  if (!_verfuegbar || _gemeldet === _verfuegbar.version) return;
+  _gemeldet = _verfuegbar.version;
+  try {
+    const { Notification } = require('electron');
+    if (Notification.isSupported()) {
+      new Notification({
+        title: tMain('update.availableTitle'),
+        body: tMain('update.availableBody').replace('{version}', _verfuegbar.version),
+        icon: path.join(__dirname, '..', 'logo.png'),
+      }).show();
+    }
+  } catch (e) { log.trotz(e, 'update.plan'); }
+}
+
+// i18n im Hauptprozess - separat, damit der Name nicht mit dem
+// lokalen "t" kollidiert.
 
 // Eine Datei herunterladen und dabei den Fortschritt nicht im
 // Speicher halten (97 MB waeren sonst kurz doppelt vorhanden).
@@ -219,7 +258,15 @@ async function ladeUpdateHerunter() {
       try { fs.unlinkSync(ziel); } catch (e) { /* egal */ }
       return { ok: false, fehler: 'Pruefsumme stimmt nicht (' + summe.berechnet + ')' };
     }
-    _download = { pfad: ziel, art: info.art, version: info.version };
+    _download = { pfad: ziel, art: info.art, version: info.version, sha256: summe.berechnet };
+    // Wichtig: den Stand merken. Sonst ist "Beim Neustart
+    // installieren" nach einem Neustart wertlos - der Pfad lebte nur
+    // im Arbeitsspeicher.
+    try {
+      const cfg = loadConfig();
+      cfg.updateDownloaded = { ..._download, geladen: new Date().toISOString() };
+      saveConfig(cfg);
+    } catch (e) { log.trotz(e, 'update.download'); }
     log.logHinweis('update', 'Update ' + info.version + ' geladen: ' + ziel);
     return { ok: true, datei: ziel, art: info.art, version: info.version, sha256: summe.berechnet };
   } catch (e) {
@@ -260,6 +307,16 @@ function tauschePortable(neu, alt, pid) {
 
 // Die App beenden und das Update installieren.
 function starteUpdateInstallation() {
+  // Nach einem Neustart steht der Stand in der Config. Nur benutzen,
+  // wenn die Datei noch da ist.
+  if (!_download) {
+    try {
+      const gespeichert = loadConfig().updateDownloaded;
+      if (gespeichert && gespeichert.pfad && fs.existsSync(gespeichert.pfad)) {
+        _download = gespeichert;
+      }
+    } catch (e) { log.trotz(e, 'update.install'); }
+  }
   const d = _download;
   if (!d || !d.pfad || !fs.existsSync(d.pfad)) {
     return { ok: false, fehler: 'keinDownload' };
@@ -273,6 +330,13 @@ function starteUpdateInstallation() {
     } else {
       return { ok: false, fehler: 'manuell' };
     }
+    // Der Stand ist verbraucht - sonst wuerde ein alter Download beim
+    // naechsten Start erneut angeboten.
+    try {
+      const cfg = loadConfig();
+      delete cfg.updateDownloaded;
+      saveConfig(cfg);
+    } catch (e) { /* egal */ }
     // Dem Skript Zeit geben, sich zu starten, bevor der Prozess endet.
     setTimeout(() => { try { app.quit(); } catch (e) { /* egal */ } }, 300);
     return { ok: true };
@@ -300,7 +364,7 @@ function oeffneReleaseSeite() {
 // Minute, der Rest alle 6 Stunden.
 function planeUpdatePruefungen() {
   const startePruefung = () => {
-    pruefeUpdate().catch(e => log.trotz(e, 'update.plan'));
+    pruefeUpdate().then(() => meldeUpdate()).catch(e => log.trotz(e, 'update.plan'));
   };
   try {
     const timer = setTimeout(() => {
@@ -323,4 +387,6 @@ module.exports = {
   istUpdateFaehig,
   istPortableInstallation,
   vergleicheVersionen,
+  verfuegbaresUpdate,
+  meldeUpdate,
 };

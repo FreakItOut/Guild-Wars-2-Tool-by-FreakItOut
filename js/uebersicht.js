@@ -10,6 +10,8 @@
 // gehoert nicht in eine Webseite).
 let _dashZeit = 0;
 let _dashLaeuft = false;
+let _dailyZeit = 0;
+let _dailyLaeuft = false;
 
 function goldAnzeige(kupfer) {
   const n = Math.max(0, Math.round(Number(kupfer) || 0));
@@ -68,9 +70,66 @@ async function ladeDashboard(erzwingen) {
   }
 }
 
+// Tagesuebersicht ueber alle Konten.
+//
+// Die normale Karte zeigt nur das aktive Konto. Bei mehreren Konten
+// muss man sonst jedes Konto einzeln oeffnen, um zu sehen, ob Vault
+// und Daily erledigt sind.
+async function ladeTagesuebersicht(erzwingen) {
+  const box = document.getElementById('dailyBox');
+  if (!box) return;
+  if (_dailyLaeuft) return;
+  if (!erzwingen && _dailyZeit && Date.now() - _dailyZeit < 5 * 60000) return;
+  _dailyLaeuft = true;
+  const knopf = document.getElementById('dailyRefresh');
+  if (knopf) knopf.disabled = true;
+  const konten = (config && Array.isArray(config.accounts)) ? config.accounts : [];
+  if (!konten.length) {
+    box.innerHTML = '<span class="muted small">' + esc(t('acc.empty')) + '</span>';
+    _dailyLaeuft = false;
+    if (knopf) knopf.disabled = false;
+    return;
+  }
+  box.innerHTML = '<span class="muted small">' + esc(t('dash.loading')) + '</span>';
+  const zeilen = [];
+  // Nacheinander statt parallel: die GW2-API erlaubt 300 Anfragen je
+  // Minute; bei zehn Konten mit je vier Aufrufen waere ein Stoss
+  // unnoetig. So bleibt die Anzeige auch bei langsamer Leitung stabil.
+  for (const acc of konten) {
+    const name = String(acc.name || acc.id || '?');
+    try {
+      const r = await window.api.apiDashboard(acc.id);
+      if (r && r.ok) {
+        const teile = [];
+        const k = r.konto || {};
+        if (r.vaultDaily) teile.push('Vault ' + r.vaultDaily.fertig + '/' + r.vaultDaily.gesamt);
+        else if (r.vaultWeekly) teile.push('Vault ' + r.vaultWeekly.fertig + '/' + r.vaultWeekly.gesamt);
+        if (r.gold) teile.push(goldAnzeige(r.gold));
+        zeilen.push('<div class="daily-row"><strong>' + esc(name) + '</strong>'
+          + '<span class="muted small">' + esc(teile.join(' · ') || '–') + '</span></div>');
+      } else {
+        const grund = (r && r.code === 'kein-key') ? t('dash.noKey') : t('dash.error');
+        zeilen.push('<div class="daily-row"><strong>' + esc(name) + '</strong>'
+          + '<span class="muted small">' + esc(grund) + '</span></div>');
+      }
+    } catch (e) {
+      zeilen.push('<div class="daily-row"><strong>' + esc(name) + '</strong>'
+        + '<span class="muted small">' + esc(t('dash.error')) + '</span></div>');
+      logError('uebersicht.laden', e);
+    }
+  }
+  box.innerHTML = zeilen.join('');
+  _dailyZeit = Date.now();
+  _dailyLaeuft = false;
+  if (knopf) knopf.disabled = false;
+}
+
 function initUebersicht() {
   const knopf = document.getElementById('dashRefresh');
   if (knopf) knopf.addEventListener('click', () => ladeDashboard(true));
+  const dailyBtn = document.getElementById('dailyRefresh');
+  if (dailyBtn) dailyBtn.addEventListener('click', () => ladeTagesuebersicht(true));
+  ladeTagesuebersicht(false);
 
   // Beim Sprachwechsel soll der Dashboard-Text aktualisiert werden.
   const langSel = document.getElementById('langSelect');
@@ -78,6 +137,7 @@ function initUebersicht() {
     langSel.dataset.sprachListener = '1';
     langSel.addEventListener('change', () => {
       if (typeof ladeDashboard === 'function') ladeDashboard(true);
+      if (typeof ladeTagesuebersicht === 'function') ladeTagesuebersicht(true);
     });
   }
 

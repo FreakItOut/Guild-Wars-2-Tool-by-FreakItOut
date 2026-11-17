@@ -36,6 +36,7 @@ function registriere(ctx) {
   // ueber die zwei Funktionen.
   const getAktiverReiter = ctx.getAktiverReiter;
   const setAktiverReiter = ctx.setAktiverReiter;
+  const isGw2Running = ctx.isGw2Running;
 
   ipcMain.handle('log:error', async (_, daten) => {
     try {
@@ -72,6 +73,11 @@ function registriere(ctx) {
       // die Konten selbst.
       const mitProfilen = !(opts && opts.mitProfilen === false);
       const passwort = (opts && typeof opts.passphrase === 'string') ? opts.passphrase : '';
+      // Wichtig: GW2 schreibt Local.dat waehrend der Sitzung. Eine
+      // Sicherung in diesem Moment kann einen halben Stand enthalten.
+      if (mitProfilen && typeof isGw2Running === 'function' && isGw2Running()) {
+        return { ok: false, fehler: 'gw2-laeuft', code: 'GW2_LAEUFT' };
+      }
       const backup = require('../backup');
       return backup.erstelleZip(mitProfilen, false, passwort);
     } catch (e) {
@@ -262,11 +268,67 @@ function registriere(ctx) {
         { name: 'sicherungen.json', inhalt: Buffer.from(JSON.stringify(sicherungen, null, 2), 'utf8') },
         { name: 'protokoll.log', inhalt: Buffer.from(protokoll, 'utf8') },
       ], ziel);
+      // Wichtig: den Ordner hier oeffnen. Der Renderer darf das nicht
+      // ueber "path:show" tun - der Pfad liegt in Dokumente und ist
+      // von der Allowlist nicht erlaubt.
+      try { shell.showItemInFolder(ziel); } catch (e) { /* egal */ }
       return { ok: true, datei: ziel };
     } catch (e) {
       log.trotz(e, 'ipc.diagnose');
       return { ok: false, fehler: e.message };
     }
+  });
+
+  // Alle Nutzerdaten loeschen (Config, Profile, Sicherungen, Caches).
+  //
+  // Wichtig: NICHT einfach den Datenordner leeren - bei der portablen
+  // Version liegt dort auch die EXE. Geloescht wird nur, was
+  // nachweislich zu den Nutzerdaten gehoert.
+  ipcMain.handle('app:deleteData', async (_, token) => {
+    if (String(token || '') !== 'LOESCHEN') return { ok: false, fehler: 'bestaetigung' };
+    if (typeof isGw2Running === 'function' && isGw2Running()) {
+      return { ok: false, fehler: 'gw2-laeuft', code: 'GW2_LAEUFT' };
+    }
+    const entfernt = [];
+    const ordner = dataDirPath();
+    const dateien = /^(config\.json.*|theme\.json|localdaten\.json|eventplan\.json|automationsprotokoll-.*\.txt|rendererfehler\.log.*|\.gw2-sperre|Local State|Preferences|DIPS|DIPS-wal|declarative_performance_observer\.db(-journal)?)$/i;
+    const verzeichnisse = /^(sicherung|Partitions|Cache|Code Cache|GPUCache|DawnGraphiteCache|DawnWebGPUCache|blob_storage|ShaderCache|Crashpad|Local Storage|Session Storage|Network)$/i;
+    try {
+      for (const name of fs.readdirSync(ordner)) {
+        const voll = path.join(ordner, name);
+        const istProfil = /^Local - .*\.dat(\.bak)?$/i.test(name);
+        if (!istProfil && !dateien.test(name) && !verzeichnisse.test(name)) continue;
+        try {
+          const st = fs.statSync(voll);
+          if (st.isDirectory()) fs.rmSync(voll, { recursive: true, force: true });
+          else fs.unlinkSync(voll);
+          entfernt.push(name);
+        } catch (e) { log.trotz(e, 'main.beenden'); }
+      }
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+    // Ein eigener Sicherungsordner liegt ausserhalb. Dort nur die
+    // ZIP-Dateien dieses Programms loeschen - nie den ganzen Ordner.
+    try {
+      const cfg = loadConfig();
+      const eigener = String(cfg.backupDir || '').trim();
+      if (eigener) {
+        const basis = path.resolve(eigener);
+        for (const name of fs.readdirSync(basis)) {
+          if (!/\.(zip|zip\.klar)$/i.test(name)) continue;
+          try { fs.unlinkSync(path.join(basis, name)); entfernt.push(path.join(basis, name)); }
+          catch (e) { /* egal */ }
+        }
+      }
+    } catch (e) { /* kein eigener Ordner */ }
+    log.logHinweis('main.beenden', 'Alle Nutzerdaten geloescht: ' + entfernt.length + ' Eintraege');
+    // Kurz warten, damit die Antwort noch beim Renderer ankommt.
+    setTimeout(() => {
+      try { app.relaunch(); } catch (e) { /* egal */ }
+      try { app.exit(0); } catch (e) { /* egal */ }
+    }, 800);
+    return { ok: true, entfernt: entfernt.length };
   });
 
   // Den Diagnosebericht als Textdatei speichern.

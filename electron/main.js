@@ -168,6 +168,11 @@ const _palette = require('./main/palette').registriere({
   },
 });
 
+// Der Event-Timer als kleines, immer sichtbares Fenster.
+const _mini = require('./main/mini').registriere({
+  hostFenster: () => mainWindow,
+});
+
 
 // Standard-Menueleiste (File, Edit, View, Window, Help) ausblenden
 Menu.setApplicationMenu(null);
@@ -364,8 +369,9 @@ if (einzigeInstanz) app.whenReady().then(() => {
   // 60 MB - taeglich waeren das nach einem Jahr 20 GB.
   try {
     const backup = require('./backup');
-    const r = backup.automatischeSicherung();
-    if (r && r.ok && !r.uebersprungen) logToRenderer('', 'Automatische Sicherung angelegt: ' + path.basename(r.ordner));
+    backup.automatischeSicherung().then(r => {
+      if (r && r.ok && !r.uebersprungen) logToRenderer('', 'Automatische Sicherung angelegt: ' + path.basename(r.ordner));
+    }).catch(() => { /* die Sicherung darf den Start nie verhindern */ });
   } catch (e) { /* die Sicherung darf den Start nie verhindern */ }
 
   // Den Cache des eingebetteten Browsers aufraeumen.

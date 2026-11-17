@@ -14,6 +14,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
+const crypto = require('crypto');
 
 // Die CRC32-Tabelle.
 //
@@ -238,4 +239,285 @@ function leseZipPuffer(buf) {
   return out;
 }
 
-module.exports = { schreibeZip, leseZip, leseZipPuffer, crc32 };
+// CRC32 schrittweise (fuer Streaming). Startwert ist -1, am Ende
+// wird das Ergebnis mit ^(-1) abgeschlossen.
+function crcStart() { return 0 ^ (-1); }
+function crcUpdate(c, buf) {
+  const t = crcTabelle();
+  for (let i = 0; i < buf.length; i++) c = (c >>> 8) ^ t[(c ^ buf[i]) & 0xFF];
+  return c;
+}
+function crcEnde(c) { return (c ^ (-1)) >>> 0; }
+
+// Eine Datei in einen offenen Schreibstrom kopieren, ohne sie ganz
+// in den Speicher zu laden.
+async function kopiereInStrom(quelle, aus) {
+  await new Promise((res, rej) => {
+    const r = fs.createReadStream(quelle);
+    const beiDrain = () => r.resume();
+    aus.on('drain', beiDrain);
+    r.on('data', c => { if (!aus.write(c)) r.pause(); });
+    r.on('end', () => { aus.removeListener('drain', beiDrain); res(); });
+    r.on('error', rej);
+  });
+}
+
+// Einen Eintrag vorbereiten: komprimieren, CRC/SHA256 berechnen.
+async function bereiteEintrag(eintrag, nr, basis) {
+  const name = String(eintrag.name || '').replace(/\\/g, '/');
+  const quelle = eintrag.quelle;
+  const puffer = eintrag.inhalt;
+  const tmp = basis + '.teil-' + nr;
+  if (puffer) fs.writeFileSync(tmp, puffer);
+  const quellePfad = puffer ? tmp : quelle;
+  const hash = crypto.createHash('sha256');
+  let crc = crcStart();
+  let rohGroesse = 0;
+  if (puffer) {
+    crc = crcUpdate(crc, puffer);
+    rohGroesse = puffer.length;
+    hash.update(puffer);
+  } else {
+    await new Promise((res, rej) => {
+      const r = fs.createReadStream(quelle);
+      r.on('data', d => { crc = crcUpdate(crc, d); rohGroesse += d.length; hash.update(d); });
+      r.on('error', rej);
+      r.on('end', res);
+    });
+  }
+  // Komprimierte Fassung in eine Zwischendatei schreiben.
+  const compDatei = tmp + '.deflate';
+  await new Promise((res, rej) => {
+    const r = fs.createReadStream(quellePfad);
+    const z = zlib.createDeflateRaw({ level: 6 });
+    const aus = fs.createWriteStream(compDatei);
+    r.on('error', rej); z.on('error', rej); aus.on('error', rej);
+    aus.on('finish', res);
+    r.pipe(z).pipe(aus);
+  });
+  let compGroesse = 0;
+  try { compGroesse = fs.statSync(compDatei).size; } catch (e) { compGroesse = 0; }
+  const nutzen = compGroesse > 0 && compGroesse < rohGroesse;
+  return {
+    name,
+    quelle: quellePfad,
+    tmp: puffer ? tmp : '',
+    compDatei,
+    methode: nutzen ? 8 : 0,
+    crc: crcEnde(crc),
+    rohGroesse,
+    compGroesse: nutzen ? compGroesse : rohGroesse,
+    sha256: hash.digest('hex'),
+    // Bei Methode 0 wird die Originaldatei geschrieben.
+    daten: nutzen ? compDatei : quellePfad,
+    datenGroesse: nutzen ? compGroesse : rohGroesse,
+  };
+}
+
+// Eine ZIP-Datei streamend schreiben.
+//
+// eintraege: [{ name, quelle }] oder [{ name, inhalt }]
+// optionen.manifest: (liste) => Buffer  - wird als erster Eintrag
+//   eingefuegt. "liste" enthaelt {name, groesse, sha256}.
+async function schreibeZipStrom(eintraege, ziel, optionen) {
+  const opts = optionen || {};
+  const basis = ziel + '.bau';
+  const vorbereitet = [];
+  const aufraeumen = [];
+  try {
+    for (let i = 0; i < eintraege.length; i++) {
+      const e = await bereiteEintrag(eintraege[i], i, basis);
+      vorbereitet.push(e);
+      if (e.tmp) aufraeumen.push(e.tmp);
+      aufraeumen.push(e.compDatei);
+    }
+    let alle = vorbereitet;
+    if (typeof opts.manifest === 'function') {
+      const liste = vorbereitet.map(e => ({
+        name: e.name, groesse: e.rohGroesse, sha256: e.sha256,
+      }));
+      const buf = Buffer.from(opts.manifest(liste));
+      const m = await bereiteEintrag({ name: 'manifest.json', inhalt: buf }, 'manifest', basis);
+      aufraeumen.push(m.compDatei);
+      alle = [m, ...vorbereitet];
+    }
+
+    const aus = fs.createWriteStream(ziel);
+    let offset = 0;
+    const zentral = [];
+    // write + optional drain
+    const schreiben = async (buf) => {
+      if (!aus.write(buf)) {
+        await new Promise((res) => aus.once('drain', res));
+      }
+      offset += buf.length;
+    };
+
+    for (const e of alle) {
+      const nameBuf = Buffer.from(e.name, 'utf8');
+      const { zeit, datum } = dosZeit(new Date());
+      const kopf = Buffer.alloc(30);
+      kopf.writeUInt32LE(0x04034b50, 0);
+      kopf.writeUInt16LE(20, 4);
+      kopf.writeUInt16LE(0, 6);
+      kopf.writeUInt16LE(e.methode, 8);
+      kopf.writeUInt16LE(zeit, 10);
+      kopf.writeUInt16LE(datum, 12);
+      kopf.writeUInt32LE(e.crc, 14);
+      kopf.writeUInt32LE(e.datenGroesse, 18);
+      kopf.writeUInt32LE(e.rohGroesse, 22);
+      kopf.writeUInt16LE(nameBuf.length, 26);
+      kopf.writeUInt16LE(0, 28);
+      const lokal = offset;
+      await schreiben(kopf);
+      await schreiben(nameBuf);
+      await kopiereInStrom(e.daten, aus);
+      offset += e.datenGroesse;
+
+      const cd = Buffer.alloc(46);
+      cd.writeUInt32LE(0x02014b50, 0);
+      cd.writeUInt16LE(20, 4);
+      cd.writeUInt16LE(20, 6);
+      cd.writeUInt16LE(0, 8);
+      cd.writeUInt16LE(e.methode, 10);
+      cd.writeUInt16LE(zeit, 12);
+      cd.writeUInt16LE(datum, 14);
+      cd.writeUInt32LE(e.crc, 16);
+      cd.writeUInt32LE(e.datenGroesse, 20);
+      cd.writeUInt32LE(e.rohGroesse, 24);
+      cd.writeUInt16LE(nameBuf.length, 28);
+      cd.writeUInt16LE(0, 30);
+      cd.writeUInt16LE(0, 32);
+      cd.writeUInt16LE(0, 34);
+      cd.writeUInt16LE(0, 36);
+      cd.writeUInt32LE(0, 38);
+      cd.writeUInt32LE(lokal, 42);
+      zentral.push(cd, nameBuf);
+    }
+    const cdStart = offset;
+    let cdGroesse = 0;
+    for (const buf of zentral) {
+      await schreiben(buf);
+      cdGroesse += buf.length;
+    }
+    const ende = Buffer.alloc(22);
+    ende.writeUInt32LE(0x06054b50, 0);
+    ende.writeUInt16LE(0, 4);
+    ende.writeUInt16LE(0, 6);
+    ende.writeUInt16LE(alle.length, 8);
+    ende.writeUInt16LE(alle.length, 10);
+    ende.writeUInt32LE(cdGroesse, 12);
+    ende.writeUInt32LE(cdStart, 16);
+    ende.writeUInt16LE(0, 20);
+    await schreiben(ende);
+    await new Promise((res, rej) => { aus.on('finish', res); aus.on('error', rej); aus.end(); });
+    return { dateien: alle.length, groesse: offset, eintraege: alle.map(e => ({ name: e.name, sha256: e.sha256, groesse: e.rohGroesse })) };
+  } finally {
+    for (const p of aufraeumen) { try { fs.unlinkSync(p); } catch (e) { /* schon weg */ } }
+  }
+}
+
+// Das zentrale Verzeichnis lesen, ohne die Daten zu entpacken.
+function listeZip(datei) {
+  const fd = fs.openSync(datei, 'r');
+  try {
+    const groesse = fs.fstatSync(fd).size;
+    if (groesse < 22) throw new Error('keine ZIP-Datei');
+    const endeBuf = Buffer.alloc(22);
+    fs.readSync(fd, endeBuf, 0, 22, groesse - 22);
+    if (endeBuf.readUInt32LE(0) !== 0x06054b50) throw new Error('keine ZIP-Datei (das Ende fehlt)');
+    const anzahl = endeBuf.readUInt16LE(10);
+    const cdGroesse = endeBuf.readUInt32LE(12);
+    const cdStart = endeBuf.readUInt32LE(16);
+    const cdBuf = Buffer.alloc(cdGroesse);
+    fs.readSync(fd, cdBuf, 0, cdGroesse, cdStart);
+    const out = [];
+    let p = 0;
+    for (let i = 0; i < anzahl; i++) {
+      if (cdBuf.readUInt32LE(p) !== 0x02014b50) throw new Error('das Verzeichnis ist kaputt');
+      const methode = cdBuf.readUInt16LE(p + 10);
+      const crc = cdBuf.readUInt32LE(p + 16);
+      const komprGroesse = cdBuf.readUInt32LE(p + 20);
+      const rohGroesse = cdBuf.readUInt32LE(p + 24);
+      const nameLaenge = cdBuf.readUInt16LE(p + 28);
+      const zusatzLaenge = cdBuf.readUInt16LE(p + 30);
+      const kommentarLaenge = cdBuf.readUInt16LE(p + 32);
+      const lokal = cdBuf.readUInt32LE(p + 42);
+      const name = cdBuf.subarray(p + 46, p + 46 + nameLaenge).toString('utf8');
+      p += 46 + nameLaenge + zusatzLaenge + kommentarLaenge;
+      const kopf = Buffer.alloc(30);
+      fs.readSync(fd, kopf, 0, 30, lokal);
+      if (kopf.readUInt32LE(0) !== 0x04034b50) throw new Error('der Eintrag ' + name + ' ist kaputt');
+      const lokalName = kopf.readUInt16LE(26);
+      const lokalZusatz = kopf.readUInt16LE(28);
+      out.push({
+        name, methode, crc, komprGroesse, rohGroesse,
+        datenStart: lokal + 30 + lokalName + lokalZusatz,
+      });
+    }
+    return out;
+  } finally { try { fs.closeSync(fd); } catch (e) { /* egal */ } }
+}
+
+// Einen Eintrag streamend lesen. onDaten bekommt die entpackten
+// Stuecke; zurueck kommen CRC und Groesse.
+async function stromEintrag(datei, eintrag, onDaten) {
+  let crc = crcStart();
+  let groesse = 0;
+  const r = fs.createReadStream(datei, {
+    start: eintrag.datenStart,
+    end: eintrag.datenStart + eintrag.komprGroesse - 1,
+  });
+  const quelle = eintrag.methode === 8 ? r.pipe(zlib.createInflateRaw()) : r;
+  await new Promise((res, rej) => {
+    quelle.on('data', d => {
+      crc = crcUpdate(crc, d);
+      groesse += d.length;
+      if (onDaten) onDaten(d);
+    });
+    quelle.on('error', rej);
+    quelle.on('end', res);
+    r.on('error', rej);
+  });
+  return { crc: crcEnde(crc), groesse };
+}
+
+// Einen Eintrag komplett als Puffer lesen (nur fuer kleine Dateien
+// wie das Manifest).
+async function leseZipEintrag(datei, name) {
+  const e = listeZip(datei).find(x => x.name === name || path.basename(x.name) === name);
+  if (!e) return null;
+  const teile = [];
+  await stromEintrag(datei, e, d => teile.push(d));
+  return Buffer.concat(teile);
+}
+
+// Eine ZIP-Datei streamend pruefen: jede Datei entpacken, SHA256 und
+// CRC vergleichen. Kein Eintrag bleibt im Speicher.
+async function pruefeZipDatei(datei, erwartet) {
+  const eintraege = listeZip(datei);
+  for (const soll of erwartet || []) {
+    const e = eintraege.find(x => path.basename(x.name) === path.basename(soll.name));
+    if (!e) return { ok: false, fehler: 'fehlt: ' + soll.name };
+    const hash = crypto.createHash('sha256');
+    let crc = crcStart();
+    let groesse = 0;
+    await stromEintrag(datei, e, d => { hash.update(d); groesse += d.length; crc = crcUpdate(crc, d); });
+    if (groesse !== Number(soll.groesse)) {
+      return { ok: false, fehler: 'Groesse stimmt nicht: ' + soll.name };
+    }
+    if (crcEnde(crc) !== e.crc) {
+      return { ok: false, fehler: 'CRC stimmt nicht: ' + soll.name };
+    }
+    if (soll.sha256 && hash.digest('hex') !== String(soll.sha256).toLowerCase()) {
+      return { ok: false, fehler: 'Pruefsumme stimmt nicht: ' + soll.name };
+    }
+  }
+  return { ok: true };
+}
+
+module.exports = {
+  schreibeZip, leseZip, leseZipPuffer, crc32,
+  schreibeZipStrom, listeZip, stromEintrag, leseZipEintrag, pruefeZipDatei,
+};
+

@@ -174,7 +174,7 @@ test('die Module des Hauptprozesses liegen in electron/main/', () => {
   // im Fenster der Befehlspalette. Es laeuft im Browser des Fensters
   // und kennt keinen Zustand. Es ist kein Modul des Hauptprozesses.
   for (const d of dateien) {
-    if (d === 'palette-fenster.js') continue;
+    if (d === 'palette-fenster.js' || d === 'mini-fenster.js') continue;
     const inhalt = fs.readFileSync(path.join(ordner, d), 'utf8');
     assert.ok(/function registriere\(ctx\)/.test(inhalt),
       d + ' hat eine registriere-Funktion');
@@ -189,7 +189,7 @@ test('die Module des Hauptprozesses liegen in electron/main/', () => {
   // HTML-Datei des Paletten-Fensters, nicht main.js.
   const main = lies('electron', 'main.js');
   for (const d of dateien) {
-    if (d === 'palette-fenster.js') continue;
+    if (d === 'palette-fenster.js' || d === 'mini-fenster.js') continue;
     assert.ok(main.includes("require('./main/" + d.replace(/\.js$/, '') + "')"),
       'main.js bindet ' + d + ' ein');
   }

@@ -35,7 +35,7 @@ function addonDatum(iso) {
   if (!iso) return '–';
   const d = new Date(iso);
   if (!Number.isFinite(d.getTime())) return '–';
-  try { return d.toLocaleDateString(); } catch (e) { return d.toISOString().slice(0, 10); }
+  try { return datumText(d, { year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (e) { return d.toISOString().slice(0, 10); }
 }
 
 function addonZeile(a) {

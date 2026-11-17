@@ -27,7 +27,10 @@ contextBridge.exposeInMainWorld('api', {
   restoreAccount: (id) => ipcRenderer.invoke('acc:restore', id),
   purgeAccount: (id) => ipcRenderer.invoke('acc:purge', id),
   emptyTrash: () => ipcRenderer.invoke('acc:emptyTrash'),
-  restoreBackup: (ordner, passwort) => ipcRenderer.invoke('backup:restore', ordner, passwort),
+  restoreBackup: (ordner, passwort, nurProfil) => ipcRenderer.invoke('backup:restore', ordner, passwort, nurProfil),
+  listBackupProfiles: (datei, passwort) => ipcRenderer.invoke('backup:profiles', datei, passwort),
+  chooseBackupDir: () => ipcRenderer.invoke('backup:chooseDir'),
+  backupDir: () => ipcRenderer.invoke('backup:dir'),
   listBackups: () => ipcRenderer.invoke('backup:list'),
   restoreAllAccounts: () => ipcRenderer.invoke('acc:restoreAll'),
   storageInfo: () => ipcRenderer.invoke('app:storage'),
@@ -71,6 +74,7 @@ contextBridge.exposeInMainWorld('api', {
   appInfo: () => ipcRenderer.invoke('app:info'),
   saveDiagnostics: (text) => ipcRenderer.invoke('diag:save', text),
   bundleDiagnostics: (text) => ipcRenderer.invoke('diag:bundle', text),
+  deleteAllData: (token) => ipcRenderer.invoke('app:deleteData', token),
   saveText: (text, defaultName) => ipcRenderer.invoke('file:saveText', { text, defaultName }),
   eventPlan: (force) => ipcRenderer.invoke('events:plan', { force: !!force }),
   notify: (title, body) => ipcRenderer.invoke('notify:show', { title, body }),
@@ -83,7 +87,7 @@ contextBridge.exposeInMainWorld('api', {
   installArcdps: () => ipcRenderer.invoke('addons:installArc'),
   alertsStand: () => ipcRenderer.invoke('alerts:stand'),
   alertsAdd: (daten) => ipcRenderer.invoke('alerts:add', daten),
-  alertsRemove: (id) => ipcRenderer.invoke('alerts:remove', id),
+  alertsRemove: (id, richtung) => ipcRenderer.invoke('alerts:remove', id, richtung),
   alertsCheck: () => ipcRenderer.invoke('alerts:check'),
   exportSettings: () => ipcRenderer.invoke('config:export'),
   importSettings: () => ipcRenderer.invoke('config:import'),
@@ -110,6 +114,13 @@ contextBridge.exposeInMainWorld('api', {
   // Die Texte der Palette (Sprache). Das Fenster hat keinen Zugriff
   // auf die Sprachdateien - der Hauptprozess schickt sie mit.
   onPaletteTexte: (cb) => ipcRenderer.on('palette:texte', (_e, data) => cb(data)),
+  // Der Event-Timer als kleines Fenster.
+  miniOeffnen: () => ipcRenderer.send('mini:open'),
+  miniSchliessen: () => ipcRenderer.send('mini:close'),
+  miniUpdate: (liste) => ipcRenderer.send('mini:update', liste),
+  onMiniDaten: (cb) => ipcRenderer.on('mini:daten', (_e, data) => cb(data)),
+  onMiniTexte: (cb) => ipcRenderer.on('mini:texte', (_e, data) => cb(data)),
+  onMiniAnfrage: (cb) => ipcRenderer.on('mini:anfrage', () => cb()),
   onPaletteWahl: (cb) => ipcRenderer.on('palette:wahl', (_e, data) => cb(data)),
   // Der Host bekommt den Auftrag, die Treffer zu berechnen.
   onPaletteBerechne: (cb) => ipcRenderer.on('palette:berechne', (_e, data) => cb(data)),

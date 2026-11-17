@@ -189,6 +189,17 @@ async function verarbeiteKuerzel(e) {
   const inFeld = !!e.inFeld;
   const verhindern = e.verhindern || (() => {});
 
+    // ---- Strg+K: Befehlspalette ----
+    //
+    // Wichtig: Die Palette hatte ihren eigenen Listener nur am
+    // Hauptdokument. In einem Web-Reiter kam Strg+K nie an. Jetzt
+    // laeuft es ueber denselben Weg wie die anderen Kuerzel.
+    if (e.ctrlKey && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k') {
+      verhindern();
+      if (typeof paletteOeffnen === 'function') paletteOeffnen();
+      return;
+    }
+
     // ---- Strg+1 .. Strg+9: Konto starten ----
     //
     // Wichtig: nicht, wenn der Cursor in einem Eingabefeld steht. Ein

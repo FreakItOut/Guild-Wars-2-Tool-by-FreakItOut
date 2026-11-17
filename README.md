@@ -116,13 +116,17 @@ Dazu:
 - **Befehlspalette** (`Strg + K`): Fuzzy-Suche über alle Befehle, dazu
   die zuletzt benutzten. Sie öffnet sich als **eigenes Fenster** — das
   liegt immer oben und lässt sich über den **Schließen-Knopf** oder
-  mit `ESC` schließen.
+  mit `ESC` schließen. `Strg + K` wirkt jetzt auch in den Web-Reitern.
 
 ### Eventtimer
 
 - Der **Zeitplan** wird im Hintergrund geladen, nicht beim Start — der
   Start bleibt dadurch schnell.
 - **Favoriten** zuerst, dazu ein **ICS-Export** für den Kalender.
+- **Immer im Vordergrund**: Der Timer lässt sich als kleines Fenster
+  öffnen und bleibt beim Spielen sichtbar.
+- **Tagesübersicht** in der Seitenleiste: Vault, Gold und Status aller
+  Konten auf einen Blick.
 - **Reset-Zeiten** (täglich 00:00 UTC, wöchentlich Montag 07:30 UTC)
   sind eingetragen.
 - **Eigene Erinnerungen** lassen sich anlegen.
@@ -133,7 +137,9 @@ Dazu:
 
 - **Sicherung** der Config und der Konten (ZIP, mit Zeitstempel).
   Jede ZIP trägt ein Manifest mit Prüfsummen; Sicherungen mit Profilen
-  lassen sich zusätzlich mit einem Passwort verschlüsseln.
+  lassen sich zusätzlich mit einem Passwort verschlüsseln. Der
+  Sicherungsordner ist frei wählbar, und ein einzelnes Profil lässt
+  sich wiederherstellen, ohne die Konten anzufassen.
   Die Sicherung enthält die `Local.dat` — damit kann jeder das
   Konto übernehmen, also **nicht weitergeben**.
 - **Papierkorb**: gelöschte Konten landen dort und lassen sich
@@ -146,6 +152,8 @@ Dazu:
   Fehlerprotokoll und ein Diagnosebericht zum Mitschicken. Der Bericht
   enthält **keine Kontodaten**. Der **Sammelbericht (ZIP)** packt
   zusätzlich Umgebung, Einstellungen und Protokoll in eine Datei.
+  **Alle Daten löschen** entfernt Config, Konten, Profile, Sicherungen
+  und Caches nach zwei Rückfragen.
 - **Update**: Die Prüfung läuft über die GitHub-Releases. Die portable
   Version lädt die neue EXE neben sich und tauscht sie beim Beenden
   aus; die Setup-Version startet den Installer.
@@ -536,6 +544,16 @@ verschlüsselt. Das Passwort wird nirgends gespeichert — ohne es lässt
 sich die Sicherung nicht mehr öffnen. Wie viele automatische
 Sicherungen behalten werden, steht in der Config (`backupAutoKeep`,
 Standard 5).
+
+Über **Sicherungsordner wählen** lässt sich ein anderer Ordner
+einstellen (z. B. OneDrive). Im Feld **Nur ein Profil wiederherstellen**
+steht standardmäßig „Alles"; wählst du dort eine `Local - ….dat`, wird
+nur dieses Profil ersetzt und die Konten bleiben unberührt.
+
+> **Wichtig:** Sichern und Wiederherstellen sind nur erlaubt, solange
+> GW2 geschlossen ist. Eine laufende Sitzung schreibt `Local.dat`
+> währenddessen und würde eine Wiederherstellung beim Beenden
+> überschreiben.
 
 ### Wiederherstellen
 

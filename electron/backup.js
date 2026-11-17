@@ -10,7 +10,6 @@
 //     laesst sich schwer kopieren, eine Datein schon)
 const fs = require('fs');
 const path = require('path');
-const crypto = require('crypto');
 const { loadConfig, dataDirPath, profileDirPath } = require('./config');
 const zip = require('./zip');
 const krypto = require('./backup-krypto');
@@ -22,11 +21,6 @@ function werkzeugVersion() {
   } catch (e) {
     return '';
   }
-}
-
-// Die Pruefsumme eines Inhalts (fuer das Manifest).
-function summe(inhalt) {
-  return crypto.createHash('sha256').update(inhalt).digest('hex');
 }
 
 // Der Ordner mit den Sicherungen im Datenordner.
@@ -47,6 +41,12 @@ const MAX_AUTOSICHERUNGEN = 5;
 const KLEINE_DATEIEN = ['config.json', 'theme.json', 'localdaten.json'];
 
 function basisPfad() {
+  // Der Nutzer kann einen eigenen Ordner waehlen (z. B. OneDrive).
+  // Ohne Angabe bleibt es beim Ordner neben der EXE.
+  try {
+    const gewaehlt = String(loadConfig().backupDir || '').trim();
+    if (gewaehlt) return path.resolve(gewaehlt);
+  } catch (e) { /* dann der Standard */ }
   return path.join(dataDirPath(), ORDNER);
 }
 
@@ -55,7 +55,24 @@ function basisPfad() {
 // Wichtig: ohne Doppelpunkte und Punkte - die sind in Dateinamen auf
 // Windows nicht erlaubt.
 function zeitStempel() {
-  return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  // Millisekunden mitnehmen. Sonst ueberschreibt ein Doppelklick auf
+  // "Sicherung anlegen" die erste Sicherung, weil beide denselben
+  // Sekundenstempel bekommen.
+  return new Date().toISOString().replace(/[:.]/g, '-').slice(0, 23);
+}
+
+// Einen freien Pfad finden (falls zwei Sicherungen im selben
+// Millisekunden-Takt entstehen).
+function freierPfad(basis, name) {
+  const ext = path.extname(name);
+  const stamm = ext ? name.slice(0, -ext.length) : name;
+  let ziel = path.join(basis, name);
+  let i = 1;
+  while (fs.existsSync(ziel)) {
+    ziel = path.join(basis, stamm + '-' + i + ext);
+    i++;
+  }
+  return ziel;
 }
 
 // Die kleinen Dateien und die Profile einsammeln.
@@ -86,9 +103,8 @@ function sammleDateien(mitProfilen) {
 
 // Eine Sicherung als Ordner anlegen.
 function erstelleOrdner(mitProfilen) {
-  const ziel = path.join(basisPfad(), zeitStempel());
-  fs.mkdirSync(ziel, { recursive: true });
-  let anzahl = 0;
+  const ziel = freierPfad(basisPfad(), zeitStempel());
+  fs.mkdirSync(ziel, { recursive: true });  let anzahl = 0;
   let bytes = 0;
   for (const e of sammleDateien(mitProfilen)) {
     try {
@@ -105,70 +121,108 @@ function erstelleOrdner(mitProfilen) {
 // Wichtig: der Inhalt wird erst gelesen und dann komprimiert. Bei
 // 60-MB-Profilen braucht das kurz Speicher - aber es gibt keine
 // Alternative, ohne die Datei mehrfach zu schreiben.
-function erstelleZip(mitProfilen, automatisch, passwort) {
-  const ziel = path.join(basisPfad(),
-    (automatisch ? 'auto-' : '') + zeitStempel() + '.zip');
-  const dateien = [];
+async function erstelleZip(mitProfilen, automatisch, passwort) {
+  const ziel = freierPfad(basisPfad(), (automatisch ? 'auto-' : '') + zeitStempel() + '.zip');
+  fs.mkdirSync(path.dirname(ziel), { recursive: true });
+  const dateien = sammleDateien(mitProfilen);
   let bytes = 0;
-  for (const e of sammleDateien(mitProfilen)) {
-    try {
-      const inhalt = fs.readFileSync(e.quelle);
-      dateien.push({ name: e.name, inhalt });
-      bytes += inhalt.length;
-    } catch (e) { /* die Datei fehlt - dann ueberspringen */ }
-  }
-
-  // Das Manifest kommt zuerst in das Archiv. Es nennt jede Datei mit
-  // Groesse und SHA256. So faellt eine beschaedigte Sicherung beim
-  // Wiederherstellen auf, bevor halbe Profile geschrieben werden.
-  const manifest = {
-    werkzeug: "FreakItOut's GW2 Tool",
-    version: werkzeugVersion(),
-    erstellt: new Date().toISOString(),
-    mitProfilen: !!mitProfilen,
-    verschluesselt: !!passwort,
-    dateien: dateien.map(d => ({ name: d.name, groesse: d.inhalt.length, sha256: summe(d.inhalt) })),
-  };
-  const eintraege = [
-    { name: 'manifest.json', inhalt: Buffer.from(JSON.stringify(manifest, null, 2), 'utf8') },
-    ...dateien,
-  ];
-
-  // Erst die ZIP schreiben, dann (falls gewuenscht) das ganze Archiv
-  // verschluesseln. Ein verschluesseltes ZIP-Feld waere nicht
-  // Standard - deshalb der eigene Kopf davor.
+  // Geschaetzt: die Manifest-Funktion bekommt die echten Groessen.
   const klar = ziel + '.klar';
-  const r = zip.schreibeZip(eintraege, klar);
+  let manifest = null;
   try {
-    let roh = fs.readFileSync(klar);
-    if (passwort) roh = krypto.verschluessle(roh, passwort);
-    fs.writeFileSync(ziel, roh);
+    const r = await zip.schreibeZipStrom(
+      dateien.map(e => ({ name: e.name, quelle: e.quelle })),
+      klar,
+      {
+        manifest: (liste) => {
+          manifest = {
+            werkzeug: "FreakItOut's GW2 Tool",
+            version: werkzeugVersion(),
+            erstellt: new Date().toISOString(),
+            mitProfilen: !!mitProfilen,
+            verschluesselt: !!passwort,
+            dateien: liste,
+          };
+          bytes = liste.reduce((s, d) => s + Number(d.groesse || 0), 0);
+          return Buffer.from(JSON.stringify(manifest, null, 2), 'utf8');
+        },
+      },
+    );
+    // Wichtig: die Datei nach dem Schreiben pruefen - streamend, damit
+    // grosse Sicherungen nicht im Speicher landen.
+    const probe = await zip.pruefeZipDatei(klar, (manifest && manifest.dateien) || []);
+    if (!probe.ok) {
+      try { fs.unlinkSync(klar); } catch (e) { /* egal */ }
+      return { ok: false, fehler: 'die Sicherung ist unlesbar: ' + probe.fehler };
+    }
+    if (passwort) {
+      await krypto.verschluessleDatei(klar, ziel, passwort);
+      try { fs.unlinkSync(klar); } catch (e) { /* egal */ }
+      // Und die verschluesselte Fassung einmal zurueckrechnen.
+      const pruef = ziel + '.probe';
+      try {
+        await krypto.entschluessleDatei(ziel, pruef, passwort);
+        const ok = await zip.pruefeZipDatei(pruef, (manifest && manifest.dateien) || []);
+        if (!ok.ok) throw new Error(ok.fehler);
+      } catch (e) {
+        try { fs.unlinkSync(ziel); } catch (e2) { /* egal */ }
+        return { ok: false, fehler: 'die verschluesselte Sicherung ist unlesbar: ' + e.message };
+      } finally {
+        try { fs.unlinkSync(pruef); } catch (e) { /* egal */ }
+      }
+    } else {
+      fs.renameSync(klar, ziel);
+    }
+    return {
+      ok: true, ordner: ziel, art: 'zip', dateien: r.dateien - 1,
+      bytes, groesse: fs.statSync(ziel).size, automatisch: !!automatisch,
+      verschluesselt: !!passwort,
+    };
   } finally {
-    try { fs.unlinkSync(klar); } catch (e) { /* die Zwischendatei ist weg */ }
+    try { if (fs.existsSync(klar)) fs.unlinkSync(klar); } catch (e) { /* egal */ }
   }
+}
 
-  // Wichtig: die Datei nach dem Schreiben pruefen.
-  //
-  // Eine halb geschriebene Sicherung ist schlimmer als keine -
-  // der Nutzer verlaesst sich auf sie und merkt es erst, wenn er
-  // sie braucht. Geprueft wird, ob sie lesbar ist und ob alle
-  // Dateien drin sind.
-  let geprueft = false;
+// Die Profilnamen in einer Sicherung (fuer "nur dieses Konto").
+async function profileListe(datei, passwort) {
   try {
-    let roh = fs.readFileSync(ziel);
-    if (passwort) roh = krypto.entschluessle(roh, passwort);
-    const gelesen = zip.leseZipPuffer(roh);
-    geprueft = gelesen.length === eintraege.length;
-  } catch (e) { geprueft = false; }
-  if (!geprueft) {
-    try { fs.unlinkSync(ziel); } catch (e) { /* egal */ }
-    return { ok: false, fehler: 'die Sicherung ist unlesbar - sie wurde nicht behalten' };
+    const ziel = path.resolve(String(datei || ''));
+    const basis = path.resolve(basisPfad());
+    if (ziel !== basis && !ziel.startsWith(basis + path.sep)) {
+      return { ok: false, fehler: 'das ist keine Sicherung dieses Programms' };
+    }
+    const verschluesselt = krypto.istDateiVerschluesselt(ziel);
+    let arbeitsDatei = ziel;
+    let temp = '';
+    if (verschluesselt) {
+      if (!passwort) return { ok: true, verschluesselt: true, profile: [] };
+      temp = ziel + '.liste-' + process.pid;
+      try { await krypto.entschluessleDatei(ziel, temp, passwort); }
+      catch (e) { return { ok: false, fehler: 'passwort-falsch', code: 'PASSWORT_FALSCH' }; }
+      arbeitsDatei = temp;
+    }
+    try {
+      let profile = [];
+      const manifestBuf = await zip.leseZipEintrag(arbeitsDatei, 'manifest.json');
+      if (manifestBuf) {
+        try {
+          const manifest = JSON.parse(manifestBuf.toString('utf8'));
+          profile = (manifest.dateien || [])
+            .map(d => path.basename(String(d.name || '')))
+            .filter(n => /\.dat$/i.test(n));
+        } catch (e) { /* dann aus den Eintraegen ableiten */ }
+      }
+      if (!profile.length) {
+        profile = zip.listeZip(arbeitsDatei)
+          .map(e => path.basename(e.name)).filter(n => /\.dat$/i.test(n));
+      }
+      return { ok: true, verschluesselt, profile };
+    } finally {
+      if (temp) { try { fs.unlinkSync(temp); } catch (e) { /* egal */ } }
+    }
+  } catch (e) {
+    return { ok: false, fehler: e.message };
   }
-  return {
-    ok: true, ordner: ziel, art: 'zip', dateien: r.dateien,
-    bytes, groesse: r.groesse, automatisch: !!automatisch,
-    verschluesselt: !!passwort,
-  };
 }
 
 // Alle Sicherungen auflisten.
@@ -220,12 +274,37 @@ function ordnerGroesse(pfad) {
   return summe;
 }
 
+// Einen Eintrag aus der ZIP in eine Datei schreiben. Erst in eine
+// temporaere Datei, dann umbenennen - ein Abbruch darf keine halbe
+// Local.dat hinterlassen.
+async function schreibeEintrag(zipDatei, eintrag, zielPfad) {
+  const tmp = zielPfad + '.' + process.pid + '.tmp';
+  const aus = fs.createWriteStream(tmp);
+  try {
+    await zip.stromEintrag(zipDatei, eintrag, d => { aus.write(d); });
+    await new Promise((res, rej) => {
+      aus.on('finish', res);
+      aus.on('error', rej);
+      aus.end();
+    });
+    try { fs.renameSync(tmp, zielPfad); }
+    catch (e) {
+      try { if (fs.existsSync(zielPfad)) fs.unlinkSync(zielPfad); } catch (e2) { /* egal */ }
+      fs.renameSync(tmp, zielPfad);
+    }
+  } catch (e) {
+    try { aus.destroy(); } catch (e2) { /* egal */ }
+    try { fs.unlinkSync(tmp); } catch (e2) { /* egal */ }
+    throw e;
+  }
+}
+
 // Eine Sicherung zurueckspielen.
 //
 // "quelle" ist der Pfad aus der Liste. Er muss im Sicherungsordner
 // liegen - sonst koennte ein fremder Pfad dazu fuehren, dass Dateien
 // von irgendwoher kopiert werden.
-function wiederherstellen(quelle, passwort) {
+async function wiederherstellen(quelle, passwort, nurProfil) {
   const basis = path.resolve(basisPfad());
   let ziel = String(quelle || '').trim();
   if (!ziel) {
@@ -251,66 +330,87 @@ function wiederherstellen(quelle, passwort) {
   let profile = 0;
 
   if (/\.zip$/i.test(ziel)) {
-    // Aus der ZIP-Datei.
-    let eintraege = [];
+    // Aus der ZIP-Datei. Verschluesselte Sicherungen werden zuerst in
+    // eine temporaere ZIP entpackt - das passiert streamend.
+    let arbeitsDatei = ziel;
+    let tempZip = '';
     try {
-      let roh = fs.readFileSync(ziel);
-      if (krypto.istVerschluesselt(roh)) {
+      if (krypto.istDateiVerschluesselt(ziel)) {
         if (!passwort) {
           return { ok: false, fehler: 'passwort-noetig', code: 'PASSWORT' };
         }
+        tempZip = ziel + '.klar-' + process.pid;
         try {
-          roh = krypto.entschluessle(roh, passwort);
+          await krypto.entschluessleDatei(ziel, tempZip, passwort);
         } catch (e) {
           return { ok: false, fehler: 'passwort-falsch', code: 'PASSWORT_FALSCH' };
         }
+        arbeitsDatei = tempZip;
       }
-      eintraege = zip.leseZipPuffer(roh);
-    }
-    catch (e) { return { ok: false, fehler: 'die Sicherung ist kaputt: ' + e.message }; }
 
-    // Das Manifest pruefen, BEVOR etwas geschrieben wird.
-    //
-    // Wichtig: Eine Sicherung mit einer beschaedigten Local.dat wuerde
-    // das Konto sonst ueberschreiben - und der Fehler faellt erst beim
-    // naechsten Anmeldeversuch auf.
-    let manifest = null;
-    const manifestEintrag = eintraege.find(e => path.basename(e.name) === 'manifest.json');
-    if (manifestEintrag) {
-      try { manifest = JSON.parse(manifestEintrag.inhalt.toString('utf8')); }
-      catch (e) { return { ok: false, fehler: 'das Manifest ist unlesbar' }; }
-    }
-    if (manifest && Array.isArray(manifest.dateien)) {
-      for (const eintrag of manifest.dateien) {
-        const name = path.basename(String(eintrag.name || ''));
-        const treffer = eintraege.find(e => path.basename(e.name) === name);
+      const eintraege = zip.listeZip(arbeitsDatei);
+
+      // Das Manifest lesen (klein) und die Pruefsummen streamend
+      // vergleichen, BEVOR etwas geschrieben wird.
+      let manifest = null;
+      const manifestBuf = await zip.leseZipEintrag(arbeitsDatei, 'manifest.json');
+      if (manifestBuf) {
+        try { manifest = JSON.parse(manifestBuf.toString('utf8')); }
+        catch (e) { return { ok: false, fehler: 'das Manifest ist unlesbar' }; }
+      }
+      if (manifest && Array.isArray(manifest.dateien)) {
+        const probe = await zip.pruefeZipDatei(arbeitsDatei, manifest.dateien);
+        if (!probe.ok) {
+          return { ok: false, fehler: 'die Sicherung ist beschaedigt: ' + probe.fehler, code: 'MANIFEST' };
+        }
+      }
+
+      // Nur ein Profil zurueckspielen: die Config und die anderen
+      // Konten bleiben unberuehrt.
+      const gewaehlt = nurProfil ? path.basename(String(nurProfil)) : '';
+      if (gewaehlt) {
+        if (!/\.dat(\.bak)?$/i.test(gewaehlt)) {
+          return { ok: false, fehler: 'das ist keine Profildatei' };
+        }
+        const treffer = eintraege.find(e => path.basename(e.name) === gewaehlt);
         if (!treffer) {
-          return { ok: false, fehler: 'in der Sicherung fehlt: ' + name, code: 'MANIFEST' };
+          return { ok: false, fehler: 'das Profil ist nicht in der Sicherung: ' + gewaehlt };
         }
-        if (eintrag.sha256 && summe(treffer.inhalt) !== String(eintrag.sha256).toLowerCase()) {
-          return { ok: false, fehler: 'die Pruefsumme stimmt nicht: ' + name, code: 'MANIFEST' };
-        }
-      }
-    }
-
-    for (const e of eintraege) {
-      const name = path.basename(e.name);
-      if (!name || name === 'manifest.json') continue;
-      if (/\.dat(\.bak)?$/i.test(name)) {
         try {
           fs.mkdirSync(profileDirPath(), { recursive: true });
-          fs.writeFileSync(path.join(profileDirPath(), name), e.inhalt);
-          profile++;
-        } catch (e2) { /* das Ziel ist nicht schreibbar */ }
-        continue;
+          await schreibeEintrag(arbeitsDatei, treffer, path.join(profileDirPath(), gewaehlt));
+          return {
+            ok: true, ordner: ziel, dateien: 0, profile: 1,
+            nurProfil: true, geprueft: !!manifest,
+          };
+        } catch (e) {
+          return { ok: false, fehler: 'das Profil konnte nicht geschrieben werden: ' + e.message };
+        }
       }
-      if (!KLEINE_DATEIEN.includes(name)) continue;
-      try {
-        fs.writeFileSync(path.join(dataDirPath(), name), e.inhalt);
-        dateien++;
-      } catch (e2) { /* nicht schreibbar */ }
+
+      for (const e of eintraege) {
+        const name = path.basename(e.name);
+        if (!name || name === 'manifest.json') continue;
+        if (/\.dat(\.bak)?$/i.test(name)) {
+          try {
+            fs.mkdirSync(profileDirPath(), { recursive: true });
+            await schreibeEintrag(arbeitsDatei, e, path.join(profileDirPath(), name));
+            profile++;
+          } catch (e2) { /* das Ziel ist nicht schreibbar */ }
+          continue;
+        }
+        if (!KLEINE_DATEIEN.includes(name)) continue;
+        try {
+          await schreibeEintrag(arbeitsDatei, e, path.join(dataDirPath(), name));
+          dateien++;
+        } catch (e2) { /* nicht schreibbar */ }
+      }
+      return { ok: true, ordner: ziel, dateien, profile, geprueft: !!manifest };
+    } catch (e) {
+      return { ok: false, fehler: 'die Sicherung ist kaputt: ' + e.message };
+    } finally {
+      if (tempZip) { try { fs.unlinkSync(tempZip); } catch (e) { /* egal */ } }
     }
-    return { ok: true, ordner: ziel, dateien, profile, geprueft: !!manifest };
   } else {
     // Aus dem Ordner.
     for (const datei of KLEINE_DATEIEN) {
@@ -335,7 +435,7 @@ function wiederherstellen(quelle, passwort) {
 // Wichtig: nur die kleinen Dateien. Die Profile sind je rund 60 MB -
 // eine taegliche Sicherung davon waere nach einem Jahr 20 GB. Wer die
 // Profile sichern will, legt eine Sicherung von Hand an.
-function automatischeSicherung() {
+async function automatischeSicherung() {
   try {
     const basis = basisPfad();
     const heute = new Date().toISOString().slice(0, 10);
@@ -343,7 +443,7 @@ function automatischeSicherung() {
     // Gab es heute schon eine? Dann nichts tun.
     const vonHeute = vorhanden.filter(n => n.indexOf(heute) >= 0);
     if (vonHeute.length) return { ok: true, uebersprungen: true };
-    const r = erstelleZip(false, true);
+    const r = await erstelleZip(false, true);
     // Und die Zahl begrenzen. Die Einstellung steht in der Config,
     // damit der Nutzer sie ohne neuen Build aendern kann.
     let max = MAX_AUTOSICHERUNGEN;
@@ -396,6 +496,13 @@ function speicherplatz() {
       }
     }
   } catch (e) { /* der Ordner fehlt */ }
+  // Liegt der Sicherungsordner ausserhalb des Datenordners, fehlt er
+  // in der Schleife oben. Dann hier nachtragen.
+  try {
+    const basis = path.resolve(basisPfad());
+    const standard = path.resolve(path.join(dataDirPath(), ORDNER));
+    if (basis !== standard) out.sicherungen += ordnerGroesse(basis);
+  } catch (e) { /* nicht erreichbar */ }
   try {
     const cfg = loadConfig();
     out.konten = (cfg.accounts || []).length;
@@ -414,7 +521,7 @@ function speicherplatz() {
 }
 
 module.exports = {
-  erstelleOrdner, erstelleZip, liste, wiederherstellen,
+  erstelleOrdner, erstelleZip, liste, profileListe, wiederherstellen,
   automatischeSicherung, speicherplatz, basisPfad,
   MAX_AUTOSICHERUNGEN, KLEINE_DATEIEN,
 };

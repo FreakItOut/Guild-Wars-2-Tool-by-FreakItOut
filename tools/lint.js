@@ -25,7 +25,7 @@ function alleJs(ordner) {
   try { eintraege = fs.readdirSync(ordner, { withFileTypes: true }); }
   catch (e) { return out; }
   for (const e of eintraege) {
-    if (e.name === 'node_modules' || e.name === 'dist' || e.name === 'release') continue;
+    if (e.name === 'node_modules' || e.name === 'dist' || e.name === 'release' || e.name === 'archiv') continue;
     const voll = path.join(ordner, e.name);
     if (e.isDirectory()) out.push(...alleJs(voll));
     else if (e.isFile() && e.name.endsWith('.js')) out.push(voll);

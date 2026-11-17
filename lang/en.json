@@ -81,6 +81,7 @@
     "favAdd": "Mark as favourite",
     "favRemove": "Remove favourite",
     "icsButton": "Export as ICS",
+    "miniButton": "Always on top",
     "icsEmpty": "No events found to export.",
     "icsSaved": "Calendar saved: {path}",
     "icsFailed": "Could not save calendar: {error}",
@@ -372,7 +373,14 @@
     "backupPassphraseHint": "This password protects the backup. It is not stored anywhere – without it the backup cannot be opened.",
     "backupPassphraseRestore": "This backup is password-protected. Please enter the password.",
     "backupWrongPass": "The password is wrong.",
+    "backupGw2Running": "Please quit GW2 first. While the game is running, a backup cannot read a clean state and a restore would be overwritten on exit.",
     "backupVerified": "All checksums match.",
+    "restoreProfile": "Restore only one profile",
+    "restoreProfileHint": "Empty = everything. A single profile leaves accounts and settings untouched.",
+    "restoreAll": "Restore everything",
+    "backupRestoredOne": "Profile restored: {name}",
+    "backupDirChoose": "Choose backup folder",
+    "backupDirChanged": "Backups are now stored in: {path}",
     "noBackup": "There is no backup yet.",
     "trash": "Recycle bin",
     "trashEmpty": "Delete old (30 days)",
@@ -480,6 +488,11 @@
     "diagSave": "Save report",
     "diagBundle": "Collect report (ZIP)",
     "diagBundled": "Report saved: {path}",
+    "deleteAll": "Delete all data",
+    "deleteAllConfirm": "Really delete ALL data? Config, accounts, profiles, backups and caches will be removed. This cannot be undone.",
+    "deleteAllConfirm2": "Last warning: the Local.dat profiles and all backups will be deleted too. Continue?",
+    "deleteAllDone": "All data deleted. The tool will restart.",
+    "deleteAllFailed": "Delete failed: {error}",
     "diagHint": "The report contains versions, paths, storage sizes and the latest errors. It does not contain account data.",
     "diagLoading": "Collecting …",
     "diagVersion": "Version",
@@ -858,7 +871,18 @@
     "stopAll": "Stop all running accounts",
     "notificationsOn": "Turn notifications on",
     "notificationsOff": "Turn notifications off",
-    "dataFolder": "Open data folder"
+    "dataFolder": "Open data folder",
+    "updateAvailable": "Update available: {version}"
+  },
+  "update": {
+    "availableTitle": "Update available",
+    "availableBody": "Version {version} is ready. Open Settings → Updates."
+  },
+  "mini": {
+    "title": "Event timer",
+    "close": "Close",
+    "hint": "Updates automatically",
+    "empty": "No schedule"
   },
   "api": {
     "tooMany": "too many requests to the GW2 API - please wait a moment",
@@ -925,6 +949,8 @@
   "dash": {
     "title": "Overview",
     "refreshTitle": "Reload overview",
+    "dailyTitle": "Daily overview",
+    "dailyRefresh": "Reload daily overview",
     "loading": "Loading …",
     "gold": "Gold",
     "gems": "Gems",

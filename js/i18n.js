@@ -19,6 +19,19 @@ let translations = {};
 // verschachtelt. Dieser Index macht beides zusammen.
 let _flatTranslations = {};
 
+// Datum und Uhrzeit in der Sprache der Oberflaeche.
+//
+// Wichtig: toLocaleString() ohne Locale nimmt die Windows-Sprache.
+// Bei englischer Oberflaeche auf deutschem Windows blieben die
+// deutschen Datumsformate stehen.
+function datumText(wert, optionen) {
+  const d = wert instanceof Date ? wert : new Date(wert);
+  if (!d || isNaN(d.getTime())) return '';
+  const locale = currentLang === 'en' ? 'en-GB' : 'de-DE';
+  try { return d.toLocaleString(locale, optionen); }
+  catch (e) { return d.toISOString(); }
+}
+
 async function loadTranslations(lang) {
   try {
     const r = await fetch('lang/' + lang + '.json');

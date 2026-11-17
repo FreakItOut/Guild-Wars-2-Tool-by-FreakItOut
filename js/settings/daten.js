@@ -38,13 +38,57 @@ if (btnDiagBundle) {
       const r = await window.api.bundleDiagnostics((pre && pre.textContent) || '');
       if (r && r.ok) {
         if (info) info.textContent = t('set.diagBundled').replace('{path}', r.datei || '');
-        try { window.api.showInFolder(r.datei); } catch (e) { logError('settings.daten', e); }
       } else if (info) {
         info.textContent = t('set.diagFailed').replace('{error}', (r && r.fehler) || '?');
       }
     } catch (e) {
       logError('settings.daten', e);
       if (info) info.textContent = t('set.diagFailed').replace('{error}', e.message);
+    }
+  });
+}
+
+const btnBackupDir = document.getElementById('btnBackupDir');
+if (btnBackupDir) {
+  btnBackupDir.addEventListener('click', async () => {
+    const info = document.getElementById('setCreateBackupInfo');
+    try {
+      const r = await window.api.chooseBackupDir();
+      if (r && r.ok) {
+        const feld = document.getElementById('setBackupDir');
+        if (feld) feld.textContent = r.ordner || '';
+        if (info) info.textContent = t('set.backupDirChanged').replace('{path}', r.ordner || '');
+        try { fuelleAuswahllisten(); } catch (e) { logError('settings.daten', e); }
+      } else if (r && !r.abgebrochen && info) {
+        info.textContent = t('set.backupFailed').replace('{error}', r.fehler || '?');
+      }
+    } catch (e) {
+      logError('settings.daten', e);
+      if (info) info.textContent = t('set.backupFailed').replace('{error}', e.message);
+    }
+  });
+}
+
+// Alle Nutzerdaten loeschen.
+const btnDeleteAll = document.getElementById('btnDeleteAll');
+if (btnDeleteAll) {
+  btnDeleteAll.addEventListener('click', async () => {
+    const info = document.getElementById('setDiagInfo');
+    if (!confirm(t('set.deleteAllConfirm'))) return;
+    if (!confirm(t('set.deleteAllConfirm2'))) return;
+    try {
+      const r = await window.api.deleteAllData('LOESCHEN');
+      if (r && r.ok) {
+        if (info) info.textContent = t('set.deleteAllDone');
+      } else {
+        const text = r && r.code === 'GW2_LAEUFT'
+          ? t('set.backupGw2Running')
+          : t('set.deleteAllFailed').replace('{error}', (r && r.fehler) || '?');
+        if (info) info.textContent = text;
+      }
+    } catch (e) {
+      logError('settings.daten', e);
+      if (info) info.textContent = t('set.deleteAllFailed').replace('{error}', e.message);
     }
   });
 }
@@ -131,6 +175,8 @@ if (btnRestoreBackup) {
       // Wichtig: das ersetzt den aktuellen Stand - deshalb vorher
       // nachfragen.
       if (!confirm(t('set.restoreBackupConfirm'))) return;
+      const profilFeld = document.getElementById('setRestoreProfil');
+      const profil = profilFeld ? String(profilFeld.value || '') : '';
       // Verschluesselte Sicherungen brauchen das Passwort. Es wird
       // nur durchgereicht, nicht gespeichert.
       let passwort = '';
@@ -140,11 +186,13 @@ if (btnRestoreBackup) {
       }
       const r = await window.api.restoreBackup(ordner, passwort);
       if (r && r.ok) {
+        const text = r.nurProfil
+          ? t('set.backupRestoredOne').replace('{name}', profil)
+          : t('set.backupRestored').replace('{count}', r.dateien);
         if (info) {
-          info.textContent = t('set.backupRestored').replace('{count}', r.dateien)
-            + (r.geprueft ? ' ' + t('set.backupVerified') : '');
+          info.textContent = text + (r.geprueft ? ' ' + t('set.backupVerified') : '');
         }
-        appendLog(t('set.backupRestored').replace('{count}', r.dateien));
+        appendLog(text);
         // Die Config neu laden, damit die Oberflaeche den
         // wiederhergestellten Stand zeigt.
         try { config = await window.api.getConfig(); renderAccounts(); } catch (e) { logError('settings.dialog', e); }
@@ -152,7 +200,9 @@ if (btnRestoreBackup) {
         const code = r && r.code;
         const meldung = code === 'PASSWORT_FALSCH'
           ? t('set.backupWrongPass')
-          : t('set.backupRestoreFailed') + ': ' + ((r && r.fehler) || '');
+          : (code === 'GW2_LAEUFT'
+            ? t('set.backupGw2Running')
+            : t('set.backupRestoreFailed') + ': ' + ((r && r.fehler) || ''));
         if (info) info.textContent = meldung;
       }
     } catch (e) {

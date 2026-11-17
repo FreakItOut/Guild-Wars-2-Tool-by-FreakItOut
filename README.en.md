@@ -130,9 +130,10 @@ On top of that:
 
 ### Data and security
 
-- **Backup** of the config and accounts (ZIP, with a timestamp). The
-  backup also contains the `Local.dat` — with it anyone can take over
-  the account, so **don't share it**.
+- **Backup** of the config and accounts (ZIP, with a timestamp). Each
+  ZIP contains a manifest with checksums; backups with profiles can be
+  encrypted with a password. The backup also contains the `Local.dat` —
+  with it anyone can take over the account, so **don't share it**.
 - **Recycle bin**: deleted accounts land there and can be restored.
   When deleting permanently, you can delete the profile file too.
 - **Config and accounts are merged when saving** — the playtime
@@ -140,9 +141,11 @@ On top of that:
 - **Export and import** of the settings.
 - **Info & diagnostics**: system, memory and log information, the
   error log and a diagnostic report to send in. The report contains
-  **no account data**.
-- **Update**: the portable version does not update itself. For
-  automatic updates, install the setup version.
+  **no account data**. The **collect report (ZIP)** adds environment,
+  settings and log.
+- **Update**: the check uses the GitHub releases. The portable version
+  downloads the new EXE next to itself and swaps it on exit; the setup
+  version runs the installer.
 
 ### Operation
 
@@ -411,11 +414,15 @@ Via the gear icon at the top right.
 - The most recent errors.
 - A **diagnostic report** to send in — with versions, paths, memory
   sizes and the latest errors. **It contains no account data.**
+- A **collect report (ZIP)**: the same report plus environment,
+  settings without accounts or secrets, log and backup list.
 
 ### Updates
 
-The portable version does not update itself. For automatic updates,
-please install the setup version.
+The check reads the GitHub releases. The **portable** version downloads
+the new EXE next to itself and swaps it on exit. The **setup** version
+runs the downloaded installer. Both verify the SHA256 checksum before
+installing.
 
 ---
 
@@ -496,8 +503,12 @@ empty — you can then check the file by hand.
 ### Manual
 
 **Settings → Backup, recycle bin & log → Create backup.** The result
-is a ZIP file in the `sicherung/` folder, with a timestamp in the
-name.
+is a ZIP file in the `sicherung/` folder, with a timestamp in the name.
+Each ZIP contains a `manifest.json` with size and SHA256 per file; the
+restore verifies it first. Backups with profiles can be encrypted with
+AES-256-GCM; the password is not stored anywhere. You can also choose a
+different backup folder (e.g. OneDrive) and restore a single profile
+without touching accounts or settings.
 
 > **Important:** The backup also contains the `Local.dat` of the
 > accounts. With it, anyone can take over the account. **Don't share
@@ -507,6 +518,8 @@ name.
 
 **Restore backup** — the config and the accounts are reset to the
 state of the backup. The playtime history is not lost in the process.
+Restoring is only allowed while GW2 is closed; a running session would
+overwrite the profile on exit.
 
 ### Recycle bin
 

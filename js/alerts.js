@@ -251,6 +251,7 @@ async function ladePreisalarme() {
       + '  </div>'
       + '  <span class="alert-target">' + zeichen + ' ' + esc(a.zielText) + '</span>'
       + '  <button type="button" class="btn btn-sm" data-alert-remove="' + esc(String(a.id)) + '"'
+      + '    data-alert-richtung="' + esc(a.richtung) + '"'
       + '    title="' + esc(t('alerts.removeTitle')) + '">✕</button>'
       + '</div>';
   }).join('');
@@ -315,8 +316,9 @@ function initPreisalarme() {
       const knopf = e.target.closest('[data-alert-remove]');
       if (!knopf) return;
       const id = Number(knopf.dataset.alertRemove);
+      const richtung = knopf.dataset.alertRichtung === 'above' ? 'above' : 'below';
       if (!Number.isFinite(id)) return;
-      window.api.alertsRemove(id).then(() => ladePreisalarme()).catch((err) => logError('alerts.karte', err));
+      window.api.alertsRemove(id, richtung).then(() => ladePreisalarme()).catch((err) => logError('alerts.karte', err));
     });
   }
   const tpPreis = document.getElementById('tpPreis');

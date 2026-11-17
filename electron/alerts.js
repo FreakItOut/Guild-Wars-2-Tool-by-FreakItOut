@@ -118,9 +118,13 @@ async function hinzufuegen(daten) {
   return { ok: true, name, alarme: eintraege };
 }
 
-function entfernen(id) {
+function entfernen(id, richtung) {
   const n = Number(id);
-  const rest = liste().filter(a => a.id !== n);
+  const r = richtung === 'above' || richtung === 'below' ? richtung : '';
+  // Wichtig: nur den Alarm mit dieser Richtung loeschen. Sonst
+  // verschwindet beim Entfernen eines "unter X"-Alarms auch der
+  // "ueber Y"-Alarm fuer denselben Artikel.
+  const rest = liste().filter(a => !(a.id === n && (!r || a.richtung === r)));
   speichere(rest);
   return { ok: true, alarme: rest };
 }

@@ -182,6 +182,16 @@ function createTray(getWindow, aktionen, ctx) {
         }
       });
       eintraege.push({ type: 'separator' });
+      const upd = (() => {
+        try { return require('./update').verfuegbaresUpdate(); } catch (e) { return null; }
+      })();
+      if (upd && upd.version) {
+        eintraege.push({
+          label: tMain('tray.updateAvailable').replace('{version}', upd.version),
+          click: () => { try { shell.openExternal(upd.seite); }  catch (e) { log.trotz(e, 'tray.aktion'); } },
+        });
+        eintraege.push({ type: 'separator' });
+      }
       eintraege.push({ label: tMain('tray.quit'), click: () => { app.quit(); } });
       return Menu.buildFromTemplate(eintraege);
     };

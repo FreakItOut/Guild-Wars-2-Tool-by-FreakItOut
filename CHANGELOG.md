@@ -2,17 +2,6 @@
 
 ## 1.2.0 – 2026-11-17
 
-### Updates
-- **Die Update-Prüfung funktioniert wieder.** Sie lief über
-  `electron-updater` – und die Bibliothek stand in `devDependencies`.
-  Im fertigen Paket fehlte sie, jeder Aufruf scheiterte still. Jetzt
-  wird die GitHub-Releases-API direkt gelesen; die App bleibt ohne
-  `node_modules`.
-- Die **portable EXE tauscht sich beim Beenden selbst** aus: neue
-  Datei danebenlegen, warten, kopieren, neu starten.
-- Die Prüfsumme wird geprüft (`digest` der API oder
-  `SHA256SUMS.txt`). Stimmt sie nicht, wird die Datei gelöscht.
-
 ### Sicherung
 - Jede ZIP enthält ein **Manifest** mit Größe und SHA256 je Datei.
   Beim Wiederherstellen wird zuerst geprüft – erst danach wird
@@ -23,22 +12,59 @@
   gespeichert.
 - Wie viele automatische Sicherungen behalten werden, steht jetzt in
   der Config (`backupAutoKeep`, 1–30).
+- **Eigener Sicherungsordner** (z. B. OneDrive) und **einzelnes Profil**
+  wiederherstellen, ohne Konten und Einstellungen anzufassen.
+- **Sichern und Wiederherstellen sind gesperrt, solange GW2 läuft** –
+  sonst kann die Datei mitten im Schreiben gelesen oder die
+  Wiederherstellung beim Beenden überschrieben werden.
+- Große Sicherungen werden **streamend** geschrieben und geprüft
+  (kein Einfrieren der Oberfläche, kein 300-MB-Speicherbedarf).
+- Zwei Sicherungen im selben Millisekunden-Takt überschreiben sich
+  nicht mehr.
+
+### Updates
+- **Die Update-Prüfung funktioniert wieder.** Sie lief über
+  `electron-updater` – und die Bibliothek stand in `devDependencies`.
+  Im fertigen Paket fehlte sie, jeder Aufruf scheiterte still. Jetzt
+  wird die GitHub-Releases-API direkt gelesen; die App bleibt ohne
+  `node_modules`.
+- Die **portable EXE tauscht sich beim Beenden selbst** aus: neue
+  Datei danebenlegen, warten, kopieren, neu starten.
+- Die Prüfsumme wird geprüft (`digest` der API oder
+  `SHA256SUMS.txt`). Stimmt sie nicht, wird die Datei gelöscht.
+- Ein **geladenes Update überlebt einen Neustart** und kann danach
+  installiert werden.
+- Bei einer neuen Version erscheint eine **Windows-Meldung** und ein
+  **Tray-Eintrag**.
+- Das Release-Skript nimmt nur den Changelog-Abschnitt der aktuellen
+  Version und prüft, dass alle Artefakte zur Versionsnummer passen.
+
+### Oberfläche
+- **Tagesübersicht** in der Seitenleiste: Vault, Gold und Status aller
+  Konten auf einen Blick.
+- **Event-Timer als kleines, immer sichtbares Fenster** (`Immer im
+  Vordergrund` im Event-Reiter).
+- **Strg+K** öffnet die Befehlspalette jetzt auch aus einem Web-Reiter.
+- Datums- und Zeitangaben folgen der **Sprache der Oberfläche**, nicht
+  der Windows-Sprache.
+- **Alle Daten löschen** in „Info & Diagnose" entfernt Config, Konten,
+  Profile, Sicherungen und Caches nach zwei Rückfragen.
+- Ein Preisalarm lässt sich **einzeln** entfernen, auch wenn für denselben
+  Artikel ein Alarm in beide Richtungen existiert.
+- Der Sammelbericht öffnet den Ordner wieder (der Pfad liegt in
+  Dokumente und war von der Allowlist ausgeschlossen).
+- Die Befehlspalette ist jetzt auch auf Englisch (Titel, Suche,
+  Schließen-Knopf, Fußzeile, Leer-Text).
 
 ### Diagnose
 - Neuer **Sammelbericht (ZIP)**: Bericht, Umgebung, Einstellungen
   ohne Konten und Geheimnisse, Protokoll und Sicherungsliste in einer
-  Datei für ein Issue.
-- Der Bericht öffnet sich nach dem Schreiben direkt im Explorer.
+  Datei für ein Issue. Der Ordner öffnet sich nach dem Schreiben.
 
 ### Anmeldung
 - Nach einem **GW2-Update** oder **zwei fehlgeschlagenen Klicks** gilt
   die Anmelde-Position als veraltet. Der Hinweis steht direkt an der
   Einmessung; ein erfolgreicher Start setzt ihn zurück.
-
-### Oberfläche
-- Die **Befehlspalette** ist jetzt auch auf Englisch (Titel, Suche,
-  Schließen-Knopf, Fußzeile, Leer-Text).
-- Leere Catch-Blöcke melden sich im Lint.
 
 ### Prüfungen
 - `check-i18n` liest alle Unterordner. Vorher fehlten `js/core`,
@@ -51,6 +77,8 @@
   `check:paket` schaut in die `app.asar` – der fehlende
   `electron-updater` wäre damit sofort aufgefallen.
 - `npm run publish:github` sammelt alle Artefakte und lädt sie hoch.
+- Neue Tests: streamendes ZIP, verschlüsselte Sicherung mit einzelnem
+  Profil, Mini-Fenster des Event-Timers.
 
 ### API
 - Antworten werden über **ETag** zwischengespeichert; bei 429 und

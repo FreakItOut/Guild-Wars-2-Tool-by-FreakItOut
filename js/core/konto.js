@@ -341,7 +341,7 @@ function sitzungsVerlauf(acc) {
   const liste = Array.isArray(acc && acc.sessions) ? acc.sessions : [];
   if (!liste.length) return '';
   const zeilen = liste.slice().reverse().map(s => {
-    const zeit = s.endedAt ? new Date(s.endedAt).toLocaleString() : '';
+    const zeit = s.endedAt ? datumText(s.endedAt) : '';
     const min = Number(s.minutes) || 0;
     const ab = min < 60 ? (min + ' ' + t('acc.minutes'))
       : (Math.floor(min / 60) + ' ' + t('acc.hoursMinutes').split(' ')[0] + ' ' + Math.round((min % 60) / 6) + '0');
@@ -355,7 +355,7 @@ function sitzungsVerlauf(acc) {
 // HTML einer einzelnen Konto-Karte.
 function htmlKarte(acc, isRunning, st) {
   const ext = externalStates && externalStates[acc.id];
-  const last = acc.lastPlayed ? new Date(acc.lastPlayed).toLocaleString() : t('acc.never');
+  const last = acc.lastPlayed ? datumText(acc.lastPlayed) : t('acc.never');
   const extHint = (ext && ext.running && ext.pid && !ext.managed)
     ? `<div class="meta">${esc(t('acc.outsideTool'))} (PID ${esc(ext.pid)})</div>` : '';
   return `
@@ -365,7 +365,7 @@ function htmlKarte(acc, isRunning, st) {
       ${isRunning && laufzeitText(statuses[acc.id] && statuses[acc.id].laufzeitSeit) ? `<div class="meta acc-laufzeit">${esc(t('acc.runningFor'))} ${esc(laufzeitText(statuses[acc.id] && statuses[acc.id].laufzeitSeit))}</div>` : ''}
       ${isRunning && statuses[acc.id] && statuses[acc.id].admin ? `<div class="meta acc-admin">${esc(t('acc.admin'))}</div>` : ''}
       <div class="meta">${esc(t('acc.profile'))} ${esc(acc.profileFile)}${acc.profileSize ? ' (' + esc(groesseText(acc.profileSize)) + ')' : ''}</div>
-      ${acc.profileSavedAt ? `<div class="meta">${esc(t('acc.profileSaved'))} ${esc(new Date(acc.profileSavedAt).toLocaleString())}</div>` : ''}
+      ${acc.profileSavedAt ? `<div class="meta">${esc(t('acc.profileSaved'))} ${esc(datumText(acc.profileSavedAt))}</div>` : ''}
       <!-- Wichtig: die E-Mail fehlte auf der Karte. Bei 10 Konten
            ist sie genau die Information, die man zuerst braucht,
            um die Karten auseinanderzuhalten. -->
@@ -383,7 +383,7 @@ function htmlKarte(acc, isRunning, st) {
              Blish ueberhaupt mitlaeuft. -->
         ${blishHinweis()}
         <div class="meta">${esc(t('acc.lastUsed'))} ${esc(last)}</div>
-        ${acc.lastLogin ? `<div class="meta">${esc(t('acc.lastLogin'))} ${esc(new Date(acc.lastLogin).toLocaleString())}</div>` : ''}
+        ${acc.lastLogin ? `<div class="meta">${esc(t('acc.lastLogin'))} ${esc(datumText(acc.lastLogin))}</div>` : ''}
         <div class="meta">${esc(t('acc.playtimeTotal'))} ${esc(playtimeText(acc))}</div>
         ${acc.lastSession ? `<div class="meta">${esc(sessionText(acc))}</div>` : ''}
         ${extHint}

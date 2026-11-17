@@ -61,7 +61,10 @@ async function legeSicherungAn(opts) {
       // sofort zum Wiederherstellen bereitstehen.
       try { fuelleAuswahllisten(); } catch (e) { /* egal */ }
     } else {
-      if (info) info.textContent = t('set.backupFailed').replace('{error}', (r && r.fehler) || '?');
+      const meldung = r && r.code === 'GW2_LAEUFT'
+        ? t('set.backupGw2Running')
+        : t('set.backupFailed').replace('{error}', (r && r.fehler) || '?');
+      if (info) info.textContent = meldung;
     }
   } catch (e) {
     logError('settings.dialog', e);

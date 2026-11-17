@@ -7,11 +7,41 @@ function kurzSicherungsname(name) {
   return m[3] + '.' + m[2] + '. ' + m[4] + ':' + m[5];
 }
 
+// Die zuletzt geladene Sicherungsliste (fuer die Profilauswahl).
+let _sicherungen = [];
+
+// Die Profilauswahl fuellen.
+//
+// Wichtig: bei verschluesselten Sicherungen steht das Passwort noch
+// nicht zur Verfuegung - dann gibt es nur "alles".
+async function fuelleRestoreProfile() {
+  const liste = document.getElementById('setBackupListe');
+  const ziel = document.getElementById('setRestoreProfil');
+  if (!liste || !ziel) return;
+  const treffer = _sicherungen.find(s => s.name === liste.value);
+  const alles = '<option value="">' + esc(t('set.restoreAll')) + '</option>';
+  if (!treffer) { ziel.innerHTML = alles; return; }
+  if (treffer.verschluesselt) {
+    ziel.innerHTML = alles;
+    return;
+  }
+  try {
+    const r = await window.api.listBackupProfiles(treffer.ordner);
+    const profile = (r && r.profile) || [];
+    ziel.innerHTML = alles + profile.map(p =>
+      '<option value="' + esc(p) + '">' + esc(p) + '</option>').join('');
+  } catch (e) {
+    ziel.innerHTML = alles;
+    logError('settings.dialog', e);
+  }
+}
+
 function fuelleAuswahllisten(){
   const bListe = document.getElementById('setBackupListe');
   if (bListe) {
     window.api.listBackups().then(l => {
       const sicherungen = (l && l.sicherungen) || [];
+      _sicherungen = sicherungen;
       bListe.innerHTML = sicherungen.length
         // Wichtig: der Name wird gekuerzt ("22.10. 13:05" statt
         // "2026-10-22T13-05-00"). Der volle Name war so lang, dass
@@ -19,10 +49,15 @@ function fuelleAuswahllisten(){
         // ueber den Rahmen schoben.
         ? sicherungen.map(s => `<option value="${esc(s.name)}">${esc(kurzSicherungsname(s.name))}</option>`).join('')
         : `<option value="">${esc(t('set.noBackup'))}</option>`;
+      fuelleRestoreProfile();
     }).catch((e) => {
       bListe.innerHTML = `<option value="">${esc(t('set.noBackup'))}</option>`;
       logError('settings.dialog', e);
     });
+    if (!bListe.dataset.gebunden) {
+      bListe.dataset.gebunden = '1';
+      bListe.addEventListener('change', fuelleRestoreProfile);
+    }
   }
   const tListe = document.getElementById('setTrashListe');
   if (tListe) {
@@ -156,6 +191,12 @@ function openSettings(){
     }).catch((e) => logError('settings.dialog', e));
   }
   fuelleAuswahllisten();
+  // Den Sicherungsordner anzeigen (kann ein eigener Ordner sein).
+  const bdFeld = document.getElementById('setBackupDir');
+  if (bdFeld) {
+    window.api.backupDir().then(r => { bdFeld.textContent = (r && r.ordner) || ''; })
+      .catch((e) => logError('settings.dialog', e));
+  }
   try { fuelleLogListe(); } catch (e) { logError('settings.dialog', e); }
   refreshCalibState();
   // Den Pfad der Protokolldatei anzeigen - der Nutzer muss das
@@ -246,6 +287,7 @@ if (typeof window !== 'undefined') {
   /* __exportiert */
   window.fuelleArgPresets = fuelleArgPresets;
   window.fuelleAuswahllisten = fuelleAuswahllisten;
+  window.fuelleRestoreProfile = fuelleRestoreProfile;
   window.kurzSicherungsname = kurzSicherungsname;
   window.openSettings = openSettings;
   window.speichereArgPresets = speichereArgPresets;

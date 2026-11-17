@@ -63,3 +63,9 @@ jobs:
 
       - name: Paket prüfen
         run: npm run check:paket
+
+      # Der Build erzeugt js/symbole.js neu. Weicht das Ergebnis vom
+      # eingecheckten Stand ab, ist die Datei veraltet - dann soll die
+      # CI rot werden, nicht der nächste Nutzer.
+      - name: Erzeugte Dateien unverändert
+        run: git diff --exit-code -- js/symbole.js

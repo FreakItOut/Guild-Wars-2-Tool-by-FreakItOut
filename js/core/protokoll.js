@@ -29,7 +29,7 @@ function wendeLogFilterAn() {
 function appendLog(msg){
   const d=document.createElement('div');
   d.className='entry';
-  const zeit=new Date().toLocaleTimeString();
+  const zeit=datumText(new Date(), { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   d.textContent=`[${zeit}] ${msg}`;
   logBox.prepend(d);
   while (logBox.childElementCount > 200) logBox.removeChild(logBox.lastChild);

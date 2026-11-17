@@ -117,7 +117,8 @@ function registriere(g) {
         const b = fs.statSync(dst);
         // Nur ueberspringen, wenn der Inhalt wirklich identisch ist.
         // Der Vergleich allein ueber Groesse und Zeitstempel fuehrt dazu,
-        // dass ein geaendertes Profil nicht gesichert wird.
+        // dass ein geaendertes Profil nicht gesichert wird - auch wenn
+        // das Ziel spaeter angefasst wurde.
         if (a.size === b.size
           && await dateiFingerabdruck(src) === await dateiFingerabdruck(dst)) {
           return { ok: true, size: a.size, tries: 0, unveraendert: true };
@@ -147,9 +148,17 @@ function registriere(g) {
       await fs.promises.copyFile(src, tmp);
         const after = fs.statSync(tmp).size;
         if (before !== after) throw new Error(tMain('err.incomplete').replace('{after}', after).replace('{before}', before));
-        // Und umbenennen - das ist atomar.
-        try { if (fs.existsSync(dst)) fs.unlinkSync(dst); }  catch (e) { /* existsSync wirft praktisch nie */ }
-        fs.renameSync(tmp, dst);
+        // Und umbenennen - das ist atomar. Auf Windows ersetzt
+        // MoveFileEx die Zieldatei; ein vorheriges Loeschen wuerde nur
+        // ein Fenster ohne Local.dat erzeugen.
+        try {
+          fs.renameSync(tmp, dst);
+        } catch (e) {
+          // Manche Dateisysteme erlauben das Ersetzen nicht. Dann der
+          // alte Weg - aber nur als Rueckfall.
+          try { if (fs.existsSync(dst)) fs.unlinkSync(dst); } catch (e2) { /* egal */ }
+          fs.renameSync(tmp, dst);
+        }
         return { ok: true, size: after, tries: i };
       } catch (e) {
         lastErr = e;

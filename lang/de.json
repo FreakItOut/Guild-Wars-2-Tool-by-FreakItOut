@@ -81,6 +81,7 @@
     "favAdd": "Als Favorit markieren",
     "favRemove": "Favorit entfernen",
     "icsButton": "Als ICS exportieren",
+    "miniButton": "Immer im Vordergrund",
     "icsEmpty": "Keine Termine zum Exportieren gefunden.",
     "icsSaved": "Kalender gespeichert: {path}",
     "icsFailed": "Kalender konnte nicht gespeichert werden: {error}",
@@ -372,7 +373,14 @@
     "backupPassphraseHint": "Dieses Passwort schützt die Sicherung. Es wird nirgends gespeichert – ohne es lässt sich die Sicherung nicht mehr öffnen.",
     "backupPassphraseRestore": "Diese Sicherung ist mit einem Passwort geschützt. Bitte das Passwort eingeben.",
     "backupWrongPass": "Das Passwort ist falsch.",
+    "backupGw2Running": "Bitte GW2 zuerst beenden. Während das Spiel läuft, kann die Sicherung keinen sauberen Stand lesen und eine Wiederherstellung wird beim Beenden überschrieben.",
     "backupVerified": "Alle Prüfsummen stimmen.",
+    "restoreProfile": "Nur ein Profil wiederherstellen",
+    "restoreProfileHint": "Leer = alles. Ein einzelnes Profil lässt die Konten und Einstellungen unberührt.",
+    "restoreAll": "Alles wiederherstellen",
+    "backupRestoredOne": "Profil wiederhergestellt: {name}",
+    "backupDirChoose": "Sicherungsordner wählen",
+    "backupDirChanged": "Sicherungen liegen jetzt in: {path}",
     "noBackup": "Es gibt noch keine Sicherung.",
     "trash": "Papierkorb",
     "trashEmpty": "Alte (30 Tage) löschen",
@@ -480,6 +488,11 @@
     "diagSave": "Bericht speichern",
     "diagBundle": "Sammelbericht (ZIP)",
     "diagBundled": "Sammelbericht gespeichert: {path}",
+    "deleteAll": "Alle Daten löschen",
+    "deleteAllConfirm": "Wirklich ALLE Daten löschen? Config, Konten, Profile, Sicherungen und Caches werden entfernt. Das lässt sich nicht rückgängig machen.",
+    "deleteAllConfirm2": "Letzte Warnung: Auch die Local.dat-Profile und alle Sicherungen werden gelöscht. Fortfahren?",
+    "deleteAllDone": "Alle Daten gelöscht. Das Tool startet neu.",
+    "deleteAllFailed": "Löschen fehlgeschlagen: {error}",
     "diagHint": "Der Bericht enthält Versionen, Pfade, Speichergrößen und die letzten Fehler. Er enthält keine Kontodaten.",
     "diagLoading": "Wird ermittelt …",
     "diagVersion": "Version",
@@ -858,7 +871,18 @@
     "stopAll": "Alle laufenden Konten beenden",
     "notificationsOn": "Benachrichtigungen einschalten",
     "notificationsOff": "Benachrichtigungen ausschalten",
-    "dataFolder": "Datenordner öffnen"
+    "dataFolder": "Datenordner öffnen",
+    "updateAvailable": "Update verfügbar: {version}"
+  },
+  "update": {
+    "availableTitle": "Update verfügbar",
+    "availableBody": "Version {version} steht bereit. Einstellungen → Updates öffnen."
+  },
+  "mini": {
+    "title": "Event-Timer",
+    "close": "Schließen",
+    "hint": "Aktualisiert automatisch",
+    "empty": "Kein Zeitplan"
   },
   "api": {
     "tooMany": "zu viele Anfragen an die GW2-API - bitte kurz warten",
@@ -925,6 +949,8 @@
   "dash": {
     "title": "Übersicht",
     "refreshTitle": "Übersicht neu laden",
+    "dailyTitle": "Tagesübersicht",
+    "dailyRefresh": "Tagesübersicht neu laden",
     "loading": "Wird geladen …",
     "gold": "Gold",
     "gems": "Gems",

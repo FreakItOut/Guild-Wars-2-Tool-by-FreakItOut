@@ -74,7 +74,7 @@ async function ladeDiagnose() {
     const sicherungen = (sich && sich.liste) || [];
     if (sicherungen.length) {
       for (const s of sicherungen) {
-        z.push('  ' + (s.aktuell ? '*' : ' ') + ' ' + new Date(s.zeit).toLocaleString()
+        z.push('  ' + (s.aktuell ? '*' : ' ') + ' ' + datumText(s.zeit)
           + '  ' + groesseText(s.groesse));
       }
     } else {

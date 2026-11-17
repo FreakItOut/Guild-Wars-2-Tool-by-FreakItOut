@@ -84,9 +84,9 @@ function main() {
     }
   }
   const portable = dateien.find(n => n.toLowerCase() === name.toLowerCase())
-    || dateien.find(n => /\.exe$/i.test(n) && !/setup/i.test(n));
+    || dateien.find(n => /\.exe$/i.test(n) && !/setup/i.test(n) && n.includes(pkg.version));
   if (!portable) {
-    console.error('FEHLER: keine portable EXE in dist/ gefunden.');
+    console.error('FEHLER: keine portable EXE fuer Version ' + pkg.version + ' in dist/ gefunden.');
     console.error('Vorhanden: ' + dateien.join(', '));
     process.exit(1);
   }

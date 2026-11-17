@@ -379,6 +379,22 @@ function zeichneEventliste() {
     const el = ziel.querySelector(sel);
     if (el && el.focus) { try { el.focus(); } catch (e) { /* egal */ } }
   }
+  // Das kleine Fenster mitversorgen.
+  try { sendeMiniListe(liste); } catch (e) { logError('eventtimer.zeichnen', e); }
+}
+
+// Die naechsten Termine an das Mini-Fenster schicken.
+function sendeMiniListe(liste) {
+  if (typeof window === 'undefined' || !window.api || typeof window.api.miniUpdate !== 'function') return;
+  const out = (Array.isArray(liste) ? liste : []).slice(0, 10).map(e => {
+    const s = naechsterSpawn(e);
+    const aktiv = laeuftGerade(e);
+    let zeit = t('ev.noSchedule');
+    if (aktiv) zeit = t('ev.endsAt');
+    else if (s) zeit = dauerBis(s);
+    return { name: evName(e), zone: evZone(e), aktiv, zeit };
+  });
+  window.api.miniUpdate(out);
 }
 
 // Jede Sekunde nur die Countdowns nachziehen. Die Liste wird nicht neu
@@ -529,6 +545,12 @@ function starteEigeneErinnerungen() {
 //
 // Wichtig: fuer alles Eigene (Serverwartung, Gilden-Raid, Turnier)
 // gab es vorher keinen Platz im Tool.
+if (typeof window !== 'undefined' && window.api && window.api.onMiniAnfrage) {
+  window.api.onMiniAnfrage(() => {
+    try { zeichneEventliste(); } catch (e) { logError('eventtimer.zeichnen', e); }
+  });
+}
+
 const btnAddOwnEvent = document.getElementById('btnAddOwnEvent');
 if (btnAddOwnEvent) {
   const evListeEl = document.getElementById('evListe');
@@ -544,6 +566,13 @@ if (btnAddOwnEvent) {
   if (btnEvIcs && !btnEvIcs.dataset.gebunden) {
     btnEvIcs.dataset.gebunden = '1';
     btnEvIcs.addEventListener('click', exportiereIcs);
+  }
+  const btnEvMini = document.getElementById('btnEvMini');
+  if (btnEvMini && !btnEvMini.dataset.gebunden) {
+    btnEvMini.dataset.gebunden = '1';
+    btnEvMini.addEventListener('click', () => {
+      try { window.api.miniOeffnen(); } catch (e) { logError('eventtimer.zeichnen', e); }
+    });
   }
   btnAddOwnEvent.addEventListener('click', async () => {
     const info = document.getElementById('evOwnInfo');

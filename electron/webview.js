@@ -6,7 +6,7 @@
 const { shell } = require('electron');
 
 // Die Tastenkuerzel, die auch in einem Web-Reiter gelten sollen.
-const WEBVIEW_KUERZEL = ['F5', 'f', 'r', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const WEBVIEW_KUERZEL = ['F5', 'f', 'r', 'k', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 // Tastendruecke aus einem Webview an den Renderer weiterleiten.
 //
@@ -25,7 +25,7 @@ function webviewKuerzelWeiterleiten(contents, getWindow) {
     const istUnser = key === 'F5'
       || (input.control && !input.alt && /^[1-9]$/.test(key))
       || (input.alt && !input.control && /^[1-9]$/.test(key))
-      || (input.control && !input.alt && (key === 'f' || key === 'F' || key === 'r' || key === 'R'));
+      || (input.control && !input.alt && (key === 'f' || key === 'F' || key === 'r' || key === 'R' || key === 'k' || key === 'K'));
     if (!istUnser) return;
     try { event.preventDefault(); } catch (e) { /* egal */ }
     const w = getWindow && getWindow();

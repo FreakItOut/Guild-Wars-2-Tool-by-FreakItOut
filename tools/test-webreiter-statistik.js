@@ -213,7 +213,7 @@ test('18: der Cache wird auch beim Start geleert', () => {
 
 test('20: die Sicherung wird nach dem Schreiben geprueft', () => {
   const backup = lies('electron', 'backup.js');
-  assert.ok(/leseZip(?:Puffer)?\(/.test(backup), 'die Datei wird wieder gelesen');
+  assert.ok(/leseZip(?:Puffer)?\(|pruefeZipDatei\(|listeZip\(/.test(backup), 'die Datei wird wieder gelesen');
   assert.ok(/geprueft/.test(backup), 'und das Ergebnis geprueft');
   assert.ok(/unlinkSync\(ziel\)/.test(backup),
     'eine kaputte Sicherung wird nicht behalten');

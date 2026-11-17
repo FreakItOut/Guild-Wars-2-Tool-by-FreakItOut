@@ -41,7 +41,7 @@ function registriere(ctx) {
     try { return await alerts.hinzufuegen(d); }
     catch (e) { return { ok: false, fehler: e.message }; }
   });
-  ipcMain.handle('alerts:remove', (_, id) => alerts.entfernen(id));
+  ipcMain.handle('alerts:remove', (_, id, richtung) => alerts.entfernen(id, richtung));
   ipcMain.handle('alerts:check', async () => {
     try { return await alerts.pruefe(); }
     catch (e) { return { ok: false, fehler: e.message }; }
