@@ -1,0 +1,39 @@
+name: Prüfen
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Typprüfung
+        run: npm run check:types
+
+      - name: Sprachdateien
+        run: npm run check:i18n
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit-Tests
+        run: npm test
+
+      - name: Oberflächentests
+        run: npm run test:ui
+        env:
+          ELECTRON_DISABLE_SECURITY_WARNINGS: "1"

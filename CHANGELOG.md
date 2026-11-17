@@ -1,0 +1,108 @@
+# Changelog
+
+## 1.1.2 – 2026-11-17
+
+### Steam
+- **Offline-Modus wird erkannt** und im Protokoll gemeldet, bevor GW2 startet.
+- **Steam Cloud** wird erkannt; das Tool warnt, dass Steam die `Local.dat`
+  überschreiben kann.
+- Ein zweiter Start über Steam meldet jetzt die eigentliche Ursache
+  („Steam startet nur eine Instanz") statt „GW2 läuft bereits".
+
+### Sicherung
+- Neuer Knopf **„Ohne Profile"**: eine Sicherung nur mit Einstellungen,
+  ohne `Local.dat` – gefahrlos weiterzugeben.
+
+### Benachrichtigungen
+- Discord-Webhook beachtet **Rate-Limits** (HTTP 429, `retry_after`) und
+  wiederholt die Meldung einmal, statt sie zu verlieren.
+
+### AddOns
+- ArcDPS: Die Prüfsumme der installierten DLL wird gemerkt; ändert sie
+  sich, steht das im Protokoll.
+
+### Komfort
+- Nach einem **GW2-Update** weist das Tool darauf hin, die Anmelde-Position
+  neu einzumessen.
+- Befehlspalette: **„Alle Reiter entladen"** gibt Speicher frei.
+- Das Passwortfeld heißt jetzt ehrlich „nur zur Aufbewahrung – nicht für
+  die Anmeldung".
+
+## 1.1.1 – 2026-11-17
+
+### Start über Steam
+- Guild Wars 2 wird jetzt **über Steam** gestartet (`-applaunch`), nicht mehr
+  direkt über die EXE. Das behebt den Fehler `9999` („Es gibt ein Problem mit
+  Steam").
+- Steam wird bei Bedarf automatisch gestartet und abgewartet, statt blind
+  8 Sekunden zu warten.
+- Die GW2-PID wird über einen **Vorher/Nachher-Vergleich** der Prozessliste
+  bestimmt. Läuft schon ein zweites GW2, wird nicht mehr die falsche Instanz
+  übernommen.
+- Argumente werden für die Windows-Kommandozeile korrekt gequotet.
+- Die Steam-App-ID ist in den Einstellungen änderbar (Standard: `1284210`).
+
+### Blish HUD
+- Läuft GW2 mit Administratorrechten, wird Blish HUD ebenfalls erhöht gestartet
+  – sonst kann es nicht auf den GW2-Prozess zugreifen.
+- Der Admin-Status wird auf der Konto-Karte angezeigt.
+
+### Assistent
+- Der Anmeldeanbieter wird aus dem GW2-Pfad erkannt (`steamapps` → Steam,
+  `Epic Games` → Epic).
+
+### Sitzungsende
+- **Profil wird jetzt auch bei Steam-Konten gesichert.** Vorher lief die
+  Sicherung nur im Prozess-Exit-Handler – den gibt es beim Start über Steam
+  nicht, das Konto musste sich neu anmelden.
+- Blish HUD wird nicht mehr geschlossen, während GW2 noch läuft.
+- Das Sitzungs-Polling fragt nur noch den Prozessstatus ab (`lebt`) statt
+  alle 5 Sekunden `tasklist` zu starten.
+
+### Aufgeräumt
+- Steam- und Blish-Start liegen in eigenen Modulen (`launch/steam.js`,
+  `launch/blishStart.js`) und sind mit Tests abgedeckt.
+- Der Admin-Check wird pro Prozess zwischengespeichert und beim Abmelden
+  verworfen.
+- Der Überwachungs-Timer einer Steam-Sitzung wird beim Stoppen beendet.
+- Die Steam-App-ID wird auf Ziffern geprüft.
+- Der Assistent warnt, wenn „Steam" gewählt ist, aber Steam fehlt.
+- Datums-Helfer für Tests (`tools/datum-helfer.js`) – keine festen Daten mehr.
+
+## 1.1.0 – 2026-10-23
+
+### Sicherheit und Zuverlässigkeit
+- Hauptfenster-Navigation auf die eigene Oberfläche beschränkt.
+- Webview-Berechtigungen nur noch über eine Allowlist.
+- `path:open` und `path:show` nur noch für erlaubte Verzeichnisse.
+- Downloads werden pro Sitzung registriert, verdächtige Dateitypen warnen.
+- Globale Fehlerbehandlung und Erkennung abgestürzter Webviews mit einmaligem Neuladen.
+- Konfiguration und Konten werden beim Speichern zusammengeführt, damit Spielzeit-Historie nicht verloren geht.
+
+### Neue Funktionen
+- **API-Schlüssel pro Konto** – verschlüsselt gespeichert, Vorrang vor dem globalen Schlüssel.
+- **Artikel-Suche** – Namen suchen und die Artikel-ID direkt in den Preisalarm übernehmen.
+- **ArcDPS-Installation** – nur von der offiziellen HTTPS-Adresse, mit Bestätigung, Sicherung der alten DLL und SHA256-Anzeige.
+- **Befehlspalette** – Fuzzy-Suche, zuletzt benutzte Befehle, Aktionen für Datenordner und Fehlerprotokoll.
+- **Handelsgebühren-Rechner** – 5 % Listung, 10 % Verkauf, aufgerundet, Netto-Anzeige.
+- **Startargument-Presets** – Argumente benennen, speichern und wieder laden.
+- **Konto-Tags** – Konten kennzeichnen und filtern.
+- **Ruhezeiten** – Desktop-, Discord- und Welt-Boss-Meldungen pausieren.
+- **Event-Favoriten und ICS-Export** – Favoriten zuerst, Kalenderdatei für den nächsten Plan.
+- **Info & Diagnose** – System-, Speicher- und Loginformationen, Fehlerprotokoll, Diagnosebericht.
+
+### Oberfläche
+- Suchfeld in den Einstellungen.
+- Aria-Labels, `aria-live` und `prefers-reduced-motion`.
+- Dark Mode für Webseiten als Standard.
+- Eigene Webseiten nur im Reiter „Eigene Webseiten“.
+
+### Build und Tests
+- Ausgabe nach `dist/`, Veröffentlichung nach `release/` mit SHA256-Prüfsumme und Changelog.
+- Portable EXE, ZIP und NSIS-Installer.
+- Electron-Fuses: kein `runAsNode`, keine `NODE_OPTIONS`, nur `app.asar`.
+- Eigener Linter, Vertragstests für Preload/IPC/Config und Coverage-Skript.
+- GitHub-Actions-Workflow für Typprüfung, Sprachprüfung, Lint, Unit- und Oberflächentests.
+
+### Entfernt
+- Die Selbst-Update-Funktion wurde entfernt. Updates erfolgen bewusst manuell über die neue EXE.

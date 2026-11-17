@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <!-- Wichtig: die Sicherheitsregeln der Oberflaeche.
+       Vorher stand hier "default-src 'self' 'unsafe-inline'
+       'unsafe-eval' https: data: blob:". Das erlaubte JEDES Skript
+       und JEDE fremde Datei - ein Fehler in einer eingebetteten Seite
+       waere damit ein offenes Tor in die Oberflaeche.
+       Jetzt gilt:
+         - nur eigene Skripte, kein eval, kein Inline-Skript
+         - nur eigene Verbindungen (die Sprachdateien)
+         - keine fremden Objekte, keine fremden Formulare
+         - die Web-Reiter duerfen weiterhin normale Webseiten laden
+       Die Inline-Stile (style="...") bleiben erlaubt - davon lebt die
+       Oberflaeche. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: wss:; font-src 'self' https: data:; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'self' https: data: blob:;">
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreakItOut's GW2 Tool</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="logo.png" alt="FreakItOut's GW2 Tool" class="logo-img" />
+      <div>
+        <h1>FreakItOut's GW2 Tool</h1>
+        <p class="muted" data-i18n="app.tagline">Mehrere Konten · Auto-Login · Blish HUD · Webseiten</p>
+        <!-- Wichtig: Die Version steht sichtbar unter der Kopfzeile.
+             Der Nutzer soll jederzeit sehen, welche Version laeuft -
+             sonst testet er eine alte Kopie und wundert sich, warum
+             eine neue Funktion fehlt. -->
+        <p id="appVersion" class="muted small" title="Version"></p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnPalette" class="btn" data-i18n-title="palette.title" data-i18n-aria-label="palette.title" title="Befehlspalette (Strg+K)" aria-label="Befehlspalette (Strg+K)">⌨</button>
+      <button id="btnShortcuts" class="btn" data-i18n="nav.shortcuts">Tastenkürzel</button>
+      <button id="btnSettings" class="btn" data-i18n="nav.settings">Einstellungen</button>
+      <select id="langSelect" class="btn btn-sm" data-i18n-title="set.languageHint" title="Sprache der Oberfläche und der Eventnamen">
+        <option value="de">Deutsch</option>
+        <option value="en">English</option>
+      </select>
+      <!-- Kein data-i18n am Text: der Knopf zeigt ein Symbol (Mond/Sonne).
+           Die Uebersetzung wuerde ihn sonst durch "Design wechseln"
+           ersetzen und das Symbol verschwinden. -->
+      <button id="btnThemeToggle" class="btn" data-i18n-title="nav.themeToggleTitle" data-i18n-aria-label="nav.themeToggleTitle" title="Zwischen dunklem und hellem Design wechseln" aria-label="Zwischen dunklem und hellem Design wechseln">☀</button>
+      <!-- Kein data-i18n am Text: der Knopf zeigt ein Symbol.
+           Die Uebersetzung wuerde es sonst ersetzen. -->
+      <button id="btnCopyApiKey" class="btn" data-i18n-title="nav.copyApiKeyTitle" data-i18n-aria-label="nav.copyApiKeyTitle" title="API-Schlüssel in die Zwischenablage kopieren (ohne ihn anzuzeigen)" aria-label="API-Schlüssel in die Zwischenablage kopieren (ohne ihn anzuzeigen)">🔑</button>
+      <button id="btnAddAccount" class="btn btn-primary" data-i18n-title="nav.addAccountTitle" title="Neues GW2-Konto hinzufügen" data-i18n="nav.addAccount">+ Konto</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="tab-bar">
+      <button type="button" class="tab-btn active" data-view="accounts" data-i18n="tab.accounts">Konten</button>
+      <button type="button" class="tab-btn" data-view="efficiency" data-i18n="tab.efficiency">GW2 Efficiency</button>
+      <button type="button" class="tab-btn" data-view="farming" data-i18n="tab.farming">Farming-Webseiten</button>
+      <button type="button" class="tab-btn" data-view="trading" data-i18n="tab.trading">Handelsposten</button>
+      <button type="button" class="tab-btn" data-view="builds" data-i18n="tab.builds">Builds</button>
+      <button type="button" class="tab-btn" data-view="tools" data-i18n="tab.tools">Tools</button>
+      <button type="button" class="tab-btn" data-view="guides" data-i18n="tab.guides">Guides</button>
+      <button type="button" class="tab-btn" data-view="crafting" data-i18n="tab.crafting">Crafting</button>
+      <button type="button" class="tab-btn" data-view="addon" data-i18n="tab.addon">AddOns</button>
+      <button type="button" class="tab-btn" data-view="fashion" data-i18n="tab.fashion">Fashion</button>
+      <button type="button" class="tab-btn" data-view="homestead" data-i18n="tab.homestead">Homestead</button>
+      <button type="button" class="tab-btn" data-view="magicfind" data-i18n="tab.magicfind">Magisches Gespür</button>
+      <button type="button" class="tab-btn" data-view="ownsites" data-i18n="tab.ownSites">Eigene Webseiten</button>
+      <button type="button" class="tab-btn" data-view="events" data-i18n="tab.events">Eventtimer</button>
+    </div>
+
+    <section id="viewAccounts" class="view" data-view="accounts">
+      <div class="layout">
+        <section class="accounts">
+          <div class="section-head">
+            <h2><span data-i18n="acc.title">Konten</span></h2>
+            <span id="statusHint" class="muted small" aria-live="polite"></span>
+          </div>
+          <div class="row acc-toolbar">
+            <input id="accSearch" type="search" placeholder="Konto suchen…" data-i18n-placeholder="acc.search" />
+            <select id="accFilter" class="btn btn-sm">
+              <option value="all" data-i18n="acc.filter.all">Alle</option>
+              <option value="running" data-i18n="acc.filter.running">Laufend</option>
+              <option value="ready" data-i18n="acc.filter.ready">Bereit</option>
+              <option value="played" data-i18n="acc.filter.played">Gespielt</option>
+              <option value="never" data-i18n="acc.filter.never">Noch nie gespielt</option>
+            </select>
+            <select id="accSort" class="btn btn-sm" data-i18n-title="acc.sortTitle" title="Reihenfolge der Konten">
+              <option value="config" data-i18n="acc.sort.config">Reihenfolge</option>
+              <option value="name" data-i18n="acc.sort.name">Name</option>
+              <option value="used" data-i18n="acc.sort.used">Zuletzt gespielt</option>
+              <option value="time" data-i18n="acc.sort.time">Spielzeit</option>
+            </select>
+            <span id="accCount" class="muted small"></span>
+            <button id="btnExportAccounts" class="btn btn-sm" data-i18n-title="acc.exportTitle" title="Konten als JSON exportieren"><span data-i18n="acc.export">Export</span></button>
+            <button id="btnImportAccounts" class="btn btn-sm" data-i18n-title="acc.importTitle" title="Konten aus JSON importieren"><span data-i18n="acc.import">Import</span></button>
+            <input id="accImportFile" type="file" accept="application/json,.json" hidden />
+          </div>
+          <div id="accountList" class="account-grid"></div>
+        </section>
+
+        <aside class="sidebar">
+          <section class="card" id="dashCard">
+            <div class="section-head" style="margin:0 0 6px">
+              <h3 style="margin:0"><span data-i18n="dash.title">Übersicht</span></h3>
+              <button id="dashRefresh" type="button" class="btn btn-sm" data-i18n-title="dash.refreshTitle" data-i18n-aria-label="dash.refreshTitle" title="Übersicht neu laden" aria-label="Übersicht neu laden">⟳</button>
+            </div>
+            <div id="dashBox" class="dash-grid"><span class="muted small" data-i18n="dash.loading">Wird geladen …</span></div>
+            <div id="dashInfo" class="muted small"></div>
+          </section>
+          <section class="card">
+            <h3><span data-i18n="acc.runningActions">Laufende Aktionen</span></h3>
+            <div id="runningBox" class="muted small"><span data-i18n="acc.noneRunning">Kein Konto gestartet.</span></div>
+          </section>
+          <section class="card">
+            <h3><span data-i18n="acc.log">Ereignisprotokoll</span></h3>
+            <div class="acc-toolbar" style="margin-bottom:8px">
+              <input id="logSearch" type="search" placeholder="Protokoll durchsuchen …" data-i18n-placeholder="acc.logSearch" />
+              <span id="logCount" class="muted small"></span>
+            </div>
+            <div class="row" style="gap:6px;margin:4px 0">
+  <button id="btnLogReload" type="button" class="btn btn-sm" data-i18n="set.logReload">Protokoll aus der Datei laden</button>
+  <button id="btnLogClear" type="button" class="btn btn-sm" data-i18n="set.logClear">Protokoll leeren</button>
+</div>
+<div id="logBox" class="log" role="log" aria-live="polite"></div>
+          </section>
+          <section class="card">
+            <h3><span data-i18n="acc.usage">Nutzung</span></h3>
+            <div id="usageHeatmap" class="heatmap"></div>
+            <div id="usageSummary" class="muted small" style="margin-top:8px"></div>
+          </section>
+          <section class="card">
+            <h3><span data-i18n="clip.title">Zwischenablage</span></h3>
+            <div class="acc-toolbar" style="margin-bottom:8px">
+              <span id="clipCount" class="muted small"></span>
+              <button id="btnClipClear" class="btn btn-sm" data-i18n="clip.clear">Leeren</button>
+            </div>
+            <div id="clipBox" class="clip-list"></div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Die Web-Reiter werden beim Start aus WEB_TABS erzeugt.
+         Ein neuer Reiter braucht nur einen Eintrag in js/browsers.js
+         und einen Knopf in der Kopfleiste. -->
+    <div id="webTabs"></div>
+
+    <section id="viewEvents" class="view hidden" data-view="events">
+      <div class="card ev-card">
+        <div class="section-head">
+          <h2><span data-i18n="sec.events">Eventtimer</span></h2>
+          <span class="muted small"><span data-i18n="tab.eventsHint">Zeiten aus dem deutschsprachigen GW2-Wiki · Resetzeiten berechnet</span></span>
+        </div>
+
+        <div class="ev-toolbar">
+          <button id="evRefresh" class="btn btn-sm" title="Neu laden" data-i18n-title="ev.refreshTitle" data-i18n="ev.refresh">⟳ Aktualisieren</button>
+          <span id="evUpdated" class="muted small"></span>
+        </div>
+
+        <div class="ev-body">
+          <!-- Server-Resets stehen ueber der Eventliste -->
+          <section class="ev-box">
+            <h3 data-i18n="ev.resets">Server-Reset <span class="ev-src ev-src-lokal" data-i18n="ev.calculated">berechnet</span></h3>
+            <div id="evResets" class="ev-list"></div>
+          </section>
+
+          <div class="ev-filter">
+            <input id="evSuche" type="search" placeholder="Boss oder Ort suchen …" data-i18n-placeholder="ev.search" />
+            <select id="evTyp" class="btn btn-sm">
+              <option value="" data-i18n="ev.type">Alle Arten</option>
+            </select>
+            <select id="evExp" class="btn btn-sm">
+              <option value="" data-i18n="ev.expansion">Alle Erweiterungen</option>
+            </select>
+            <label class="ev-nuraktiv"><input id="evNurLaufend" type="checkbox" /> <span data-i18n="ev.onlyRunning">nur laufende</span></label>
+            <span class="ev-quelle"><span id="evQuelle"></span></span>
+          </div>
+
+          <!-- Wichtig: eigene Ereignisse (Serverwartung, Gilden-Raid, ...). -->
+<div class="row" style="gap:6px;margin:6px 0">
+  <input id="evOwnName" type="text" placeholder="Name" data-i18n-placeholder="set.ownEventName" />
+  <input id="evOwnTime" type="text" placeholder="20:00" size="6" />
+  <input id="evOwnZone" type="text" placeholder="Ort" data-i18n-placeholder="set.ownEventZone" />
+  <button id="btnAddOwnEvent" type="button" class="btn btn-sm" data-i18n="set.ownEventAdd">Eigenes Ereignis</button>
+  <button id="btnEvIcs" type="button" class="btn btn-sm" data-i18n="ev.icsButton">Als ICS exportieren</button>
+  <span id="evOwnInfo" class="muted small"></span>
+  <span id="evIcsInfo" class="muted small" aria-live="polite"></span>
+</div>
+<div id="evListe" class="ev-liste"></div>
+          <div class="muted small ev-foot-note">
+            <span data-i18n="ev.footNote">Deutsche Namen und Zonen: deutschsprachiges GW2-Wiki und offizielle
+            GW2-Karten-API · Zyklus auf Mitternacht UTC verankert ·</span>
+            <a href="#" id="evWikiLink2"><span data-i18n="ev.wikiBackground">Hintergrund beim Wiki</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Der Dialog mit den Tastenkuerzeln. -->
+  <div id="shortcutModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shortcutModalTitle">
+    <div class="modal-card">
+      <h3 id="shortcutModalTitle" data-i18n="shortcuts.title">Tastenkürzel</h3>
+      <div class="muted small" data-i18n="shortcuts.hint">Diese Kürzel gelten in der ganzen App.</div>
+      <table class="shortcut-table"><tbody id="shortcutList"></tbody></table>
+      <div class="modal-actions">
+        <button id="shortcutClose" class="btn" data-i18n="shortcuts.close">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Modal -->
+  <div id="accountModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+    <div class="modal-card">
+      <h3 id="accountModalTitle" data-i18n="acc.title">Konto</h3>
+      <label><span data-i18n="acc.displayName">Anzeigename</span>
+        <input id="accName" type="text" placeholder="z. B. Main Account" />
+      </label>
+      <label><span data-i18n="acc.profileFile">Profildatei (Local.dat-Kopie)</span>
+        <div class="row">
+          <input id="accProfileFile" type="text" placeholder="Local - name.dat" />
+          <button id="accProfileAuto" class="btn btn-sm" title="Automatisch erzeugen" data-i18n-title="acc.autoTitle"><span data-i18n="acc.auto">Auto</span></button>
+        </div>
+      </label>
+      <label><span data-i18n="acc.emailLabel">Anmeldename (E-Mail, optional)</span>
+        <input id="accEmail" type="text" placeholder="name@example.com" />
+      </label>
+      <label><span data-i18n="acc.providerLabel">Anmeldeanbieter (nur für dieses Konto)</span>
+        <select id="accProvider" class="btn btn-sm">
+          <option value="" data-i18n="set.providerNone">Keiner (Standard)</option>
+          <option value="Portal" data-i18n="set.providerPortal">Portal (Standalone-Konto)</option>
+          <option value="Steam">Steam</option>
+          <option value="Epic">Epic Games</option>
+        </select>
+        <span class="muted small"><span data-i18n="acc.providerHint">Leer lassen, um die globale Einstellung aus den Tool-Einstellungen zu übernehmen. Steht hier ein eigener Wert, startet dieses Konto mit -provider.</span></span>
+      </label>
+      <label><span data-i18n="acc.apiKeyLabel">GW2-API-Schlüssel (nur für dieses Konto)</span>
+        <div class="row">
+          <input id="accApiKey" type="password" placeholder="leer lassen = unverändert" data-i18n-placeholder="acc.apiKeyPlaceholder" />
+          <button id="btnAccApiKeyDelete" type="button" class="btn btn-sm" data-i18n="acc.apiKeyDelete">Entfernen</button>
+        </div>
+        <span class="muted small"><span data-i18n="acc.apiKeyHint">Wird verschlüsselt gespeichert. Leer lassen, um den globalen Schlüssel aus den Einstellungen zu verwenden.</span></span>
+      </label>
+      <label><span data-i18n="acc.passwordLabel">Passwort (wird verschlüsselt gespeichert)</span>
+        <input id="accPassword" type="password" placeholder="leer lassen = unverändert" data-i18n-placeholder="acc.pwPlaceholder" />
+      </label>
+      <div id="accPwInfo" class="muted small"></div>
+      <label><span data-i18n="acc.characterLabel">Charakter (optional)</span>
+        <input id="accCharacter" type="text" list="accCharacterList" placeholder="Name des Charakters" data-i18n-placeholder="acc.characterPlaceholder" />
+        <datalist id="accCharacterList"></datalist>
+      </label>
+      <div class="muted small"><span data-i18n="acc.loginHint">Die Anmeldung erfolgt über das Local.dat-Profil: GW2 startet mit dem Local.dat-Profil und meldet sich mit dem Anmelde-Klick an. Das Passwort hier wird nur zum Kopieren für eine manuelle Anmeldung abgelegt.</span></div>
+      <label><span data-i18n="acc.extraArgsLabel">Zusatzargumente (nur für dieses Konto)</span>
+        <input id="accExtraArgs" type="text" placeholder="-maploadinfo" />
+        <span class="muted small"><span data-i18n="acc.extraArgsHint">Leer lassen, um die globalen Argumente aus den Tool-Einstellungen zu verwenden.</span></span>
+      </label>
+      <label><span data-i18n="acc.credDelayLabel">Anmelde-Verzögerung (ms, nur für dieses Konto)</span>
+        <input id="accCredDelay" type="number" min="0" step="1000" placeholder="12000" />
+        <span class="muted small"><span data-i18n="acc.credDelayHint">Leer lassen, um die globale Verzögerung zu verwenden. Mindestens 5000 ms.</span></span>
+      </label>
+      <label><span data-i18n="acc.notesLabel">Notiz</span>
+        <textarea id="accNotes" rows="2"></textarea>
+      </label>
+      <label><span data-i18n="acc.tagsLabel">Tags (durch Komma getrennt)</span>
+        <input id="accTags" type="text" maxlength="240" placeholder="z.B. PvE, Raid, Twink" data-i18n-placeholder="acc.tagsPlaceholder" />
+        <span class="muted small"><span data-i18n="acc.tagsHint">Tags erscheinen auf der Konto-Karte und sind durchsuchbar.</span></span>
+      </label>
+      <div class="modal-actions">
+        <button id="accResetStats" data-nur-bearbeiten="1" class="btn" data-i18n="acc.resetStats">Statistik zurücksetzen</button>
+        <button id="accCancel" class="btn" data-i18n="acc.cancel">Abbrechen</button>
+        <button id="accSave" class="btn btn-primary" data-i18n="acc.save">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Einrichtungsassistent: laeuft beim ersten Start, solange noch
+       kein Konto angelegt ist. -->
+  <div id="setupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="modal-card wide">
+      <h3 id="setupTitle" data-i18n="setup.title">Willkommen – ein paar Einstellungen</h3>
+
+      <!-- Sprache direkt im Assistenten umschalten -->
+      <div class="setup-lang">
+        <label class="check"><span data-i18n="setup.language">Sprache</span>
+          <select id="setupLang" class="btn btn-sm">
+            <option value="de">Deutsch</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Schritt 1: das Spiel finden -->
+      <div class="setup-step" data-step="1">
+        <div class="sec-title"><span data-i18n="setup.step1">Guild Wars 2 finden</span></div>
+        <label><span data-i18n="set.exeFile">Programmdatei</span>
+          <div class="row">
+            <input id="setupExe" type="text" />
+            <button id="setupExeSearch" type="button" class="btn btn-sm" data-i18n="setup.search">Suchen</button>
+            <button id="setupExePick" type="button" class="btn btn-sm" data-i18n-title="set.pickFile" title="Guild Wars 2 Programmdatei auswählen">…</button>
+          </div>
+        </label>
+        <div id="setupExeInfo" class="muted small"></div>
+        <!-- Mehrere Fundorte: der Nutzer waehlt, welcher benutzt wird.
+             Wer ArenaNet und Steam installiert hat, kann sonst nicht
+             entscheiden - der erste Treffer wuerde immer genommen. -->
+        <label id="setupExeListeLabel" class="hidden"><span data-i18n="setup.foundList">Gefundene Installationen</span>
+          <select id="setupExeListe" class="btn btn-sm"></select>
+        </label>
+      </div>
+
+      <!-- Schritt 2: Blish HUD (optional) -->
+      <div class="setup-step hidden" data-step="2">
+        <div class="sec-title"><span data-i18n="setup.step2">Blish HUD (optional)</span></div>
+        <label><span data-i18n="set.blishExe">Blish HUD Programmdatei</span>
+          <div class="row">
+            <input id="setupBlish" type="text" />
+            <button id="setupBlishSearch" type="button" class="btn btn-sm" data-i18n="setup.search">Suchen</button>
+            <button id="setupBlishPick" type="button" class="btn btn-sm" data-i18n-title="set.pickBlishFile" title="Blish HUD Programmdatei auswählen">…</button>
+          </div>
+        </label>
+        <div id="setupBlishInfo" class="muted small"></div>
+        <div class="muted small" data-i18n="setup.step2Hint">Blish HUD ist ein Add-on für GW2. Ohne Blish funktioniert alles weitere genauso – das Feld kann einfach leer bleiben.</div>
+      </div>
+
+      <!-- Schritt 3: das Konto -->
+      <div class="setup-step hidden" data-step="3">
+        <div class="sec-title"><span data-i18n="setup.step3">Konto anlegen</span></div>
+        <label><span data-i18n="setup.whichAccount">Welches Konto?</span>
+          <select id="setupKonto"></select>
+          <span class="muted small"><span data-i18n="setup.whichAccountHint">Für ein weiteres Konto „Neues Konto“ wählen – die Eingaben unten gelten dann für dieses Konto.</span></span>
+        </label>
+        <label><span data-i18n="acc.name">Name des Kontos</span>
+          <input id="setupName" type="text" />
+        </label>
+        <label><span data-i18n="acc.profileFile">Profildatei (Local.dat-Kopie)</span>
+          <input id="setupProfile" type="text" />
+        </label>
+        <label><span data-i18n="acc.emailLabel">Anmeldename (E-Mail, optional)</span>
+          <input id="setupEmail" type="text" placeholder="name@example.com" />
+        </label>
+        <label><span data-i18n="acc.providerLabel">Anmeldeanbieter (nur für dieses Konto)</span>
+          <select id="setupProvider" class="btn btn-sm">
+            <option value="" data-i18n="set.providerNone">Keiner (Standard)</option>
+            <option value="Portal" data-i18n="set.providerPortal">Portal (Standalone-Konto)</option>
+            <option value="Steam">Steam</option>
+            <option value="Epic">Epic Games</option>
+          </select>
+          <span class="muted small"><span data-i18n="acc.providerHint">Leer lassen, um die globale Einstellung aus den Tool-Einstellungen zu übernehmen. Steht hier ein eigener Wert, startet dieses Konto mit -provider.</span></span>
+        </label>
+        <div class="muted small" data-i18n="setup.step3Hint">Die Profildatei entsteht, sobald du dich einmal in GW2 anmeldest. Beim Start wird sie dann automatisch verwendet.</div>
+      </div>
+
+      <!-- Schritt 4: Anmelde-Knopf einmessen und anmelden -->
+      <div class="setup-step hidden" data-step="4">
+        <div class="sec-title"><span data-i18n="setup.step4">Anmelde-Knopf einmessen und anmelden</span></div>
+        <div class="muted small" data-i18n="setup.step4Hint">GW2 meldet seinem Betriebssystem keine Bedienelemente – der Anmelde-Knopf wird deshalb an einer festen Bildschirmposition angeklickt. Diese Position wird einmal von dir selbst gesetzt: GW2 starten, warten bis der Anmeldebildschirm steht, dann unten auf „Einmessen“ klicken und einmal selbst auf ANMELDEN klicken. Danach meldest du dich normal an.</div>
+        <div class="row" style="gap:6px">
+          <button id="setupCalibBtn" type="button" class="btn btn-sm" data-i18n="setup.calibrate">Einmessen</button>
+          <span id="setupCalibState" class="muted small"></span>
+        </div>
+        <div id="setupCalibHint" class="muted small hidden" data-i18n="setup.step4AutoStart">Geschafft. Aktiviere jetzt im GW2-Hauptmenü die Option „AUTOMATISCH STARTEN“ (Häkchen neben „SPIELBEREIT“). Dann startet GW2 nach der Anmeldung von selbst – und die Einstellung wird zusammen mit dem Konto gespeichert.</div>
+        <div class="muted small" data-i18n="setup.step4Skip">Zeigt GW2 gerade einen anderen Bildschirm (weil noch kein Konto eingerichtet ist), lässt sich der Knopf hier nicht messen. Du kannst diesen Schritt überspringen und ihn später in den Einstellungen nachholen.</div>
+      </div>
+
+      <!-- Schritt 5: fertig -->
+      <div class="setup-step hidden" data-step="5">
+        <div class="sec-title"><span data-i18n="setup.step5">Alles bereit</span></div>
+        <div id="setupSummary" class="setup-summary"></div>
+        <div class="muted small" data-i18n="setup.step5Hint">Spiele GW2 einmal durch und beende es wieder: Beim Beenden wird das Local.dat als Profil gespeichert – damit startet GW2 künftig mit deinem Konto, ohne dass du jedes Mal eingeben musst.</div>
+      </div>
+
+      <div class="setup-footer">
+        <span id="setupProgress" class="muted small"></span>
+        <div class="modal-actions" style="margin:0">
+          <button id="setupCancel" type="button" class="btn" data-i18n="setup.later">Später</button>
+          <button id="setupBack" type="button" class="btn hidden" data-i18n="setup.back">Zurück</button>
+          <button id="setupNext" type="button" class="btn btn-primary" data-i18n="setup.next">Weiter</button>
+          <button id="setupStart" type="button" class="btn btn-primary hidden" data-i18n="setup.close">Schließen</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-card wide">
+      <h3 id="settingsModalTitle" data-i18n="set.title">Einstellungen</h3>
+      <div class="settings-search row">
+        <input id="setSearch" type="search" placeholder="Einstellungen durchsuchen …" data-i18n-placeholder="set.search" aria-label="Einstellungen durchsuchen" />
+        <span id="setSearchInfo" class="muted small" aria-live="polite"></span>
+      </div>
+
+      <!-- ============ 1. Guild Wars 2 ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.gw2">Guild Wars 2</span></div>
+        <div class="sec-grid">
+          <label><span data-i18n="set.exeFile">Programmdatei</span>
+            <div class="row">
+              <input id="setGw2Exe" type="text" />
+              <button id="setGw2ExePick" class="btn btn-sm" data-i18n-title="set.pickFile" title="Guild Wars 2 Programmdatei auswählen">...</button>
+            </div>
+          </label>
+          <label><span data-i18n="set.provider">Anmeldeanbieter (-provider)</span>
+            <select id="setProvider" class="btn btn-sm">
+              <option value="" data-i18n="set.providerNone">Keiner (Standard)</option>
+              <option value="Portal" data-i18n="set.providerPortal">Portal (Standalone-Konto)</option>
+              <option value="Steam">Steam</option>
+              <option value="Epic">Epic Games</option>
+            </select>
+            <span class="muted small"><span data-i18n="set.providerHint">Passt der Wert nicht zum gespeicherten Konto, kann die Anmeldung fehlschlagen.</span></span>
+          </label>
+          <label><span data-i18n="set.credDelay">Verzögerung Anmelde-Klick (ms)</span>
+            <input id="setCredDelay" type="number" min="0" step="500" />
+            <span class="muted small"><span data-i18n="set.credDelayHint">Wartezeit nach dem GW2-Start, bis der Anmelde-Knopf geklickt wird. Mindestens 5 s.</span></span>
+          </label>
+          <label class="full-row"><span data-i18n="set.apiKeyLabel">GW2 API-Schlüssel</span>
+            <input id="setApiKey" type="password" placeholder="API-Schlüssel eingeben (wird nicht angezeigt)" data-i18n-placeholder="set.apiKeyPlaceholder" />
+            <div class="row">
+              <button id="btnApiTest" type="button" class="btn btn-sm" data-i18n="set.apiTest">API-Schlüssel prüfen</button>
+              <button id="btnApiCharacters" type="button" class="btn btn-sm" data-i18n="set.apiCharacters">Zeichen abfragen</button>
+              <span id="setApiTestInfo" class="muted small"></span>
+            </div>
+            <div id="setApiCharsInfo" class="muted small"></div>
+            <span class="muted small"><span data-i18n="set.apiKeyHint">Wird für Webseiten benötigt, die einen API-Schlüssel erfordern.</span></span>
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnSetupWizard" type="button" class="btn btn-sm" data-i18n="setup.open">Erste Schritte</button>
+          <span class="muted small"><span data-i18n="setup.openHint">Den Einrichtungsassistenten erneut starten (z.B. wenn das Spiel woanders liegt).</span></span>
+        </div>
+      </div>
+
+      <!-- ============ 2. Anmeldung ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.login">Anmeldung</span></div>
+        <div class="sec-checks">
+          <label class="check"><input id="setSaveProfile" type="checkbox" /> <span data-i18n="set.saveProfile">Profil nach Beenden speichern</span></label>
+          <label class="check"><input id="setUseAutologin" type="checkbox" /> <span data-i18n="set.useAutologin">GW2 mit -autologin starten (unzuverlässig)</span></label>
+        </div>
+        <div class="muted small sec-note">
+          <span data-i18n="set.noteAutologin">GW2 meldet sich mit <code>-autologin</code> nicht zuverlässig an. Deshalb startet das Tool ohne dieses Argument und klickt stattdessen den Anmelde-Knopf an – dafür muss dessen Position einmalig eingemessen werden.</span>
+        </div>
+        <div class="calib-box">
+          <div style="flex:1">
+            <div style="font-weight:600"><span data-i18n="set.calibrateLogin">Anmelde-Knopf einmessen</span></div>
+            <div class="muted small" style="margin-top:4px">
+              <span data-i18n="set.calibrateIntro">GW2 meldet seinem Betriebssystem keine Bedienelemente – der Knopf wird deshalb über</span>
+              <span data-i18n="set.noteCalibrate">An einer Bildschirmposition wird geklickt. Starte GW2, warte bis zum Anmeldebildschirm, messe dann ein und klicke selbst einmal auf ANMELDEN.</span>
+            </div>
+          </div>
+          <div class="row" style="gap:10px; align-items:center; flex-shrink:0">
+            <span id="calibStateLogin" class="muted small"><span data-i18n="set.open">offen</span></span>
+            <button id="btnTestLogin" class="btn btn-sm"><span data-i18n="set.testClick">Testklick</span></button>
+            <button id="btnCalibrateLogin" class="btn btn-sm"><span data-i18n="set.calibrate">Einmessen</span></button>
+            <button id="btnGw2Foreground" type="button" class="btn btn-sm" data-i18n="set.gw2Foreground" data-i18n-title="set.gw2ForegroundHint" title="Das GW2-Fenster in den Vordergrund holen">GW2 nach vorn</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 3. Startargumente ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.extraArgs">Zusätzliche Startargumente</span></div>
+        <div class="sec-grid">
+          <label class="full-row">
+            <span data-i18n="set.steamAppId">Steam-App-ID</span>
+            <input id="setSteamAppId" type="text" placeholder="1284210" />
+            <span class="muted small" data-i18n="set.steamAppIdHint">Nur für den Start über Steam. Standard: 1284210.</span>
+          </label>
+          <label class="full-row">
+            <input id="setExtraArgs" type="text" placeholder="-windowed -fps 60" />
+            <span class="muted small"><span data-i18n="set.argsHint">Mehrere durch Leerzeichen trennen. Werte mit Leerzeichen in Anführungszeichen setzen.</span></span>
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
+          <input id="setArgsPresetName" type="text" maxlength="60" placeholder="Name des Presets" data-i18n-placeholder="set.argsPresetName" />
+          <select id="setArgsPreset" class="btn btn-sm" aria-label="Startargument-Presets"></select>
+          <button id="btnArgsPresetSave" type="button" class="btn btn-sm" data-i18n="set.argsPresetSave">Preset speichern</button>
+          <button id="btnArgsPresetLoad" type="button" class="btn btn-sm" data-i18n="set.argsPresetLoad">Preset laden</button>
+          <button id="btnArgsPresetDelete" type="button" class="btn btn-sm" data-i18n="set.argsPresetDelete">Preset löschen</button>
+        </div>
+        <span id="setArgsPresetInfo" class="muted small" aria-live="polite"></span>
+        <div class="arg-list">
+          <div class="arg-list-head muted small"><span data-i18n="set.argsExamples">Beispiele – Klick fügt das Argument ein</span></div>
+          <div class="arg-grid">
+            <button type="button" class="arg-ex" data-arg="-windowed"><code>-windowed</code><span><span data-i18n="arg.windowed">Fenster statt Vollbild</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-fps 60"><code>-fps 60</code><span><span data-i18n="arg.fps">Bildrate begrenzen (nur Ladebildschirme)</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-maploadinfo"><code>-maploadinfo</code><span><span data-i18n="arg.maploadinfo">Ladezeiten pro Karte anzeigen</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-log"><code>-log</code><span><span data-i18n="arg.log">Schreibt Gw2.log – gut zum Nachsehen</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-sharearchive"><code>-shareArchive</code><span><span data-i18n="arg.sharearchive">Gw2.dat im geteilten Modus öffnen</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-forwardrenderer"><code>-forwardrenderer</code><span><span data-i18n="arg.forwardrenderer">Vorwärts-Rendering statt Deferred</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-nomusic"><code>-nomusic</code><span><span data-i18n="arg.nomusic">Musik aus</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-nosound"><code>-nosound</code><span><span data-i18n="arg.nosound">Ton komplett aus</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-uispanallmonitors"><code>-uispanallmonitors</code><span><span data-i18n="arg.uispanallmonitors">Oberfläche über alle Monitore</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-bmp"><code>-bmp</code><span><span data-i18n="arg.bmp">Screenshots als BMP (verlustfrei, groß)</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-useoldfov"><code>-useOldFov</code><span><span data-i18n="arg.useoldfov">Kein Widescreen-Sichtfeld</span></span></button>
+            <button type="button" class="arg-ex" data-arg="-ignorecoherentgpucrash"><code>-ignorecoherentgpucrash</code><span><span data-i18n="arg.ignorecoherent">Anmelde-/Gem-Store-Abstürze ignorieren</span></span></button>
+          </div>
+          <div class="muted small sec-note">
+            <span data-i18n="set.noteArgs">-autologin und -provider setzt das Tool – bitte nicht hier eintragen.</span>
+            <br>
+            <span data-i18n="set.noteCredentials">-email and -password have not worked since the ArenaNet update of 22.01.2019.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ 4. Fenster und Darstellung ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.window">Fenster & Darstellung</span></div>
+        <div class="sec-grid">
+          <label><span data-i18n="set.monitor">Monitor</span>
+            <select id="setWinMonitor" class="btn btn-sm"></select>
+          </label>
+          <label><span data-i18n="set.winModeLabel">Art der Platzierung</span>
+            <select id="setWinMode" class="btn btn-sm">
+              <option value="full" data-i18n="set.winFull">Monitor füllen</option>
+              <option value="max" data-i18n="set.winMax">Nur maximieren</option>
+            </select>
+          </label>
+          <div>
+            <label><span data-i18n="set.colors">Farben</span></label>
+            <div class="row" style="gap:14px; flex-wrap:wrap; margin-top:4px">
+              <span class="row" style="gap:6px">
+                <input id="setAccent" type="color" value="#c41e1e" data-i18n-title="set.accentTitle" title="Akzentfarbe" />
+                <span class="muted small"><span data-i18n="set.accent">Akzent</span></span>
+              </span>
+              <span class="row" style="gap:6px">
+                <input id="setSurface" type="color" value="#0a0a0a" data-i18n-title="set.surfaceTitle" title="Hintergrund" />
+                <span class="muted small"><span data-i18n="set.surface">Hintergrund</span></span>
+              </span>
+              <button id="setThemeReset" class="btn btn-sm"><span data-i18n="set.resetColors">Standardfarben</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="sec-checks">
+          <label class="check"><input id="setWinTitle" type="checkbox" /> <span data-i18n="set.winTitle">Fenstertitel auf Kontonamen setzen</span></label>
+          <label class="check"><input id="setWinPlace" type="checkbox" /> <span data-i18n="set.winPlace">GW2-Fenster nach dem Start platzieren</span></label>
+          <label class="check"><input id="setDarkWeb" type="checkbox" /> <span data-i18n="set.darkWeb">Eingebettete Webseiten dunkel darstellen</span></label>
+        </div>
+      </div>
+
+      <!-- ============ 5. Blish HUD ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.blish">Blish HUD</span></div>
+        <div class="sec-grid">
+          <label><span data-i18n="set.exeFile">Programmdatei</span>
+            <div class="row">
+              <input id="setBlishExe" type="text" />
+              <button id="setBlishExePick" class="btn btn-sm" data-i18n-title="set.pickBlishFile" title="Blish HUD Programmdatei auswählen">...</button>
+            </div>
+          </label>
+          <label><span data-i18n="set.blishDelay">Startverzögerung (ms)</span>
+            <input id="setBlishDelay" type="number" min="0" step="500" />
+            <span class="muted small"><span data-i18n="set.blishDelayHint">Wartezeit nach dem GW2-Start, bevor Blish HUD startet.</span></span>
+          </label>
+        </div>
+        <div class="sec-checks">
+          <label class="check"><input id="setLaunchBlish" type="checkbox" /> <span data-i18n="set.launchBlish">Blish HUD automatisch starten</span></label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnBlishInfo" type="button" class="btn btn-sm" data-i18n="set.blishInfo">Blish-Status prüfen</button>
+          <button id="btnBlishRestore" type="button" class="btn btn-sm" data-i18n="set.blishRestore">Blish-Profil zurücksetzen</button>
+          <span id="setBlishInfo" class="muted small"></span>
+          <span id="setBlishRestoreInfo" class="muted small"></span>
+        </div>
+      </div>
+
+      <!-- ============ 6. Benachrichtigungen ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.notificationsTitle">Benachrichtigungen</span></div>
+        <div class="sec-grid">
+          <label><span data-i18n="set.bossWarn">Vorwarnung vor einem Welt-Boss</span>
+            <select id="setBossWarn" class="btn btn-sm">
+              <option value="0" data-i18n="set.bossWarnOff">aus</option>
+              <option value="1" data-i18n="set.bossWarn1">1 Minute</option>
+              <option value="3" data-i18n="set.bossWarn3">3 Minuten</option>
+              <option value="5" data-i18n="set.bossWarn5">5 Minuten</option>
+              <option value="10" data-i18n="set.bossWarn10">10 Minuten</option>
+            </select>
+            <span class="muted small"><span data-i18n="set.bossWarnHint">Kommt als Desktop-Meldung, bevor der Boss erscheint.</span></span>
+          </label>
+          <label class="check"><input id="setQuietEnabled" type="checkbox" /> <span data-i18n="set.quietHoursOn">Ruhezeiten beachten (keine Meldungen)</span></label>
+          <label><span data-i18n="set.quietFrom">Ruhezeit von</span>
+            <input id="setQuietFrom" type="time" value="22:00" />
+          </label>
+          <label><span data-i18n="set.quietTo">Ruhezeit bis</span>
+            <input id="setQuietTo" type="time" value="08:00" />
+            <span class="muted small"><span data-i18n="set.quietHoursHint">Das Zeitfenster darf über Mitternacht gehen. Discord-Meldungen pausieren ebenfalls.</span></span>
+          </label>
+          <label><span data-i18n="set.heatmapDays">Heatmap-Zeitraum</span>
+            <select id="setHeatmapDays" class="btn btn-sm">
+              <option value="7" data-i18n="set.heatmapDays7">7 Tage</option>
+              <option value="30" data-i18n="set.heatmapDays30">30 Tage</option>
+              <option value="90" data-i18n="set.heatmapDays90">90 Tage</option>
+            </select>
+            <span class="muted small"><span data-i18n="set.heatmapDaysHint">Wie viele Tage die Nutzungs-Heatmap zeigen soll. Die Daten werden länger gespeichert.</span></span>
+          </label>
+        </div>
+        <div class="sec-checks">
+          <label class="check"><input id="setNotifications" type="checkbox" /> <span data-i18n="set.notifications">Desktop-Benachrichtigungen anzeigen</span></label>
+          <label class="check"><input id="setNotifySound" type="checkbox" /> <span data-i18n="set.notifySound">Ton bei der Benachrichtigung</span>
+            <span class="muted small"><span data-i18n="set.notifySoundHint">Ohne Ton wird eine Welt-Boss-Meldung während des Spiels leicht überhört.</span></span>
+          </label>
+          <label class="check"><input id="setAutoRetry" type="checkbox" /> <span data-i18n="set.autoRetry">Bei fehlgeschlagenem Login einmal neu starten</span></label>
+        </div>
+      </div>
+
+      <!-- ============ 7. Webseiten ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.websites">Webseiten</span></div>
+        <div class="sec-grid">
+          <label><span data-i18n="set.popupModus">Popups der Webseiten</span>
+            <select id="setPopupModus" class="btn btn-sm">
+              <option value="blockieren" data-i18n="set.popupBlocked">Blockieren (empfohlen)</option>
+              <option value="reiter" data-i18n="set.popupInTab">Im Reiter anzeigen</option>
+            </select>
+            <span class="muted small"><span data-i18n="set.popupModusHint">Kein Popup öffnet sich im Standardbrowser.</span></span>
+          </label>
+          <label><span data-i18n="set.ownSiteTitle">Eigene Webseiten</span>
+            <div class="row">
+              <span id="setOwnSiteHint" class="muted small" data-i18n="set.ownSiteHint">Verwalten Sie Ihre eigenen Webseiten im Reiter „Eigene Webseiten“.</span>
+            </div>
+          </label>
+          <label><span data-i18n="set.webKeepAlive">Gleichzeitig geladene Webseiten</span>
+            <select id="setWebKeepAlive" class="btn btn-sm">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+            <span class="muted small"><span data-i18n="set.webKeepAliveHint">Jeder Reiter ist ein eigener Prozess. Mehr Reiter = schnellerer Wechsel, mehr Speicher.</span></span>
+          </label>
+          <label><span data-i18n="set.webUnload">Webseiten entladen nach</span>
+            <select id="setWebUnload" class="btn btn-sm">
+              <option value="0" data-i18n="set.webUnloadOff">Nie (nur die letzten Reiter bleiben)</option>
+              <option value="10">10 min</option>
+              <option value="30">30 min</option>
+              <option value="60">60 min</option>
+              <option value="120">120 min</option>
+            </select>
+            <span class="muted small"><span data-i18n="set.webUnloadHint">Der aktive Reiter bleibt immer geladen. Beim Zurückkehren wird die Seite neu geladen.</span></span>
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnClearWebCache" type="button" class="btn btn-sm" data-i18n="set.clearWebCache">Webseiten-Cache leeren</button>
+          <span id="setClearWebCacheInfo" class="muted small"></span>
+        </div>
+      </div>
+
+      <!-- ============ 8. Daten und Speicherplatz ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.dataTitle">Daten & Speicherplatz</span></div>
+        <div class="sec-grid">
+          <label><span data-i18n="set.profileDir">Profil-Archiv (neben der EXE)</span>
+            <div class="row">
+              <input id="setProfileDir" type="text" readonly title="Hier liegen die Dateien 'Local - <Konto>.dat'." />
+              <button id="btnOpenProfileDir" type="button" class="btn btn-sm" data-i18n="set.openFolder">Ordner öffnen</button>
+            </div>
+          </label>
+          <label><span data-i18n="set.localDat">Aktive Local.dat</span>
+            <div class="row">
+              <input id="setLocalDir" type="text" readonly title="Guild Wars 2 liest Local.dat nur aus %APPDATA%\Guild Wars 2 oder aus Dokumente\Guild Wars 2 – dieser Pfad ist von GW2 fest vorgegeben." />
+              <button id="btnOpenLocalDir" type="button" class="btn btn-sm" data-i18n="set.openFolder">Ordner öffnen</button>
+            </div>
+          </label>
+          <label><span data-i18n="set.logFile">Protokolldatei</span>
+            <div class="row">
+              <input id="setLogFile" type="text" readonly />
+              <button id="btnOpenLog" type="button" class="btn btn-sm" data-i18n="set.openFile">Datei öffnen</button>
+            </div>
+            <span class="muted small"><span data-i18n="set.logFileHint">Hier landet das Protokoll des Tools. Die Datei wird nach 30 Tagen automatisch gelöscht.</span></span>
+          </label>
+          <label><span data-i18n="set.gw2Version">Installierte GW2-Version</span>
+            <span id="setGw2VersionInfo" class="muted small"></span>
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="btnOpenDataFolder" type="button" class="btn btn-sm" data-i18n="set.openDataFolder">Datenordner anzeigen</button>
+          <span class="muted small"><span data-i18n="set.storage">Speicherplatz</span></span>
+          <span id="setStorageInfo" class="muted small"></span>
+          <span id="setOpenDataFolderInfo" class="muted small"></span>
+        </div>
+      </div>
+
+      <!-- ============ 9. Sicherung, Papierkorb und Protokoll ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.backupTitle">Sicherung, Papierkorb & Protokoll</span></div>
+        <div class="sec-grid">
+          <label><span data-i18n="set.backupList">Sicherung</span>
+            <div class="row">
+              <select id="setBackupListe" class="btn btn-sm"></select>
+              <button id="btnCreateBackup" type="button" class="btn btn-sm" data-i18n="set.createBackup">Sicherung anlegen</button>
+              <button id="btnCreateBackupNoProfiles" type="button" class="btn btn-sm" title="Enthält keine Kontodaten – zum Weitergeben geeignet." data-i18n="set.createBackupNoProfiles">Ohne Profile</button>
+              <button id="btnRestoreBackup" type="button" class="btn btn-sm" data-i18n="set.restoreBackup">Wiederherstellen</button>
+            </div>
+            <span id="setCreateBackupInfo" class="muted small"></span>
+            <span id="setRestoreBackupInfo" class="muted small"></span>
+            <span class="muted small"><span data-i18n="set.backupHint">Die Sicherung enthält auch die Anmelde-Dateien der Konten (Local.dat). Damit kann jeder das Konto übernehmen - nicht weitergeben.</span></span>
+          </label>
+          <label><span data-i18n="set.trashList">Papierkorb</span>
+            <div class="row">
+              <select id="setTrashListe" class="btn btn-sm"></select>
+              <button id="btnTrash" type="button" class="btn btn-sm" data-i18n="set.trash">Papierkorb</button>
+              <button id="btnTrashRestoreAll" type="button" class="btn btn-sm" data-i18n="set.trashRestoreAll">Alle wiederherstellen</button>
+            </div>
+            <div class="row" style="margin-top:6px">
+              <button id="btnPurgeTrash" type="button" class="btn btn-sm" data-i18n="set.trashPurge">Endgültig löschen</button>
+              <button id="btnEmptyTrash" type="button" class="btn btn-sm" data-i18n="set.trashEmpty">Alte (30 Tage) löschen</button>
+            </div>
+            <span id="setTrashInfo" class="muted small"></span>
+          </label>
+          <label><span data-i18n="set.logFile">Protokolldatei</span>
+            <div class="row">
+              <select id="setLogListe" class="btn btn-sm"></select>
+              <button id="btnLoadLogFile" type="button" class="btn btn-sm" data-i18n="set.logLoadFile">Laden</button>
+              <button id="btnErrorLog" type="button" class="btn btn-sm" data-i18n="set.errorLog">Fehlerprotokoll anzeigen</button>
+              <button id="btnClearErrorLog" type="button" class="btn btn-sm" data-i18n="set.errorLogClear">Fehlerprotokoll leeren</button>
+            </div>
+            <span id="setErrorLogInfo" class="muted small"></span>
+          </label>
+          <label><span data-i18n="set.exportTitle">Export</span>
+            <div class="row">
+              <button id="btnExportCsv" type="button" class="btn btn-sm" data-i18n="set.exportCsv">Spielzeit als CSV (Excel)</button>
+              <button id="btnExportAccountsCsv" type="button" class="btn btn-sm" data-i18n="set.exportAccountsCsv">Konten als CSV</button>
+            </div>
+            <span id="setExportCsvInfo" class="muted small"></span>
+            <span id="setExportAccountsCsvInfo" class="muted small"></span>
+          </label>
+          <label><span data-i18n="set.settingsTransfer">Einstellungen übertragen</span>
+            <div class="row">
+              <button id="btnExportSettings" type="button" class="btn btn-sm" data-i18n="set.exportSettings">Einstellungen exportieren</button>
+              <button id="btnImportSettings" type="button" class="btn btn-sm" data-i18n="set.importSettings">Einstellungen importieren</button>
+            </div>
+            <span id="setSettingsTransferInfo" class="muted small"></span>
+            <span class="muted small"><span data-i18n="set.settingsTransferHint">Konten und API-Schlüssel werden nicht exportiert.</span></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- ============ 10. Discord ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.discordTitle">Discord &amp; Meldungen</span></div>
+        <div class="sec-grid">
+          <label><span data-i18n="set.discordWebhook">Discord-Webhook</span>
+            <div class="row">
+              <input id="setDiscordWebhook" type="text" placeholder="https://discord.com/api/webhooks/…" />
+              <button id="btnDiscordTest" type="button" class="btn btn-sm" data-i18n="set.discordTest">Test</button>
+            </div>
+            <span id="setDiscordInfo" class="muted small"></span>
+            <span class="muted small"><span data-i18n="set.discordHint">Nur Discord-Webhook-Adressen werden akzeptiert.</span></span>
+          </label>
+          <label class="check"><input id="setDiscordNotify" type="checkbox" /> <span data-i18n="set.discordNotify">Meldungen zusätzlich in Discord senden</span></label>
+        </div>
+      </div>
+
+      <!-- ============ 11. Updates ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.updateTitle">Updates</span></div>
+        <div class="row" style="margin-bottom:8px">
+          <button id="btnUpdateCheck" type="button" class="btn btn-sm" data-i18n="set.updateCheck">Nach Updates suchen</button>
+          <span id="setUpdateInfo" class="muted small" aria-live="polite"></span>
+        </div>
+        <div id="setUpdateAktionen" class="row" style="display:none">
+          <button id="btnUpdateDownload" type="button" class="btn btn-sm btn-primary" data-i18n="set.updateDownload">Update laden</button>
+          <button id="btnUpdateInstall" type="button" class="btn btn-sm" data-i18n="set.updateInstall">Update installieren</button>
+          <button id="btnUpdateReleases" type="button" class="btn btn-sm" data-i18n="set.updateReleases">Release-Seite öffnen</button>
+        </div>
+        <span class="muted small" data-i18n="set.updateHint">Die portable Version aktualisiert sich nicht selbst. Für automatische Updates bitte die Setup-Version installieren.</span>
+      </div>
+
+      <!-- ============ 12. Info & Diagnose ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.diagTitle">Info &amp; Diagnose</span></div>
+        <div class="row" style="margin-bottom:8px">
+          <button id="btnDiagRefresh" type="button" class="btn btn-sm" data-i18n="set.diagRefresh">Aktualisieren</button>
+          <button id="btnDiagCopy" type="button" class="btn btn-sm" data-i18n="set.diagCopy">Bericht kopieren</button>
+          <button id="btnDiagSave" type="button" class="btn btn-sm" data-i18n="set.diagSave">Bericht speichern</button>
+          <span id="setDiagInfo" class="muted small" aria-live="polite"></span>
+        </div>
+        <pre id="setDiagText" class="diag-text" aria-live="polite"></pre>
+        <span class="muted small" data-i18n="set.diagHint">Der Bericht enthält Versionen, Pfade, Speichergrößen und die letzten Fehler. Er enthält keine Kontodaten.</span>
+      </div>
+
+      <div class="modal-actions">
+        <button id="setCancel" class="btn" data-i18n="set.cancel">Abbrechen</button>
+        <button id="setSave" class="btn btn-primary" data-i18n="set.save">Speichern</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Die Symbole des Renderers. Wird beim Build erzeugt
+     (tools/baue-symbole.js) und steht VOR dem Waechter - sonst
+     wuerde der Waechter jedes normale Symbol als unbekannt melden. -->
+<script src="js/symbole.js"></script>
+<script src="js/globals-waechter.js"></script>
+<script src="ev-daten.js"></script>
+  <script src="js/gemeinsam.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/core.js"></script>
+  <!-- Die Bereiche des Kerns. Sie kommen nach core.js, weil sie den
+       Zustand brauchen (config, statuses, die DOM-Referenzen). -->
+  <script src="js/core/logging.js"></script>
+  <script src="js/core/modals.js"></script>
+  <script src="js/core/webviews.js"></script>
+  <script src="js/core/farm.js"></script>
+  <script src="js/core/protokoll.js"></script>
+  <script src="js/core/konto.js"></script>
+  <script src="js/accounts.js"></script>
+  <script src="js/setup.js"></script>
+  <script src="js/settings.js"></script>
+  <!-- Die Bereiche der Einstellungen. Sie kommen nach settings.js,
+       weil sie die Funktionen der anderen Module benutzen. -->
+  <script src="js/settings/dialog.js"></script>
+  <script src="js/settings/suche.js"></script>
+  <script src="js/settings/update.js"></script>
+  <script src="js/settings/daten.js"></script>
+  <script src="js/settings/protokoll.js"></script>
+  <script src="js/settings/blish.js"></script>
+  <script src="js/settings/kalibrieren.js"></script>
+  <script src="js/settings/theme.js"></script>
+  <script src="js/browsers.js"></script>
+  <script src="js/uebersicht.js"></script>
+  <script src="js/alerts.js"></script>
+  <script src="js/addons.js"></script>
+  <script src="js/befehlspalette.js"></script>
+  <script src="js/eventtimer-logik.js"></script>
+  <script src="js/eventtimer.js"></script>
+  <script src="js/shortcuts.js"></script>
+  <!-- Der Start in Einzelteilen. Muss nach allen anderen Modulen
+       stehen (er braucht deren Funktionen) und vor app.js (das
+       ihn aufruft). -->
+  <script src="js/start.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

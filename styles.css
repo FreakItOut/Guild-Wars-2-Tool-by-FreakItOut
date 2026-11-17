@@ -1,0 +1,500 @@
+:root {
+  --bg: #0a0a0a;
+  --panel: #14100e;
+  --card: #1a1412;
+  --border: #2a2018;
+  --text: #f0e8e0;
+  --muted: #9a8878;
+  --accent: #c41e1e;
+  --accent-2: #e04040;
+  --danger: #ff3838;
+  --ok: #4caf50;
+  --warn: #e0a020;
+}
+* { box-sizing: border-box; }
+
+/* Der helle Modus.
+   Wichtig: vorher gab es diese Klasse nur im JavaScript - fuer
+   "body.light-mode" stand in diesem CSS keine einzige Regel. Der
+   Knopf in der Kopfleiste hat deshalb gar nichts bewirkt.
+   Die Flaechen (--bg, --panel, --card) setzt applyTheme(), weil sie
+   vom gewaehlten Theme (und nicht nur vom Modus) abhaengen. */
+body.light-mode {
+  --bg: #f4f1ee;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --border: #d9d2cb;
+  --text: #241d18;
+  --muted: #6c5c50;
+  --danger: #c02020;
+  --warn: #a06a00;
+}
+body.light-mode .topbar { background: linear-gradient(90deg,#f2e6e6,#f4f1ee); }
+body.light-mode .btn:hover { background: #ece7e2; }
+body.light-mode .log .entry { border-bottom-color: #e2dcd5; }
+body.light-mode .heatmap .hm-cell { background: #00000010; }
+body.light-mode .modal-card { box-shadow: 0 6px 24px #0004; }
+
+html, body { margin:0; padding:0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+body { display: flex; flex-direction: column; }
+.topbar {
+  display:flex; justify-content:space-between; align-items:center;
+  padding:14px 20px; border-bottom:1px solid var(--border); background: linear-gradient(90deg,#1a0e0e,#0a0a0a);
+  flex-shrink: 0;
+}
+.brand { display:flex; gap:12px; align-items:center; }
+.logo-img { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+.topbar h1 { margin:0; font-size:20px; }
+.muted { color:var(--muted); }
+.small { font-size:12px; }
+.row { display:flex; gap:6px; align-items:center; }
+.top-actions { display:flex; gap:8px; }
+main { height: calc(100vh - 68px); display: flex; flex-direction: column; }
+.tab-bar { display:flex; gap:4px; padding:10px 20px 0; border-bottom:1px solid var(--border); flex-wrap:wrap; }
+.tab-btn { background:transparent; color:var(--muted); border:1px solid transparent; border-radius:8px 8px 0 0; padding:6px 14px; cursor:pointer; font-family: inherit; }
+.tab-btn:hover { color:var(--text); background:var(--panel); }
+.tab-btn.active { color:var(--text); background:var(--panel); border-color:var(--border); border-bottom-color:var(--panel); font-weight:600; }
+.view { flex: 1; min-height: 0; overflow: hidden; }
+.view.hidden { display: none; }
+/* Die Web-Reiter werden aus WEB_TABS erzeugt. Der Container ist nur ein
+   Platzhalter - mit display:contents verhalten sich die Sektionen darin
+   wie direkte Kinder von <main> und fuellen die Hoehe wie bisher. */
+#webTabs { display: contents; }
+.layout { display:grid; grid-template-columns: 1fr 320px; gap:16px; padding:16px 20px; height: 100%; min-height:0; }
+.accounts { overflow: auto; height: 100%; }
+.acc-toolbar { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+.acc-toolbar input[type="search"] {
+  background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; font-family: inherit; min-width: 170px; flex: 0 1 210px;
+}
+.acc-toolbar input[type="search"]:focus { outline: 1px solid var(--accent); }
+.acc-toolbar select { padding: 6px 8px; }
+.acc-toolbar #accCount { margin-left: auto; }
+.modal-card input[type="color"] {
+  width: 46px; height: 28px; padding: 2px; border: 1px solid var(--border);
+  border-radius: 6px; background: var(--bg); cursor: pointer;
+}
+/* Nutzungs-Heatmap: eine Spalte je Tag, Intensitaet = Spielminuten */
+.heatmap { display: flex; gap: 4px; align-items: flex-end; }
+.heatmap .hm-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.heatmap .hm-cell { width: 100%; height: 34px; border-radius: 3px; background: #ffffff10; }
+.heatmap .hm-cell[data-l="1"] { background: var(--accent); opacity: .35; }
+.heatmap .hm-cell[data-l="2"] { background: var(--accent); opacity: .55; }
+.heatmap .hm-cell[data-l="3"] { background: var(--accent); opacity: .75; }
+.heatmap .hm-cell[data-l="4"] { background: var(--accent); opacity: 1; }
+.heatmap .hm-lbl { font-size: 10px; color: var(--muted); }
+/* Zwischenablage-History: eine Liste der zuletzt kopierten Codes. */
+.clip-list { display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow-y: auto; }
+.clip-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; text-align: left; padding: 4px 6px; border-radius: 4px;
+  border: 1px solid var(--border); background: transparent; color: var(--text);
+  font-size: 11px; cursor: pointer;
+}
+.clip-item:hover { border-color: var(--accent); }
+.clip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clip-time { flex-shrink: 0; }
+/* Die Adresszeile der Web-Reiter: sie ist ein Eingabefeld. */
+.web-url {
+  flex: 1; min-width: 80px; max-width: 420px;
+  background: var(--bg); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 3px 8px; font-size: 11px; font-family: inherit;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.web-url:focus { outline: 1px solid var(--accent); }
+.browser-toolbar { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; padding: 2px 0; flex-shrink: 0; }
+/* Die Wochenuebersicht der Farm-Routen. Sie steht hinter den
+   Knoepfen - sonst drueckt sie die Adresszeile weg. */
+.farm-week { margin-left: 6px; max-width: 42%; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+/* Die Tabelle der Tastenkuerzel. */
+.shortcut-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.shortcut-table td { padding: 5px 6px; border-bottom: 1px solid var(--border); }
+.shortcut-table td.shortcut-key { white-space: nowrap; width: 40%; }
+.shortcut-table kbd { background: var(--bg); border: 1px solid var(--border);
+  border-radius: 5px; padding: 1px 6px; font-family: Consolas, monospace;
+  font-size: 12px; }
+/* Laengere Zeitraeume (30/90 Tage): engere Spalten, nur die Monats-
+   marken werden beschriftet. */
+.heatmap.kompakt { gap: 2px; }
+.heatmap.kompakt .hm-col { gap: 2px; }
+.heatmap.kompakt .hm-cell { border-radius: 1px; }
+.heatmap.kompakt .hm-lbl { font-size: 9px; white-space: nowrap; position: relative; z-index: 1; }
+/* Die erste Spalte sitzt am linken Rand - ihr Monatslabel darf nicht
+   nach links aus dem Kasten ragen. */
+.heatmap.kompakt .hm-lbl-first { transform: translateX(50%); }
+#accPwInfo.warn { color: var(--warn); }
+.err-banner {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: 18px; z-index: 500;
+  background: var(--card); border: 1px solid var(--danger); color: var(--text);
+  border-radius: 10px; padding: 10px 14px; display: flex; gap: 12px; align-items: center;
+  max-width: 80vw; box-shadow: 0 6px 24px #0009;
+  /* Das Banner darf die Oberflaeche nicht blockieren - es liegt ueber
+     allem, aber die Meldung bleibt wegklickbar. */ font-size: 13px;
+}
+.err-banner button { flex-shrink: 0; margin-left: 4px; }
+.err-banner strong { color: var(--danger); }
+.err-banner span { flex: 1; }
+.accounts .section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.account-grid { display:grid; grid-template-columns: repeat(auto-fill,minmax(280px,1fr)); gap:12px; }
+.account-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:8px; }
+.account-card .name { font-weight:700; font-size:16px; }
+.account-card .meta { font-size:12px; color:var(--muted); }
+.badge { font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--border); }
+/* Wichtig: die Zustaende waren drei Rottone fuer drei voellig
+   verschiedene Zustaende - "bereit" (Akzent, default Rot),
+   "laeuft" (Akzent, Rot) und "Abgestuerzt" (Rot). Der Nutzer konnte
+   auf einen Blick nicht unterscheiden, ob ein Konto bereit oder
+   kaputt ist. Jetzt hat jeder Zustand seine eigene Farbe. */
+.badge.ok { color:var(--ok, #4caf50); border-color:var(--ok, #4caf50); }
+.badge.warn { color:var(--warn); border-color:var(--warn); }
+.badge.run { color:#fff; background:var(--accent); border-color:var(--accent); }
+.badge.err { color:#fff; background:var(--danger); border-color:var(--danger); }
+.card-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.sidebar {
+  display:flex; flex-direction:column; gap:12px;
+  /* Wichtig: ohne diesen Scrollbalken wurde die Spalte abgeschnitten.
+     Das Protokoll allein ist 420 px hoch - die Karten "Nutzung" und
+     "Zwischenablage" rutschten unter den Fensterrand und waren
+     nicht erreichbar. */
+  min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:4px;
+}
+.card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:12px; }
+.card h3 { margin:0 0 8px; font-size:14px; }
+.log { font-family: Consolas, monospace; font-size:12px; max-height:420px; overflow:auto; white-space:pre-wrap; }
+.log .entry { padding:2px 0; border-bottom:1px solid #332820; }
+.btn { background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:6px 12px; cursor:pointer; font-family: inherit; }
+.btn:hover { background:#2a2018; }
+.btn-primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+.btn-danger { background:var(--danger); border-color:var(--danger); color:#fff; }
+.btn-sm { padding:4px 8px; font-size:12px; }
+.btn:disabled { opacity:.5; cursor:not-allowed; }
+.modal { position:fixed; inset:0; background:rgba(0,0,0,.6); display:grid; place-items:center; z-index:100; padding:24px; }
+.modal.hidden { display:none; }
+/* Hoehe auf den Sichtbereich begrenzen und den Inhalt scrollbar machen -
+   sonst waechst der Dialog bei vielen Einstellungen ueber den Bildschirm
+   hinaus und die Knöpfe am unteren Rand sind nicht mehr erreichbar. */
+.modal-card { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; width:min(520px,92vw); display:flex; flex-direction:column; gap:10px; max-height:calc(100vh - 48px); overflow-y:auto; overscroll-behavior:contain; }
+.modal-card.wide { width:min(760px,94vw); }
+.modal-card h3 { margin:0 0 6px; }
+.modal-card label { display:flex; flex-direction:column; gap:4px; font-size:13px; }
+.modal-card input, .modal-card textarea { background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px; font-family:inherit; }
+.modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:6px; }
+
+/* ---- Einrichtungsassistent ---------------------------------------- */
+.setup-step { display:flex; flex-direction:column; gap:10px; }
+.setup-step.hidden { display:none; }
+.setup-lang { display:flex; justify-content:flex-end; margin-top:-4px; }
+.setup-lang label { flex-direction:row; align-items:center; gap:8px; }
+.setup-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:4px; padding-top:10px; border-top:1px solid var(--border); }
+.setup-summary { display:flex; flex-direction:column; gap:6px; }
+.setup-summary-row { display:flex; align-items:baseline; justify-content:space-between; gap:12px; font-size:13px; }
+.setup-summary-row span:last-child { text-align:right; word-break:break-all; }
+
+/* Scrollleisten an die dunkle Optik anpassen, sonst sticht die graue
+   Standardschiene als heller Streifen aus dem Fenster heraus. */
+.modal-card::-webkit-scrollbar { width:10px; }
+.modal-card::-webkit-scrollbar-track { background:transparent; }
+.modal-card::-webkit-scrollbar-thumb { background:var(--border); border-radius:6px; border:2px solid var(--panel); }
+.modal-card::-webkit-scrollbar-thumb:hover { background:var(--muted); }
+
+/* Beispiele fuer GW2-Startargumente */
+.full-row { grid-column: 1 / -1; }
+
+/* ----- Abschnitte in den Einstellungen -----
+   Jeder Abschnitt bekommt eine eigene Ueberschrift, damit klar ist, was
+   zusammengehoert. Die Steuerelemente stehen in .sec-body, die Checkboxen
+   in .sec-checks (mehrspaltig, damit lange Texte nicht die Breite sprengen). */
+.sec { border:1px solid var(--border); border-radius:10px; padding:12px 14px; background:var(--bg); }
+.sec + .sec { margin-top:10px; }
+.sec-title {
+  font-weight:600; font-size:12px; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--muted); margin-bottom:10px;
+  display:flex; align-items:center; gap:8px;
+}
+.sec-title::after { content:""; flex:1; height:1px; background:var(--border); }
+.sec-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+/* Wichtig: die Zeilen in den Einstellungen duerfen umbrechen. Ohne das
+   gehen die Knöpfe (z.B. "Alle wiederherstellen") ueber den Rahmen
+   des Abschnitts hinaus. */
+.sec-grid .row { flex-wrap: wrap; }
+/* Und die Auswahlfelder duerfen nicht breiter werden als ihre Spalte -
+   sonst schieben sie die Knöpfe daneben hinaus. */
+.sec-grid select { max-width: 100%; min-width: 0; }
+.sec-note { margin-top:8px; }
+
+.arg-list {
+  background: var(--bg); border:1px solid var(--border);
+  border-radius:10px; padding:10px 12px; margin-bottom:4px;
+}
+.arg-list-head { font-weight:600; margin-bottom:8px; }
+.arg-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:6px; }
+.arg-ex {
+  display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+  text-align:left; padding:6px 9px; cursor:pointer;
+  background:var(--panel); border:1px solid var(--border); border-radius:8px;
+  color:var(--text); font-family:inherit; font-size:11px; line-height:1.35;
+}
+.arg-ex:hover { border-color:var(--accent); background:var(--card); }
+.arg-ex code {
+  color:var(--accent); font-family:Consolas,monospace; font-size:11.5px;
+  background:none; padding:0; border:none;
+}
+.arg-ex span { color:var(--muted); }
+
+/* Kasten fuer die Einmessung des Spielen-Knopfes */
+.calib-box {
+  display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+  background:var(--bg); border:1px solid var(--border);
+  border-left:3px solid var(--accent);
+  border-radius:10px; padding:12px 14px; margin-bottom:4px;
+}
+.calib-box .btn { flex-shrink:0; }
+.calib-box .small { font-size:12px; line-height:1.45; }
+.check { flex-direction:row; align-items:center; gap:8px; }
+.row { display:flex; gap:6px; align-items:center; }
+.row input { flex:1; }
+h2,h3 { margin:0; }
+.farm-browser { height: 100%; display: flex; flex-direction: column; padding: 2px; }
+/* Der Vollbild-Modus des Web-Reiters. */
+/* Wichtig: die Werkzeugleiste und die Ueberschrift verschwinden -
+   dann hat die Seite den ganzen Platz. Der Knopf in der Leiste
+   schaltet zurueck (oder Escape). */
+.farm-browser.vollbild { padding: 0; }
+.farm-browser.vollbild .browser-toolbar,
+.farm-browser.vollbild .section-head { display: none; }
+.farm-browser.vollbild .farm-webview { border: 0; border-radius: 0; }
+/* Die E-Mail auf der Konto-Karte ist ein Knopf. */
+.link-button { background: none; border: 0; padding: 0; color: var(--text);
+  font: inherit; text-decoration: underline; cursor: pointer; }
+.link-button:hover { color: var(--accent, #7ec87e); }
+/* Die Sitzungshistorie auf der Konto-Karte. */
+.acc-sessions { margin-top: 4px; font-size: 12px; }
+.acc-sessions summary { cursor: pointer; color: var(--muted); }
+.acc-sessions .meta { margin-left: 8px; }
+/* Wichtig: die Ueberschrift und der Hinweis der Web-Reiter waren
+   ausgeblendet - damit waren 23 Texte (sec.*, tab.*Hint) unsichtbar
+   und in beiden Sprachdateien tote Zeichenketten. */
+.farm-browser .section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+.farm-browser .browser-toolbar { padding: 2px 0; flex-shrink: 0; }
+.farm-browser .farm-webview { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+/* Wichtig: im Dunkelmodus ist der Hintergrund des <webview> sichtbar,
+   bevor die Seite gezeichnet ist. Ohne diese Zeile blitzt die Seite
+   beim Aufrufen weiss auf, obwohl sie gleich dunkel dargestellt wird. */
+.farm-browser .farm-webview.dunkel { background: #12141a; }
+/* Der Reiter "Eigene Webseiten": das Formular zum Anlegen und die Liste. */
+.own-sites { display:flex; flex-direction:column; gap:10px; padding:12px; flex:0 0 auto; }
+/* Wichtig: der Reiter "Eigene Webseiten" ist eine Spalte. Die
+   Verwaltung steht oben (feste Hoehe), der Browser nimmt den Rest.
+   Vorher hatte die Browser-Karte "height:100%" - die Verwaltung lag
+   dadurch unterhalb des sichtbaren Bereichs.
+
+   Wichtig: ":not(.hidden)" ist Pflicht. Ohne das ueberschreibt
+   "display:flex" das ".view.hidden { display:none }" (gleiche
+   Spezifitaet, spaetere Regel) - der Reiter blieb dann auf JEDEM
+   anderen Reiter sichtbar. */
+.view.own-tab:not(.hidden) { display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+.view.own-tab > .farm-browser { height:auto; flex:1 1 auto; min-height:260px; }
+/* Die Browser-Karte traegt denselben Titel wie die Verwaltung - hier
+   waere er doppelt. */
+.view.own-tab > .farm-browser > .section-head { display:none; }
+.own-site-pick { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.own-site-pick select { flex:1 1 220px; min-width:0; }
+.own-site-form { display:flex; gap:6px; flex-wrap:wrap; align-items:flex-end; }
+.own-site-form input { flex:1 1 200px; min-width:0; }
+.own-site-list { display:flex; flex-direction:column; gap:6px; max-height:200px; overflow-y:auto; }
+.own-site-row { display:flex; gap:8px; align-items:center; padding:6px 10px; border:1px solid var(--border); border-radius:8px; background:var(--panel); }
+.own-site-name { flex:1; min-width:0; font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; }
+.own-site-url { flex:0 0 auto; min-width:0; color:var(--muted); font-size:12px; overflow:hidden; text-overflow:ellipsis; }
+/* ----- Eventtimer ----- */
+/* Der Reiter kann mehr Inhalt haben als der Platz im Fenster. Die Karte
+   bleibt fest, nur .ev-body scrollt - sonst waechst die Seite aus dem
+   Fenster heraus. */
+.ev-card { height:100%; display:flex; flex-direction:column; overflow:hidden; }
+.ev-body { flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; padding-right:6px; }
+.ev-body::-webkit-scrollbar { width:10px; }
+.ev-body::-webkit-scrollbar-track { background:transparent; }
+.ev-body::-webkit-scrollbar-thumb { background:var(--border); border-radius:6px; }
+.ev-body::-webkit-scrollbar-thumb:hover { background:var(--muted); }
+
+
+
+/* Weltweite Events mit Zeitplan */
+.ev-filter {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;
+}
+.ev-filter input[type=search] { min-width:210px; }
+.ev-nuraktiv { display:flex; align-items:center; gap:5px; font-size:13px; color:var(--muted); }
+.ev-quelle { margin-left:auto; font-size:11px; color:var(--muted); }
+
+.ev-liste { display:flex; flex-direction:column; gap:6px; }
+.ev-eintrag {
+  display:grid;
+  grid-template-columns:150px minmax(0,1fr) 150px 150px;
+  align-items:center; gap:12px;
+  border:1px solid var(--border); border-radius:9px;
+  padding:8px 12px; background:var(--bg);
+}
+.ev-eintrag-aktiv { border-color:#7ec87e; background:rgba(126,200,126,.07); }
+
+.ev-e-staat { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ev-e-typ {
+  font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted);
+}
+.ev-e-exp { font-size:10px; color:var(--muted); opacity:.8; }
+
+.ev-e-haupt { min-width:0; }
+.ev-e-name { font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ev-e-zone { font-size:11px; color:var(--muted); margin-top:1px;
+             overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.ev-e-wp { display:flex; justify-content:flex-start; }
+.ev-e-kopieren {
+  font-family:ui-monospace, Consolas, monospace; font-size:11px;
+  padding:3px 7px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+
+.ev-e-zeit { text-align:right; white-space:nowrap; }
+.ev-e-count {
+  display:block; font-size:15px; font-weight:600;
+  font-variant-numeric:tabular-nums; letter-spacing:.01em;
+}
+.ev-e-count-aktiv { color:#7ec87e; }
+.ev-e-wann { display:block; font-size:11px; color:var(--muted); margin-top:1px; }
+.ev-e-unbekannt { font-size:11px; color:var(--muted); font-style:italic; }
+
+.ev-toolbar {
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  padding:10px 0 12px;
+}
+#evUpdated { margin-left:auto; }
+
+.ev-box {
+  border:1px solid var(--border); border-radius:10px;
+  padding:12px 14px; background:var(--bg);
+}
+.ev-box h3 {
+  margin:0 0 10px; font-size:13px;
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+}
+
+.ev-list { display:flex; flex-direction:column; }
+.ev-row {
+  display:flex; align-items:center; gap:12px;
+  padding:7px 0; border-top:1px solid var(--border);
+}
+.ev-row:first-child { border-top:0; }
+.ev-main { flex:1; font-size:13px; min-width:0; }
+.ev-sub {
+  display:block; font-size:11px; color:var(--muted); margin-top:1px;
+}
+.ev-zeit { text-align:right; white-space:nowrap; }
+.ev-count {
+  display:block; font-size:15px; font-weight:600;
+  font-variant-numeric:tabular-nums; letter-spacing:.02em;
+}
+.ev-when { display:block; font-size:11px; color:var(--muted); margin-top:1px; }
+/* Responsive Design */
+@media (max-width: 900px) {
+  .top-actions { justify-content: center; flex-wrap: wrap; }
+  .tab-bar { flex-wrap: wrap; }
+  .tab-btn { flex: 1 1 auto; min-width: 80px; }
+  .modal-card { width: 95vw; max-width: 95vw; }
+}
+
+@media (max-width: 600px) {
+  .account-card { flex-direction: column; }
+  .ev-toolbar { flex-wrap: wrap; }
+}
+
+@media (max-width: 400px) {
+  .btn { font-size: 12px; padding: 4px 8px; }
+  .tab-btn { font-size: 12px; padding: 6px 8px; }
+  h1, h2, h3 { font-size: 14px; }
+}
+
+/* ----- Uebersicht in der Seitenleiste ----- */
+.dash-grid { display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:8px; }
+.dash-item { display:flex; flex-direction:column; gap:2px; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--panel); }
+.dash-label { font-size:11px; color:var(--muted); }
+.dash-value { font-weight:700; font-size:15px; }
+
+/* ----- Zusatz-Karten in Web-Reitern (Preisalarme, AddOns) ----- */
+/* Wichtig: die Sektion ist eine Spalte. Die Karte steht oben (feste
+   Hoehe), der Browser nimmt den Rest. Ohne das haette die
+   Browser-Karte "height:100%" und die Zusatz-Karte waere unsichtbar. */
+.view.feature-tab:not(.hidden) { display:flex; flex-direction:column; gap:10px; overflow-y:auto; }
+.view.feature-tab > .farm-browser { height:auto; flex:1 1 auto; min-height:320px; }
+.feature-card { flex:0 0 auto; display:flex; flex-direction:column; gap:8px; padding:12px; }
+.feature-card .section-head { margin-bottom:2px; }
+.alert-form { flex-wrap:wrap; }
+.alert-form input { flex:1 1 140px; }
+.alert-list { display:flex; flex-direction:column; gap:6px; max-height:180px; overflow-y:auto; }
+.alert-row { display:flex; gap:10px; align-items:center; padding:6px 10px; border:1px solid var(--border); border-radius:8px; background:var(--panel); }
+.alert-main { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; }
+.alert-main strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.alert-target { font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap; }
+.addon-list { display:flex; flex-direction:column; gap:6px; }
+.addon-row { display:flex; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--panel); }
+.addon-main { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.addon-pfad { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.addon-meta { flex:0 0 auto; display:flex; flex-direction:column; text-align:right; }
+.badge-ok { color:var(--ok,#4caf50); border-color:var(--ok,#4caf50); }
+.badge-warn { color:var(--warn); border-color:var(--warn); }
+
+/* ----- Befehlspalette (Strg+K) ----- */
+.palette-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:9999; display:flex; align-items:flex-start; justify-content:center; padding-top:12vh; }
+.palette { width:min(620px, 92vw); background:var(--card); border:1px solid var(--border); border-radius:12px; box-shadow:0 18px 50px rgba(0,0,0,.45); overflow:hidden; }
+.palette input { width:100%; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--text); padding:14px 16px; font-size:16px; outline:none; }
+/* Das Kreuz neben dem Eingabefeld. Ohne das war die Palette nur mit
+   ESC zu schliessen - und ESC kam nicht immer an. */
+.palette-kopf { display:flex; align-items:stretch; border-bottom:1px solid var(--border); }
+.palette-kopf .palette input { border-bottom:0; min-width:0; }
+/* Der Schliessen-Knopf neben dem Eingabefeld. Ohne den war die
+   Palette nur mit ESC zu schliessen - und ESC kam nicht immer an.
+   Wichtig: Es ist ein Knopf mit Text, kein Malzeichen. Ein "×" ist
+   klein und in der dunklen Oberflaeche fast unsichtbar - der
+   Nutzer hat ihn nicht gefunden und gedacht, es fehle. */
+.palette-close { flex:0 0 auto; border:0; border-left:1px solid var(--border); background:transparent; color:var(--text); opacity:.8; font-size:14px; line-height:1; cursor:pointer; padding:0 16px; white-space:nowrap; }
+.palette-close:hover { opacity:1; background:var(--panel); }
+.palette-close:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.palette-list { max-height:52vh; overflow-y:auto; padding:6px; }
+.palette-art { font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; padding:8px 10px 4px; }
+.palette-item { display:flex; gap:10px; align-items:baseline; width:100%; text-align:left; background:transparent; border:0; color:var(--text); padding:8px 10px; border-radius:8px; cursor:pointer; }
+.palette-item:hover, .palette-item.active { background:var(--panel); }
+.palette-titel { font-weight:600; }
+.palette-empty { padding:14px 12px; }
+.palette-foot { padding:8px 14px; border-top:1px solid var(--border); }
+
+/* ----- Einstellungen: Suche und Diagnose ----- */
+.settings-search { position:sticky; top:0; z-index:2; background:var(--card); padding:4px 0 10px; margin:0 0 4px; }
+.settings-search input { flex:1 1 auto; min-width:0; }
+.diag-text { margin:8px 0 0; padding:10px 12px; max-height:280px; overflow:auto; white-space:pre-wrap; word-break:break-word; font:12px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; background:var(--panel); border:1px solid var(--border); border-radius:8px; color:var(--text); }
+.web-crash { display:flex; gap:10px; align-items:center; justify-content:space-between; padding:8px 12px; margin:0 0 6px; border:1px solid var(--warn,#e0a030); border-radius:8px; background:rgba(224,160,48,.12); }
+
+/* Weniger Bewegung, wenn das System es wuenscht. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration:.001ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+
+/* ----- Konto-Tags ----- */
+.acc-tags { display:flex; flex-wrap:wrap; gap:4px; }
+.tag { display:inline-block; padding:1px 7px; border:1px solid var(--border); border-radius:999px; background:var(--panel); font-size:11px; line-height:1.6; color:var(--muted); }
+
+/* ----- Event-Favoriten ----- */
+.ev-e-fav { background:none; border:none; color:var(--gold); cursor:pointer; font-size:15px; line-height:1; padding:0 4px 0 0; }
+.ev-e-fav:hover { color:var(--accent); }
+
+/* ----- Artikel-Suche ----- */
+.item-search-list { display:flex; flex-direction:column; gap:4px; margin-top:8px; max-height:260px; overflow:auto; }
+.item-result { display:flex; justify-content:space-between; gap:12px; text-align:left; background:var(--panel); border:1px solid var(--border); border-radius:6px; padding:6px 9px; color:var(--text); cursor:pointer; }
+.item-result:hover { border-color:var(--accent); }
+
+/* ----- Toggle für Handelsposten-Tools ----- */
+.collapsed-tools { display: none; }
+.btn-toggle-tools { margin-left: auto; }

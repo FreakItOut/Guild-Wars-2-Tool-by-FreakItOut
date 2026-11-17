@@ -1,0 +1,119 @@
+// ============================================================
+// Die Symbole des Renderers (automatisch erzeugt)
+// ============================================================
+// WICHTIG: Diese Datei wird von tools/baue-symbole.js erzeugt.
+// Nicht von Hand aendern - der Build ueberschreibt sie.
+//
+// Der Globals-Waechter nutzt die Liste, um echte Probleme von
+// normalen Symbolen zu unterscheiden. Ohne sie wuerde er jedes
+// Symbol als "unbekannt" melden.
+//
+// Erzeugt aus 30 Dateien.
+window.__gw2Symbole = {
+  // gemeinsam.js
+  'groesseText': true, 'neueId': true, 'profilName': true,
+  // i18n.js
+  'I18N_KEY': true, '_baueFlachenIndex': true, '_flatTranslations': true, 'applyTranslations': true, 'currentLang': true, 'initSprache': true,
+  'loadTranslations': true, 'setLanguage': true, 't': true, 'translations': true,
+  // core.js
+  'DOM_NAMEN': true, '_el': true, '_zustand': true, 'config': true, 'editingAccountId': true, 'el': true,
+  'externalStates': true, 'installiereDomProperties': true, 'installiereZustandsProperties': true, 'setzeConfig': true, 'setzeEditingAccountId': true, 'setzeExternalStates': true,
+  'setzeStatuses': true, 'setzeZustand': true, 'statuses': true, 'zustand': true,
+  // accounts.js
+  '_wechselLaeuft': true, 'accImportFile': true, 'btnAccApiKeyDelete': true, 'btnAccResetStats': true, 'btnExport': true, 'btnImport': true,
+  'healthCheck': true, 'onAccountAction': true, 'openAccountModal': true, 'showError': true, 'statistikZuruecksetzen': true, 'updateRunningBox': true,
+  // setup.js
+  '_setupKontoId': true, '_setupSchritt': true, '_setupSchritte': true, 'setupAnbieterErkennen': true, 'setupArbeitsKonto': true, 'setupBlishSuchen': true,
+  'setupEinmessen': true, 'setupFertig': true, 'setupFuellung': true, 'setupFundorteFuellen': true, 'setupGewaehltesKonto': true, 'setupKontenFuellen': true,
+  'setupKontoUebernehmen': true, 'setupOeffnen': true, 'setupPfadOk': true, 'setupProfilname': true, 'setupSchrittZeigen': true, 'setupSpeichern': true,
+  'setupSuchen': true, 'setupZusammenfassung': true,
+  // browsers.js
+  'WEB_SITES': true, 'WEB_TABS': true, 'ZOOM_KEY': true, '_webKarten': true, '_webviewCrash': true, 'aktualisiereTitel': true,
+  'apiKeyFuerAktivesKonto': true, 'behandleWebviewAbsturz': true, 'buildWebTabs': true, 'eigeneAuswahlFuellen': true, 'eigeneWebseiteHinzufuegen': true, 'eigeneWebseitenAktualisieren': true,
+  'eigeneWebseitenAlsSites': true, 'eigeneWebseitenFuellen': true, 'eigeneWebseitenKarte': true, 'erzeugeWebview': true, 'fuelleAlleWebAuswahlen': true, 'fuelleWebAuswahl': true,
+  'holeZoom': true, 'mitApiKey': true, 'ohneApiKey': true, 'setupBrowser': true, 'setzeZoom': true, 'tabFuerView': true,
+  'webKnopf': true, 'webPartitions': true, 'webSektion': true, 'webViewElement': true, 'webWerkzeugleiste': true, 'wendeZoomAn': true,
+  'zoomKey': true,
+  // uebersicht.js
+  '_dashLaeuft': true, '_dashZeit': true, 'dashKachel': true, 'goldAnzeige': true, 'initUebersicht': true, 'ladeDashboard': true,
+  // alerts.js
+  'ITEM_SUCHE_VERZOEGERUNG': true, '_itemSucheTimer': true, 'alarmHinzufuegen': true, 'goldZuKupfer': true, 'initItemSuche': true, 'initPreisalarme': true,
+  'itemSucheKarte': true, 'ladePreisalarme': true, 'preisalarmKarte': true, 'sucheArtikel': true, 'tpGebuehren': true, 'tpRechnen': true,
+  'tpRechnerKarte': true,
+  // addons.js
+  'addonDatum': true, 'addonKarte': true, 'addonZeile': true, 'initAddons': true, 'ladeAddons': true,
+  // befehlspalette.js
+  'PALETTE_AKTIONEN': true, 'PALETTE_RECENT_KEY': true, '_paletteEintraege': true, '_paletteOffen': true, 'initBefehlspalette': true, 'paletteAusfuehren': true,
+  'paletteEintraegeBauen': true, 'paletteFiltern': true, 'paletteLetzteLaden': true, 'paletteLetzteMerken': true, 'paletteOeffnen': true, 'paletteOeffnenWebseite': true,
+  'palettePunkte': true, 'paletteSchliessen': true, 'paletteZeichnen': true,
+  // eventtimer-logik.js
+  'EXP_REIHENFOLGE': true, 'aktuellerSpawnBeginn': true, 'laeuftGerade': true, 'letzterSpawn': true, 'naechsterSpawn': true, 'naechsterTagesReset': true,
+  'naechsterWoechentlicherReset': true, 'sortiereErweiterungen': true, 'spawnMinuten': true,
+  // eventtimer.js
+  'TYP_EN': true, '_erinnerTimer': true, '_erinnert': true, '_evCountElems': true, '_evPlan': true, '_evPlanTimerId': true,
+  '_evQuelle': true, '_evTimerId': true, '_evTimerSichtbar': true, '_evZustand': true, '_planCache': true, 'beobachteSichtbarkeit': true,
+  'btnAddOwnEvent': true, 'dauerBis': true, 'evFavoriten': true, 'evFilterwerte': true, 'evName': true, 'evTyp': true,
+  'evZone': true, 'exportiereIcs': true, 'fuelleEvFilter': true, 'gebiet': true, 'icsDatum': true, 'icsTextWert': true,
+  'invalidatePlanCache': true, 'istEvFavorit': true, 'ladeEvPlan': true, 'ladeEventtimer': true, 'passeTimerAnSichtbarkeitAn': true, 'pruefeEigeneErinnerungen': true,
+  'spracheIstEn': true, 'startEventTimer': true, 'starteEigeneErinnerungen': true, 'startePlanAktualisierung': true, 'stopEventTimer': true, 'tickEventliste': true,
+  'toggleEvFavorit': true, 'uebernimmPlan': true, 'zeichneAlle': true, 'zeichneEventliste': true, 'zeichneResets': true, 'zeitAnzeige': true,
+  // shortcuts.js
+  'FONT_KEY': true, 'KURZEL_LISTE': true, 'NOTIF_KEY': true, 'benachrichtigungenAktiv': true, 'btnShortcutClose': true, 'btnShortcuts': true,
+  'holeSchriftGroesse': true, 'initTastenkuerzel': true, 'setzeBenachrichtigungen': true, 'setzeSchriftGroesse': true, 'tabReihe': true, 'verarbeiteKuerzel': true,
+  'zeigeMeldung': true, 'zeigeTastenkuerzel': true,
+  // start.js
+  'START_SCHRITTE': true, 'startAssistent': true, 'startBlishStatus': true, 'startConfig': true, 'startEventliste': true, 'startEventtimer': true,
+  'startGw2Laufend': true, 'startKarten': true, 'startKontoliste': true, 'startKopfzeile': true, 'startLaufstatus': true, 'startProtokollSuche': true,
+  'startReiter': true, 'startSprache': true, 'startTheme': true, 'startVersion': true, 'startWaechter': true, 'startWebAuswahl': true,
+  'startWebTabs': true, 'startZwischenablage': true, 'starten': true,
+  // app.js
+  'init': true, 'initSafe': true,
+  // core/logging.js
+  'ERROR_LOG_KEY': true, 'MAX_LOG_ENTRIES': true, '_logErrorTiefe': true, 'logError': true,
+  // core/modals.js
+  '_fokusVorher': true, '_modalStartWerte': true, 'dialogSchliessenMitFrage': true, 'modalGeaendert': true, 'modalOeffnen': true, 'modalSchliessen': true,
+  'sucheLeeren': true,
+  // core/webviews.js
+  'WEBVIEWS_IM_SPEICHER': true, '_aktiverWebview': true, '_geladeneWebviews': true, '_ladeReihenfolge': true, '_webviewUrl': true, '_webviewUrlPending': true,
+  '_webviewUrlTimer': true, '_zuletztBenutzt': true, 'assignWebviewSrc': true, 'copyFromWebview': true, 'entladeAlleWebviews': true, 'entladeAlteWebviews': true,
+  'entladeWebview': true, 'esc': true, 'loadWebview': true, 'markiereGeladen': true, 'merkeWebviewUrl': true, 'merkeWebviewUrlDauerhaft': true,
+  'pendingLoads': true, 'setzeAktivenWebview': true, 'toggleWebDark': true, 'webDarkState': true, 'webviewAktuelleUrl': true, 'webviewGrenze': true,
+  'webviewUrl': true,
+  // core/farm.js
+  'FARM_TRACKER_KEY': true, 'farmWochenUebersicht': true, 'gesternLokal': true, 'heuteLokal': true, 'isFarmDone': true, 'loadFarmTracker': true,
+  'normFarmUrl': true, 'saveFarmTracker': true, 'sichereLocalDaten': true, 'toggleFarmDone': true,
+  // core/protokoll.js
+  'CLIP_HISTORY_KEY': true, 'CLIP_HISTORY_MAX': true, '_logFilter': true, 'appendLog': true, 'btnLogClear': true, 'btnLogReload': true,
+  'ladeClipHistory': true, 'ladeLogAusDatei': true, 'leereClipHistory': true, 'leereLog': true, 'merkeClip': true, 'renderClipHistory': true,
+  'setzeLogFilter': true, 'wendeLogFilterAn': true,
+  // core/konto.js
+  '_filterCache': true, '_filterCacheKey': true, '_heatmapSignatur': true, '_historieCache': true, 'accIsRunning': true, 'accName': true,
+  'anzahlText': true, 'apiZeichen': true, 'blishHinweis': true, 'blishStatus': true, 'filtereKonten': true, 'heatmapTage': true,
+  'historieKennzahl': true, 'htmlKarte': true, 'ladeApiZeichen': true, 'ladeBlishStatus': true, 'laeuftAnderesKonto': true, 'laufzeitText': true,
+  'playtimeText': true, 'renderAccounts': true, 'renderHeatmap': true, 'sessionText': true, 'signatur': true, 'sitzungsVerlauf': true,
+  'statusBadge': true, 'wochentagText': true, 'zeichenZusatz': true,
+  // settings/dialog.js
+  'btnArgsPresetDelete': true, 'btnArgsPresetLoad': true, 'btnArgsPresetSave': true, 'fuelleArgPresets': true, 'fuelleAuswahllisten': true, 'kurzSicherungsname': true,
+  'openSettings': true, 'speichereArgPresets': true,
+  // settings/suche.js
+  'filtereEinstellungen': true, 'ladeDiagnose': true, 'setSearch': true,
+  // settings/update.js
+  '_updateVerfuegbar': true, 'btnUpdateCheck': true, 'btnUpdateDownload': true, 'btnUpdateInstall': true, 'btnUpdateReleases': true, 'installiereUpdate': true,
+  'ladeUpdateHerunter': true, 'pruefeUpdate': true,
+  // settings/daten.js
+  'btnClearWebCache': true, 'btnDiagCopy': true, 'btnDiagRefresh': true, 'btnDiagSave': true, 'btnEmptyTrash': true, 'btnLoadLogFile': true,
+  'btnOpenLocalDir': true, 'btnOpenLog': true, 'btnOpenProfileDir': true, 'btnPurgeTrash': true, 'btnRestoreBackup': true, 'btnTrash': true,
+  'btnTrashAll': true, 'fuelleLogListe': true, 'logListe': true, 'ordnerOeffnen': true,
+  // settings/protokoll.js
+  'btnClearErrorLog': true, 'btnErrorLog': true, 'btnExportCsv': true, 'zeigeTextFenster': true,
+  // settings/blish.js
+  'btnApiCharacters': true, 'btnApiTest': true, 'btnBlishInfo': true, 'btnBlishRestore': true, 'btnCopyApiKey': true, 'btnCreateBackup': true,
+  'btnCreateBackupNoProfiles': true, 'btnExportAccountsCsv': true, 'btnOpenDataFolder': true, 'btnSetupWizard': true, 'btnThemeToggle': true, 'fuelleCharakterListe': true,
+  'legeSicherungAn': true, 'setNotifications': true,
+  // settings/kalibrieren.js
+  'CALIB': true, 'argEnthalten': true, 'btnGw2Foreground': true, 'doCalibrate': true, 'doTestClick': true, 'extraArgsEl': true,
+  'pickFile': true, 'refreshCalibState': true, 'setCalibText': true,
+  // settings/theme.js
+  'DEFAULT_THEME': true, 'LIGHT_SURFACE': true, '_theme': true, 'applyTheme': true, 'applyThemeToInputs': true, 'hellereVariante': true,
+  'istHellModus': true, 'normHex': true, 'setzeThemeModus': true, 'shade': true, 'themeResetBtn': true,
+};

@@ -1,0 +1,24 @@
+# Build-Ergebnisse und Nutzerdaten gehoeren nicht ins Repository.
+#
+# Wichtig: der portable Build legt seine Daten (config.json, die
+# Local.dat-Profile, die Protokolle) direkt neben die EXE - also in
+# release/. Das sind personenbezogene Daten (E-Mail-Adressen,
+# Passwoerter) und gehoeren auf keinen Fall ins Repository.
+release/
+dist/
+check2/
+checkbuild/
+node_modules/
+temp_extract/
+temp_extract_asar.js
+build_script.js
+
+*.log
+config.json
+theme.json
+blish-hud.xml
+Local - *.dat
+Local - *.dat.bak
+automationsprotokoll-*.txt
+.gw2-sperre
+.DS_Store

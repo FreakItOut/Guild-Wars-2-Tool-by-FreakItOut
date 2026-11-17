@@ -1,0 +1,761 @@
+# FreakItOut's GW2 Tool
+
+Ein Windows-Werkzeug für **Guild Wars 2**, das mehrere Konten verwaltet,
+startet und überwacht — mit eingebauten Webseiten, Benachrichtigungen
+und einer Sicherung, die nichts kaputtmacht.
+
+Die Oberfläche ist auf Deutsch und Englisch verfügbar.
+
+---
+
+## Inhalt
+
+1. [Was das Tool kann](#was-das-tool-kann)
+2. [Schnellstart](#schnellstart)
+3. [Die Reiter im Detail](#die-reiter-im-detail)
+4. [Konten](#konten)
+5. [Benachrichtigungen](#benachrichtigungen)
+6. [Der Einrichtungsassistent](#der-einrichtungsassistent)
+7. [Einstellungen](#einstellungen)
+8. [Tastenkürzel](#tastenkürzel)
+9. [Wo liegen die Daten](wo-liegen-daten)
+10. [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)
+11. [Fehlersuche](#fehlersuche)
+12. [Häufige Fragen](#häufige-fragen)
+
+---
+
+## Was das Tool kann
+
+### Konten verwalten
+
+- Mehrere GW2-Konten in einer Liste — mit Anzeigename, Charakter,
+  E-Mail, Notiz und **Tags**, nach denen sich filtern lässt.
+- **Ein Klick startet ein Konto.** Das Tool startet GW2, wartet auf das
+  Fenster, klickt den Anmelde-Knopf an und meldet sich mit dem
+  hinterlegten Profil an.
+- **Jedes Konto hat sein eigenes GW2-Profil** (`Local - <Name>.dat`).
+  Beim Start wird das Profil in die aktive `Local.dat` kopiert, beim
+  Beenden wieder zurück. So überschreiben sich die Konten nicht.
+- **Passwörter werden verschlüsselt** gespeichert — mit der
+  Windows-Verschlüsselung (`safeStorage`), also an dein Windows-Konto
+  gebunden. Im Klartext steht sie nie auf der Platte.
+- **Ein API-Schlüssel pro Konto** (optional). Der wird ebenfalls
+  verschlüsselt gespeichert und hat Vorrang vor dem globalen Schlüssel.
+- **Health-Check**: zeigt, ob der Prozess läuft und wann der letzte
+  Absturz war.
+- **Konto wechseln**: die laufende Instanz wird beendet und das andere
+  Konto gestartet — ohne dass du dich neu anmelden musst.
+- **Konto-Export und -Import** als JSON. API-Schlüssel und Passwörter
+  werden dabei *nicht* mitgenommen.
+
+### GW2 starten und stoppen
+
+- **Startargumente** global oder pro Konto, mit **Presets**, die du
+  benennen und wieder laden kannst.
+- Das Tool **prüft die Argumente** und warnt bei Tippfehlern
+  (`-fps 60` statt `-fps60`) und bei Argumenten, die es selbst setzt.
+- **Anmelde-Verzögerung** einstellbar (mindestens 5 Sekunden) — je
+  nach Konto oder global.
+- **Blish HUD** wird mitgestartet und sauber beendet (erst `SIGTERM`,
+  damit Blish sein Profil speichern kann; erst danach `SIGKILL`).
+- **Hängendes GW2** lässt sich hart beenden, falls es sich nicht
+  beenden lässt.
+- **Fenster-Management**: Titel auf den Kontonamen setzen, GW2 auf
+  einen bestimmten Monitor platzieren, Vollbild oder Fenstermodus.
+- **Anmelde-Position einmessen**: GW2 meldet seinem Betriebssystem
+  keine Bedienelemente, deshalb wird der Anmelde-Knopf an einer
+  festen Bildschirmposition geklickt. Du misst diese Position einmal
+  selbst ein.
+
+### Benachrichtigungen
+
+- **Desktop-Meldungen** mit Ton (der Ton lässt sich abschalten).
+- **Discord** über Webhook — für Meldungen, die auch im Spiel
+  sichtbar sein sollen.
+- **Welt-Boss-Warnungen** mit Vorlauf.
+- **Ruhezeiten**: ein Zeitfenster (es darf über Mitternacht gehen), in
+  dem Desktop-, Discord- und Welt-Boss-Meldungen pausieren.
+- **Anmelde- und Sitzungsmeldungen kommen aus dem Hauptprozess** —
+  sie erscheinen auch, wenn das Fenster zu ist und du gerade spielst.
+- **Absturzmeldung**: wenn GW2 während einer Sitzung abstürzt, bekommst
+  du eine Meldung statt eines stillen Ausstiegs.
+
+### Webseiten eingebettet
+
+14 Reiter mit GW2-Seiten, alle in der App — kein Wechseln zum Browser:
+
+| Reiter | Inhalt |
+|---|---|
+| **GW2 Efficiency** | Erfolge und Sammlungen |
+| **Farming-Webseiten** | Gold/h, Routen, Community-Seiten |
+| **Handelsposten** | Preise, Graphen, Warnlisten |
+| **Builds** | PvP-, WvW- und PvE-Builds |
+| **Tools** | Rechner und Übersichten, WvW-Belohnung, Handelsposten-Gewinn nach Steuern |
+| **Guides** | Legendäre Sammlung, Events, Anleitungen, offizielle ArenaNet-Datenbank |
+| **Crafting** | Rezepte, Materialien, Rentabilität |
+| **AddOns** | Blish HUD und ArcDPS |
+| **Fashion** | Kleidung, Rüstung, Farben |
+| **Homestead** | Grundrisse und Deko-Vorlagen |
+| **Magisches Gespür** | Magic-Find-Tracker |
+| **Eigene Webseiten** | deine eigenen Seiten im Reiter „Eigene Webseiten“ |
+| **Eventtimer** | Zeitplan für Meta-Events |
+
+Dazu:
+
+- **Preisalarme**: ein Preisalarm meldet sich, wenn ein Gegenstand
+  auf der Handelsposten-Seite unter einen Preis fällt. Die Artikel-ID
+  lässt sich direkt aus der **Artikelsuche** übernehmen.
+- **ArcDPS-Installation** direkt aus der App — nur von der offiziellen
+  HTTPS-Adresse, mit Bestätigung, Backup der alten DLL und SHA256-Anzeige.
+- **Farming-Webseiten** lassen sich konfigurieren: wie viele Reiter
+  offen bleiben, ob eine Seite im Vordergrund gehalten wird, und wann
+  eine Seite beim Zurückkehren neu geladen wird.
+- **Eigene Webseiten**: eigene URLs anlegen, im Reiter öffnen, aus
+  dem Drop-Down wählen.
+- **Befehlspalette** (`Strg + K`): Fuzzy-Suche über alle Befehle, dazu
+  die zuletzt benutzten. Sie öffnet sich als **eigenes Fenster** — das
+  liegt immer oben und lässt sich über den **Schließen-Knopf** oder
+  mit `ESC` schließen.
+
+### Eventtimer
+
+- Der **Zeitplan** wird im Hintergrund geladen, nicht beim Start — der
+  Start bleibt dadurch schnell.
+- **Favoriten** zuerst, dazu ein **ICS-Export** für den Kalender.
+- **Reset-Zeiten** (täglich 00:00 UTC, wöchentlich Montag 07:30 UTC)
+  sind eingetragen.
+- **Eigene Erinnerungen** lassen sich anlegen.
+- Der Wächter läuft im **Hauptprozess** — Meldungen kommen also auch,
+  wenn das Fenster geschlossen ist und das Tool im Tray läuft.
+
+### Daten und Sicherheit
+
+- **Sicherung** der Config und der Konten (ZIP, mit Zeitstempel).
+  Die Sicherung enthält auch die `Local.dat` — damit kann jeder das
+  Konto übernehmen, also **nicht weitergeben**.
+- **Papierkorb**: gelöschte Konten landen dort und lassen sich
+  wiederherstellen. Beim endgültigen Löschen kann die Profildatei
+  mitgelöscht werden.
+- **Konfiguration und Konten werden beim Speichern zusammengeführt** —
+  die Spielzeit-Historie geht dabei nicht verloren.
+- **Export und Import** der Einstellungen.
+- **Info & Diagnose**: System-, Speicher- und Loginformationen, das
+  Fehlerprotokoll und ein Diagnosebericht zum Mitschicken. Der Bericht
+  enthält **keine Kontodaten**.
+- **Update**: Die portable Version aktualisiert sich nicht selbst.
+  Für automatische Updates die Setup-Version installieren.
+
+### Bedienung
+
+- **Die Version steht in der Kopfzeile** — unter dem Titel. So siehst du
+  sofort, welche Version gerade läuft. Das ist wichtig, wenn du eine
+  neue EXE heruntergeladen hast: siehst du noch die alte Version,
+  startet noch die alte Kopie.
+- **Tastenkürzel** für Konto 1–9, Web-Reiter 1–10, Suche, Neuladen,
+  Dialog schließen und Schriftgröße (`Strg` + Mausrad).
+- **Tray-Menü**: Fenster anzeigen, Konten, laufende Konten, Eventtimer,
+  alle Konten beenden, Benachrichtigungen an/aus, Datenordner öffnen,
+  Beenden.
+- **Suchfeld** in den Einstellungen.
+- **Barrierefreiheit**: Aria-Labels, `aria-live` und
+  `prefers-reduced-motion`.
+- **Dark Mode** für die eingebetteten Webseiten (Standard).
+- **Sprache**: Deutsch oder Englisch, auch für die Eventnamen.
+
+---
+
+## Schnellstart
+
+### Installation
+
+1. `FreakItOut's GW2 Tool 1.1.0.exe` herunterladen.
+2. Die Datei **irgendwohin entpacken** (z. B. `C:\Programme\GW2Tool`).
+3. Doppelklick auf die EXE.
+
+Das Tool ist **portabel** — es braucht keine Installation. Es legt
+alles neben sich ab: `config.json`, die Profile, die Protokolle und
+die Sicherungen. Wenn du den Ordner auf einen anderen Rechner
+kopierst, ist alles mit dabei.
+
+> **Alternative:** `FreakItOut's GW2 Tool Setup 1.1.0.exe` installiert
+> das Tool mit einem Installer. Diese Version kann sich selbst
+> aktualisieren.
+
+### Erste Schritte
+
+Beim ersten Start öffnet sich der **Einrichtungsassistent**:
+
+1. **Sprache** — Deutsch oder Englisch.
+2. **Pfad zu GW2** — der vollständige Pfad zur `Gw2-64.exe`.
+   Der Assistent sucht von allein, aber der Pfad lässt sich prüfen.
+3. **Blish HUD** — optional. Ohne Blish funktioniert alles genauso.
+4. **Anmelde-Position einmessen** — siehe [Der Einrichtungsassistent](#der-einrichtungsassistent).
+5. **Profil anlegen** — GW2 einmal spielen und beenden. Beim Beenden
+   gibt GW2 die `Local.dat` frei, und das Tool legt daraus das Profil
+   an. Erst dadurch startet GW2 künftig mit deinem Konto, ohne dass
+   du jedes Mal etwas eingeben musst.
+
+Danach kannst du Konten anlegen und starten.
+
+---
+
+## Die Reiter im Detail
+
+### Konten
+
+Die Hauptansicht. Hier liegen alle Konten, sortiert nach Name,
+Zuletzt gespielt oder Reihenfolge. Jede Karten-Karte zeigt den Namen,
+den Charakter und den Status.
+
+- **Konto starten** — die Schaltfläche startet GW2 mit diesem Konto.
+- **Konto bearbeiten** — Name, E-Mail, Charakter, Notiz, Tags,
+  Anmeldeanbieter, API-Schlüssel, Passwort, Zusatzargumente und
+  Anmelde-Verzögerung.
+- **Konto wechseln** — beendet die laufende Instanz und startet
+  das andere Konto.
+- **Konto beenden und neu starten**.
+- **Konto löschen** — landet im Papierkorb und ist wiederherstellbar.
+- **Profil-Info** — wie groß die Profildatei ist.
+
+### Die Web-Reiter
+
+Oben in der Kartenleiste. Jeder Reiter ist ein eigener Prozess — mehr
+Reiter bedeuten schnelleres Wechseln, aber auch mehr Speicher. Im
+Einstellungen-Dialog unter **Daten & Speicherplatz** stellst du ein,
+wie viele Reiter offen bleiben und ob Seiten im Vordergrund gehalten
+werden.
+
+Popups und fremde Seiten werden nicht geöffnet. Ein Link, der ein neues
+Fenster öffnen will, wird abgefangen.
+
+### Eventtimer
+
+Der Zeitplan der Meta-Events. Ein **Wächter** im Hauptprozess meldet
+sich, wenn ein Welt-Boss erscheint — auch dann, wenn das Fenster zu
+ist. Favoriten stehen oben, der **ICS-Export** legt alle Termine in
+deinen Kalender.
+
+### Eigene Webseiten
+
+Eigene URLs anlegen, benennen und im Reiter öffnen. Sie tauchen auch
+im Drop-Down des Reiters auf, damit du schnell wechseln kannst.
+
+---
+
+## Konten
+
+### Ein Konto anlegen
+
+**+ Neues Konto** oben rechts. Pflicht ist nur der Anzeigename; alles
+andere kann später ergänzt werden.
+
+| Feld | Bedeutung |
+|---|---|
+| **Anzeigename** | Wie das Konto in der Liste heißt und wie das GW2-Fenster heißt. |
+| **Charakter** | Optional — nur für dich als Notiz. |
+| **E-Mail** | Optional — der GW2-Anmeldename. |
+| **Tags** | Kommagetrennt, z. B. `PvP, WvW, farm`. danach lässt sich filtern. |
+| **Anmeldeanbieter** | Optional — muss zum gespeicherten Konto passen, sonst schlägt die Anmeldung fehl. |
+| **GW2-API-Schlüssel** | Optional, für Webseiten, die einen Schlüssel brauchen. Wird verschlüsselt gespeichert. |
+| **Passwort** | Optional. Wird mit der Windows-Verschlüsselung gespeichert. |
+| **Zusatzargumente** | Nur für dieses Konto, z. B. `-autologin`. |
+| **Anmelde-Verzögerung** | Nur für dieses Konto, in Millisekunden (mindestens 5000). |
+
+### Profile und Local.dat
+
+GW2 sucht die `Local.dat` an genau zwei Stellen — **nicht** neben der
+EXE. Deshalb arbeitet das Tool mit zwei Verzeichnissen:
+
+- **Profil-Archiv** — `Local - <Name>.dat` für jedes Konto, neben der
+  EXE.
+- **aktive Local.dat** — dort, wo GW2 sie wirklich liest.
+
+Beim Start wird das Profil in die aktive Datei kopiert, beim Beenden
+zurück. So kannst du GW2 wechseln, ohne dich jedes Mal neu anzumelden.
+
+> Wichtig: Beim ersten Mal muss GW2 **einmal durchgespielt und
+> beendet** werden. Erst dann gibt GW2 die `Local.dat` frei.
+
+### Passwörter und Verschlüsselung
+
+Passwörter werden mit `safeStorage` verschlüsselt — das ist die
+Windows-Verschlüsselung, die an dein Windows-Konto gebunden ist.
+
+Das heißt: **Niemand kann sie lesen, der nicht dein Windows-Konto hat.**
+Aber sie sind auch nur so gut geschützt wie dieses Konto.
+
+Steht in den Einstellungen, dass auf dem System keine Verschlüsselung
+verfügbar ist, lassen sich Passwörter weder speichern noch beim Start
+verwenden. Dann nutze die `Local.dat`-Anmeldung.
+
+---
+
+## Benachrichtigungen
+
+### Desktop-Meldungen
+
+| Meldung | Wann |
+|---|---|
+| Anmeldung abgeschlossen | GW2 ist angemeldet. |
+| Anmeldung fehlgeschlagen | Der Anmeldeklick hat nicht gewirkt. |
+| GW2 ist abgestürzt | Die Sitzung ist mit einem Fehler beendet. |
+| Sitzung beendet | `{name} ist fertig.` |
+| Welt-Boss erscheint | Der Boss ist da. |
+| Welt-Boss startet gleich | Die Vorwarnung. |
+
+Der Ton lässt sich abschalten — er richtet sich nach der Einstellung
+und gilt für alle Meldungen aus dem Hauptprozess.
+
+> Wichtig: Die Anmelde- und Sitzungsmeldungen kommen aus dem
+> **Hauptprozess**, nicht aus dem Fenster. Du bekommst sie also auch,
+> wenn das Tool im Tray läuft und du gerade spielst.
+
+### Discord
+
+Trage in den Einstellungen eine **Discord-Webhook-Adresse** ein. Es
+werden nur Webhook-Adressen akzeptiert.
+
+### Ruhezeiten
+
+Ein Zeitfenster, in dem Desktop-, Discord- und Welt-Boss-Meldungen
+pausieren. Es darf über Mitternacht gehen.
+
+---
+
+## Der Einrichtungsassistent
+
+Der Assistent lässt sich jederzeit erneut starten — zum Beispiel wenn
+das Spiel woanders liegt (**Einstellungen → Allgemein → Einrichtungsassistent**).
+
+### Schritt 4: Anmelde-Position einmessen
+
+GW2 meldet seinem Betriebssystem **keinerlei Bedienelemente**. Der
+Anmelde-Knopf ist also nicht „anklickbar“. Die Lösung: Das Tool klickt
+an einer festen Bildschirmposition.
+
+**So gehst du vor:**
+
+1. GW2 **manuell starten** und warten, bis der Anmeldebildschirm
+   steht. Das kann 20–40 Sekunden dauern.
+2. Im Tool auf **„Einmessen“** klicken.
+3. **„GW2 in den Vordergrund holen“** — damit das GW2-Fenster oben
+   liegt.
+4. Den **Bildschirm anklicken**, und zwar genau auf die Stelle, wo der
+   Anmelde-Knopf sitzt.
+5. Fertig. Die Position ist gespeichert und überlebt auch eine
+   Änderung der Fenstergröße oder der Bildschirmauflösung.
+
+Du meldest dich danach ganz normal an.
+
+### Schritt 5: Profil anlegen
+
+1. GW2 **einmal durchspielen** und wieder beenden.
+2. Beim Beenden gibt GW2 die `Local.dat` frei.
+3. Das Tool legt daraus das Profil an.
+
+Erst dadurch startet GW2 künftig mit deinem Konto, ohne dass du jedes
+Mal etwas eingeben musst.
+
+---
+
+## Einstellungen
+
+Über das Zahnrad-Symbol oben rechts.
+
+### Fenster
+
+- **Fenstertitel auf Kontonamen setzen** — der Titel enthält dann den
+  Namen des Kontos, damit man mehrere Instanzen unterscheiden kann.
+- **Art der Platzierung** — *aus*, *vollbild* oder *Fenster*.
+- **Monitor** — auf welchem Monitor GW2 erscheint.
+- **In den Vordergrund holen** — beim Einmessen hilfreich.
+- **Popup-Modus** — wie Popups und fremde Seiten behandelt werden.
+
+### Benachrichtigungen
+
+- Desktop-Meldungen an/aus.
+- Ton an/aus.
+- **Ruhezeiten** mit Zeitfenster.
+- **Welt-Boss-Warnung** mit Vorlauf.
+
+### Discord & Meldungen
+
+- Discord-Webhook-Adresse.
+- Ruhezeiten für Discord.
+
+### Daten & Speicherplatz
+
+- **API-Schlüssel** (global) — für Webseiten, die einen Schlüssel
+  brauchen.
+- **Startargumente** global, dazu **Presets** zum Benennen und
+  Wiederladen.
+- **Anmelde-Verzögerung** global (mindestens 5 Sekunden).
+- **Blish-Verzögerung** — Wartezeit, bevor Blish HUD startet.
+- **Reiter-Verhalten** — wie viele Web-Reiter offen bleiben, ob Seiten
+  im Vordergrund gehalten werden, ob eine Seite beim Zurückkehren neu
+  geladen wird.
+- **Nutzungs-Heatmap** — wie viele Tage sie zeigen soll.
+
+### Sicherung, Papierkorb & Protokoll
+
+- **Sicherungen anlegen** und **Sicherungen auflisten**.
+- **Sicherung wiederherstellen**.
+- **Papierkorb leeren**.
+- Das **Protokoll** öffnen — dort landen alle Meldungen des Tools.
+  Die Datei wird nach 30 Tagen automatisch gelöscht.
+- Das **Fehlerprotokoll** (Renderer-Fehler) ansehen und leeren.
+
+### Export
+
+- Einstellungen als JSON exportieren und wieder importieren.
+- Konten als JSON exportieren und importieren.
+
+> Bei den Einstellungen werden **Konten und API-Schlüssel nicht
+> exportiert**. Bei den Konten werden Passwörter und API-Schlüssel
+> nicht mitgenommen.
+
+### Info & Diagnose
+
+- System-Informationen, Speichergrößen, Pfade.
+- Die letzten Fehler.
+- Ein **Diagnosebericht** zum Mitschicken — mit Versionen, Pfaden,
+  Speichergrößen und den letzten Fehlern. **Er enthält keine
+> Kontodaten.**
+
+### Updates
+
+Die portable Version aktualisiert sich nicht selbst. Für automatische
+Updates bitte die Setup-Version installieren.
+
+---
+
+## Tastenkürzel
+
+Diese Kürzel gelten in der ganzen App.
+
+| Kürzel | Wirkung |
+|---|---|
+| `Strg+K` | Befehlspalette |
+| `Strg+1` bis `Strg+9` | Konto 1–9 starten |
+| `Alt+1` bis `Alt+9`, `Alt+0` | Web-Reiter 1–10 wechseln |
+| `Strg+S` | Einstellungen speichern |
+| `Strg+F` | In der Eventliste suchen |
+| `F5` | Event-Timer aktualisieren |
+| `Strg+R` | Aktiven Web-Reiter neu laden |
+| `Strg+W` | Offenen Dialog schließen |
+| `ESC` | Suchfeld leeren, dann offenes Fenster schließen |
+
+> **Wichtig:** Steht der Cursor in einem Suchfeld, leert `ESC` **zuerst
+> den Text**. Der Dialog bleibt offen — erst der zweite `ESC` schließt
+> ihn. Die normalen Eingabefelder (Name, E-Mail, Notiz, Passwort)
+> werden **nicht** geleert; dort fragt `ESC` nach, ob die Änderungen
+> verworfen werden sollen.
+>
+> Die **Befehlspalette** ist ein eigenes Fenster. Es liegt immer oben
+> und lässt sich über den **Schließen-Knopf** oder mit `ESC` schließen.
+| `Strg + Mausrad` | Schriftgröße ändern |
+
+> **Wichtig:** `Strg + 1`–`9` starten nur dann ein Konto, wenn der
+> Cursor **nicht** in einem Eingabefeld steht und **kein Dialog offen**
+> ist. Sonst würde ein Versehen GW2 starten — das dauert 90 Sekunden
+> bis zur Anmeldung und wechselt dabei die `Local.dat`.
+>
+> `Strg + F` wirkt nur im Eventtimer-Reiter. In den anderen Reitern
+> bleibt die Seite selbst für ihre Suche zuständig.
+>
+> Die Reihenfolge der Konten ist die **angezeigte** (nach dem
+> Sortieren), nicht die in der Config. Sonst wäre `Strg + 2` nach
+> dem Sortieren ein anderes Konto.
+
+---
+
+## Datenordner
+
+Alles liegt **neben der EXE**. Der portable Ordner ist damit
+vollständig selbstständig.
+
+| Datei / Ordner | Inhalt |
+|---|---|
+| `config.json` | Einstellungen, Konten, Spielzeit-Historie |
+| `config.json.bak` | Automatische Sicherung der Config (Rückfallebene) |
+| `Local - <Name>.dat` | Die Profile der Konten |
+| `sicherung/` | Die ZIP-Sicherungen |
+| `automationsprotokoll-JJJJ-MM-TT.txt` | Das Protokoll (30 Tage) |
+| `rendererfehler.log` | Die Fehler des Renderers |
+| `eventplan.json` | Der Event-Zeitplan |
+| `theme.json` | Akzentfarbe und Hintergrund |
+| `downloads/` | Heruntergeladene Dateien |
+
+Der **%APPDATA%-Ordner** wird nicht benutzt — dort liegt nichts. Das
+bedeutet: Kopierst du den Ordner auf einen neuen Rechner, ist alles
+mit dabei, inklusive Theme, Sprache und der Erledigt-Häkchen.
+
+Den Datenordner findest du über das Tray-Menü (**Datenordner öffnen**)
+oder in den Einstellungen unter **Info & Diagnose**.
+
+---
+
+## Sicherung und Wiederherstellung
+
+### Automatisch
+
+Bei jeder Änderung an der Config entsteht `config.json.bak`. Ist die
+Config selbst unlesbar, wird sie verschoben und die Konten sind als
+leer zu sehen — die Datei lässt sich dann von Hand prüfen.
+
+### Manuell
+
+**Einstellungen → Sicherung, Papierkorb & Protokoll → Sicherung
+anlegen.** Das Ergebnis ist eine ZIP-Datei im Ordner `sicherung/`, mit
+Zeitstempel im Namen.
+
+> **Wichtig:** Die Sicherung enthält auch die `Local.dat` der Konten.
+> Damit kann jeder das Konto übernehmen. **Nicht weitergeben.**
+
+Mit dem Knopf **Ohne Profile** entsteht eine Sicherung nur mit den
+Einstellungen. Sie enthält **keine** `Local.dat` und lässt sich deshalb
+gefahrlos weitergeben oder in ein Ticket hängen. Zum Wiederherstellen
+eigener Konten ist die vollständige Sicherung nötig.
+
+### Wiederherstellen
+
+**Sicherung wiederherstellen** — die Config und die Konten werden auf
+den Stand der Sicherung gesetzt. Die Spielzeit-Historie geht dabei
+nicht verloren.
+
+### Papierkorb
+
+Gelöschte Konten landen im Papierkorb und lassen sich wiederherstellen.
+Beim endgültigen Löschen fragt das Tool, ob die Profildatei
+mitgelöscht werden soll.
+
+---
+
+## Fehlersuche
+
+### Das Tool startet GW2 nicht
+
+1. Läuft GW2 schon? Ein zweiter Start wird abgelehnt.
+2. Steht der **Pfad zu GW2** richtig? Er muss auf die `Gw2-64.exe`
+   zeigen, mit vollständigem Pfad.
+3. Ist die **Anmelde-Verzögerung** zu kurz? Sie muss mindestens
+   5000 ms betragen.
+4. Gibt es ein **Profil**? Wenn nein: GW2 einmal spielen und beenden.
+
+### Die Anmeldung klappt nicht
+
+Das Tool klickt den Anmelde-Knopf an einer **gemessenen Position** an.
+Wenn GW2 sein Fenster woanders öffnet, passt die Position nicht mehr.
+
+→ Einstellungen → Einrichtungsassistent → Schritt 4 → neu einmessen.
+
+### Steam: „Es gibt ein Problem mit Steam" (Fehlercode 9999)
+
+GW2 muss **über Steam** gestartet werden – startet man die EXE direkt,
+fehlt die Steam-Anmeldung. Das Tool macht das automatisch, sobald beim
+Konto (oder global) der Anbieter **Steam** gewählt ist:
+
+- Steam wird bei Bedarf gestartet und abgewartet.
+- GW2 startet über `steam.exe -applaunch <App-ID>`.
+- Die App-ID steht in den Einstellungen (Standard `1284210`).
+
+Läuft Steam als Administrator, startet das Tool **Blish HUD ebenfalls
+erhöht** – sonst kann Blish nicht auf den GW2-Prozess zugreifen.
+
+Zwei Einschränkungen kommen von Steam selbst:
+
+- **Nur eine Instanz.** Steam startet ein Spiel nur einmal. Ein zweiter
+  Start wird deshalb mit einem Hinweis abgelehnt.
+- **Offline-Modus.** Ist Steam offline, schlägt die Anmeldung sicher fehl.
+  Das Tool weist im Protokoll darauf hin.
+- **Steam Cloud.** Sind Cloud-Daten für GW2 vorhanden, kann Steam die
+  `Local.dat` überschreiben. Schalte Steam Cloud für GW2 aus, wenn die
+  Konten erhalten bleiben sollen – das Tool warnt beim Start.
+
+### „Ein Passwort ist hinterlegt – verschlüsselt mit deinem Windows-Konto"
+
+Das ist der Normalfall, wenn die Windows-Verschlüsselung greift. Das
+Passwort ist **nicht** im Klartext auf der Platte — aber jeder mit
+Zugriff auf dein Windows-Konto kann es entschlüsseln.
+
+Steht dort „**Auf diesem System ist keine Verschlüsselung verfügbar**“,
+hängt das an der Windows-Anmeldung (z. B. ein Netzlaufwerk-Ordner).
+Dann hilft nur die `Local.dat`-Anmeldung.
+
+### Das Fenster ist weg
+
+Mit dem Tray bleibt das Tool im Hintergrund laufen. **Tray-Symbol →
+Fenster anzeigen.** Oder: das Tool einfach erneut starten — es bringt
+das vorhandene Fenster nach vorne.
+
+### Wo finde ich das Protokoll?
+
+- **Tageprotokoll** — `automationsprotokoll-JJJJ-MM-TT.txt` im
+  Datenordner. Wird nach 30 Tagen automatisch gelöscht.
+- **Fehlerprotokoll** — `rendererfehler.log` im selben Ordner.
+
+Beide lassen sich in den Einstellungen direkt ansehen.
+
+### Ein Fehler ist passiert — wie melde ich ihn?
+
+1. **Info & Diagnose → Diagnosebericht** — erzeugen.
+2. Die Datei mitschicken. Sie enthält Versionen, Pfade, Speichergrößen
+   und die letzten Fehler, aber **keine Kontodaten**.
+
+---
+
+## Häufige Fragen
+
+### Kann ich das Tool auf einen anderen Rechner kopieren?
+
+Ja. Der ganze Ordner ist portabel. Kopierst du den kompletten Ordner,
+gehen Config, Profile und Einstellungen mit. Die verschlüsselten
+Passwörter sind an das **Windows-Konto** gebunden — auf einem anderen
+Rechner lassen sie sich nicht entschlüsseln. Dann das Passwort neu
+eintragen.
+
+### Startet das Tool mehrere GW2-Instanzen gleichzeitig?
+
+Nein — bewusst nicht. GW2 liest die `Local.dat` aus einem festen Ordner;
+zwei Instanzen würden sich gegenseitig das Profil überschreiben. Das Tool
+startet deshalb **ein Konto gleichzeitig**. Für ein anderes Konto gibt es
+**Konto wechseln**: die laufende Instanz wird beendet, das Profil gesichert
+und das andere Konto gestartet. Das ist in der Regel in wenigen Sekunden
+erledigt.
+
+Bei Steam kommt hinzu: Steam startet ein Spiel nur einmal. Ein zweiter
+Start über Steam wird deshalb mit einem Hinweis abgelehnt.
+
+### Aktualisiert sich das Tool selbst?
+
+Die **portable** Version nicht — Updates erfolgen bewusst manuell über
+eine neue EXE. Die **Setup-Version** kann sich selbst aktualisieren.
+
+### Wohin gehen die Daten?
+
+Nirgendwohin. Es gibt keine Telemetrie und keine Server. Alles bleibt
+lokal auf deinem Rechner.
+
+### Kann ich GW2 ohne Blish HUD benutzen?
+
+Ja. Blish ist komplett optional.
+
+### Warum wird mein Fenster nach dem Start in den Vordergrund geholt?
+
+Weil GW2 sonst im Hintergrund startet und man denkt, es passiert
+nichts. Im Tray-Menü lässt sich das Verhalten anpassen.
+
+---
+
+## Für Entwickler
+
+Der Code ist in Module aufgeteilt — siehe
+[`docs/aufteilung.md`](docs/aufteilung.md).
+
+```bash
+npm install
+npm start           # Start im Entwicklungsmodus
+npm run check       # Typen, Sprachen, Lint, Struktur, Tests, Oberfläche
+npm test            # nur Unit-Tests (schnell)
+npm run test:alles  # Unit- und Oberflächentests
+npm run test:ui     # nur Oberflächentests
+npm run lint        # eigener Linter
+node tools/baue.js  # den Build erzeugen
+```
+
+> **Wichtig:** `npm test` prüft nur den Quelltext. Die Oberflächentests
+> (`pruefe-*.js`) laufen in `npm run test:ui` bzw. `npm run check` — sie
+> starten dafür jeweils ein Electron-Fenster. Vor einem Release immer
+> `npm run check` laufen lassen; ein datumsabhängiger Test ist sonst
+> monatelang unbemerkt rot.
+
+### Abhängigkeiten aktuell halten
+
+`electron` bringt Chromium mit; Sicherheitslücken dort betreffen auch die
+eingebetteten Webseiten. Mindestens quartalsweise:
+
+```bash
+npm outdated
+npm install electron@latest
+npm run check
+```
+
+### Signierung
+
+Der Build ist ohne Zertifikat unsigniert — Windows zeigt beim ersten Start
+eine SmartScreen-Warnung. Die Prüfsummen stehen nach
+`node tools/veroeffentliche.js` in `SHA256SUMS.txt`; zum Signieren
+`CSC_LINK` und `CSC_KEY_PASSWORD` setzen und `npm run build:sign` nutzen.
+
+### Nach dem Build
+
+`node tools/baue.js` erzeugt die EXE-Dateien **und aktualisiert die
+installierte Version** unter
+`C:\Users\<Name>\Documents\GW2 Tool\`.
+
+Das ist wichtig: Die installierte Version läuft nach einem Build
+weiter. Ohne die Aktualisierung testet man die alte Kopie und wundert
+sich, warum eine neue Funktion fehlt. Das ist mehrfach passiert.
+
+Die **Nutzerdaten** (config.json, Profile, Protokolle) werden dabei
+**nicht** angefasst.
+
+Läuft das Programm noch, wird die Aktualisierung übersprungen — dann
+muss das Fenster erst geschlossen werden.
+
+### Struktur
+
+| Ordner / Datei | Inhalt |
+|---|---|
+| `electron/` | Der Hauptprozess |
+| `electron/main/` | Meldungen, Protokoll, Fenster |
+| `electron/ipc/` | Die 85 IPC-Handler |
+| `electron/config/` | Config lesen, schreiben, migrieren |
+| `electron/launch/` | GW2 starten und beenden |
+| `js/` | Der Renderer |
+| `js/core/` | Zustand, Protokoll, Modals |
+| `js/settings/` | Der Einstellungs-Dialog |
+| `js/gemeinsam.js` | Gemeinsame Helfer für Renderer und Hauptprozess |
+| `lang/` | `de.json` und `en.json` |
+| `tools/` | Prüfungen, Aufteilungen, der Build |
+| `tools/manuell/` | Die manuellen Tests (mit eyes fein) |
+| `docs/` | Weiteres |
+
+### Die manuellen Tests
+
+Einige Dinge lassen sich nicht automatisch prüfen — das Aussehen, das
+Timing, das Gefühl beim Bedienen. Dafür gibt es `tools/manuell/`:
+
+```bash
+npm run test:manuell
+```
+
+### Signierung
+
+Der Build ist **nicht signiert**. Ein Zertifikat kommt über die
+Umgebung:
+
+- `CSC_LINK` — der Pfad zur `.pfx`-Datei
+- `CSC_KEY_PASSWORD` — das Passwort dazu
+
+```bash
+npm run build:sign
+```
+
+Ohne diese beiden Variablen baut electron-builder eine **nicht
+signierte** EXE. Windows fragt dann beim ersten Start nach einer
+Bestätigung (SmartScreen). Der Schlüssel gehört **nicht** ins
+Repository.
+
+---
+
+## Impressum
+
+FreakItOut's GW2 Tool ist ein Werkzeug für Guild Wars 2.
+Guild Wars 2 ist ein Produkt von ArenaNet / NCsoft. Dieses Tool steht
+in keiner Verbindung zu beiden.
+
+---
+
+*Version 1.1.2*

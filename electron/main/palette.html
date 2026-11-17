@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <title>Befehlspalette</title>
+  <!-- Wichtig: Eigene Datei statt der grossen styles.css. So ist das
+       Fenster klein und die Darstellung einheitlich - unabhaengig
+       vom Dunkelmodus des Hauptfensters. -->
+  <style>
+    :root {
+      --bg: #12141a;
+      --card: #171a21;
+      --text: #f0e8e0;
+      --muted: #9a8f86;
+      --border: #2a2f38;
+      --accent: #d4453c;
+      --aktiv: #232833;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+    /* Der Rahmen des Fensters. Ohne Rahmen (frame:false) braucht es
+       einen eigenen Rahmen - sonst sieht das Fenster aus wie ein
+       schwarzes Loch. */
+    .palette {
+      height: 100%;
+      display: flex; flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--card);
+    }
+    .kopf {
+      display: flex; align-items: stretch;
+      border-bottom: 1px solid var(--border);
+    }
+    .kopf input {
+      flex: 1 1 auto; min-width: 0;
+      border: 0; background: transparent; color: var(--text);
+      padding: 14px 16px; font-size: 16px; outline: none;
+    }
+    /* Der Schliessen-Knopf. Er ist ein normales Fenster-Element -
+       da kann nichts dazwischenkommen. */
+    .schliessen {
+      flex: 0 0 auto;
+      border: 0; border-left: 1px solid var(--border);
+      background: transparent; color: var(--text);
+      opacity: .75; font-size: 14px; cursor: pointer;
+      padding: 0 16px; white-space: nowrap;
+    }
+    .schliessen:hover { opacity: 1; background: var(--aktiv); }
+    .schliessen:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .liste { flex: 1 1 auto; overflow-y: auto; padding: 6px; }
+    .art {
+      font-size: 11px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .06em;
+      padding: 8px 10px 4px;
+    }
+    .eintrag {
+      display: flex; gap: 10px; align-items: baseline;
+      width: 100%; text-align: left;
+      background: transparent; border: 0; color: var(--text);
+      padding: 8px 10px; border-radius: 8px; cursor: pointer;
+    }
+    .eintrag:hover, .eintrag.aktiv { background: var(--aktiv); }
+    .titel { font-weight: 600; }
+    .unten { font-size: 12px; color: var(--muted); }
+    .leer { padding: 14px 12px; color: var(--muted); }
+    .fuss {
+      padding: 8px 14px; border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="palette">
+    <div class="kopf">
+      <input id="eingabe" type="text" autocomplete="off" spellcheck="false"
+        placeholder="Befehl oder Seite suchen …" aria-label="Befehl oder Seite suchen" />
+      <!-- Wichtig: Der Knopf schliesst das Fenster. Er steht als
+           erstes im Quelltext, damit er auch bei einem kleinen
+           Fenster sichtbar bleibt. -->
+      <button type="button" id="schliessen" class="schliessen">Schließen</button>
+    </div>
+    <div id="liste" class="liste"></div>
+    <div class="fuss">↑ ↓ wählen · Enter öffnen · Esc schließen</div>
+  </div>
+  <script src="palette-fenster.js"></script>
+</body>
+</html>
