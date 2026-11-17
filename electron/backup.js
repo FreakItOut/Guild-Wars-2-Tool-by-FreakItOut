@@ -160,6 +160,15 @@ async function erstelleZip(mitProfilen, automatisch, passwort) {
     if (passwort) {
       await krypto.verschluessleDatei(klar, ziel, passwort);
       try { fs.unlinkSync(klar); } catch (e) { /* egal */ }
+      // Ein kleines Manifest neben der verschluesselten Datei. So kann
+      // die Profilauswahl die Namen lesen, ohne die ganze Sicherung zu
+      // entschluesseln (und ohne eine Klartext-Zwischendatei).
+      try {
+        fs.writeFileSync(ziel + '.manifest.json', JSON.stringify({
+          dateien: (manifest && manifest.dateien) || [],
+          verschluesselt: true,
+        }, null, 2), 'utf8');
+      } catch (e) { /* nur eine Erleichterung */ }
       // Und die verschluesselte Fassung einmal zurueckrechnen.
       const pruef = ziel + '.probe';
       try {
@@ -193,6 +202,18 @@ async function profileListe(datei, passwort) {
       return { ok: false, fehler: 'das ist keine Sicherung dieses Programms' };
     }
     const verschluesselt = krypto.istDateiVerschluesselt(ziel);
+    // Bei verschluesselten Sicherungen liegt das Manifest als kleine
+    // Datei daneben. Sonst muesste die ganze ZIP entschluesselt werden,
+    // nur um die Profilnamen anzuzeigen.
+    if (verschluesselt) {
+      try {
+        const side = JSON.parse(fs.readFileSync(ziel + '.manifest.json', 'utf8'));
+        const profile = (side.dateien || [])
+          .map(d => path.basename(String(d.name || '')))
+          .filter(n => /\.dat$/i.test(n));
+        if (profile.length) return { ok: true, verschluesselt: true, profile };
+      } catch (e) { /* dann entschluesseln */ }
+    }
     let arbeitsDatei = ziel;
     let temp = '';
     if (verschluesselt) {

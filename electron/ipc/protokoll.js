@@ -327,7 +327,7 @@ function registriere(ctx) {
       if (eigener) {
         const basis = path.resolve(eigener);
         for (const name of fs.readdirSync(basis)) {
-          if (!/\.(zip|zip\.enc)$/i.test(name)) continue;
+          if (!/\.(zip|zip\.enc)(\.manifest\.json)?$/i.test(name)) continue;
           try { fs.unlinkSync(path.join(basis, name)); entfernt.push(path.join(basis, name)); }
           catch (e) { fehlgeschlagen.push(path.join(basis, name)); }
         }
