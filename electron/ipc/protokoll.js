@@ -202,6 +202,73 @@ function registriere(ctx) {
 
 
 
+  // Einen Sammelbericht als ZIP schreiben.
+  //
+  // Enthaelt: den Text aus dem Diagnosefenster, die Einstellungen
+  // (ohne Konten und Geheimnisse), das Protokoll und die Liste der
+  // Sicherungen. Das ist die Datei, die man in ein Issue haengt.
+  ipcMain.handle('diag:bundle', async (_, text) => {
+    try {
+      const cfg = loadConfig();
+      // Geheimnisse und Kontodaten entfernen. Die Konten enthalten
+      // verschluesselte Passwoerter - die gehoeren nicht in einen
+      // Bericht, auch nicht verschluesselt.
+      const kopie = Object.assign({}, cfg);
+      for (const k of ['accounts', 'apiKey', 'apiKeyEnc', 'discordWebhook',
+        'discordWebhookEnc', 'localDatDir', 'profileDir']) delete kopie[k];
+      kopie.kontenAnzahl = (cfg.accounts || []).length;
+
+      const umgebung = {
+        programm: app.getVersion(),
+        electron: process.versions.electron,
+        chrome: process.versions.chrome,
+        node: process.versions.node,
+        plattform: process.platform,
+        architektur: process.arch,
+        sprache: app.getLocale(),
+        gepackt: app.isPackaged,
+        zeit: new Date().toISOString(),
+      };
+
+      const protokoll = (() => {
+        try {
+          const datei = log.pfad();
+          const st = fs.statSync(datei);
+          const start = Math.max(0, st.size - 512 * 1024);
+          const fd = fs.openSync(datei, 'r');
+          try {
+            const buf = Buffer.alloc(st.size - start);
+            fs.readSync(fd, buf, 0, buf.length, start);
+            return buf.toString('utf8');
+          } finally { fs.closeSync(fd); }
+        } catch (e) { return '(kein Protokoll)'; }
+      })();
+
+      let sicherungen = [];
+      try {
+        const backup = require('../backup');
+        sicherungen = backup.liste().map(s => ({
+          name: s.name, groesse: s.groesse, zeit: new Date(s.zeit).toISOString(),
+          verschluesselt: !!s.verschluesselt,
+        }));
+      } catch (e) { log.trotz(e, 'ipc.diagnose'); }
+
+      const stempel = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const ziel = path.join(app.getPath('documents'), 'gw2-tool-bericht-' + stempel + '.zip');
+      zip.schreibeZip([
+        { name: 'bericht.txt', inhalt: Buffer.from(String(text || ''), 'utf8') },
+        { name: 'umgebung.json', inhalt: Buffer.from(JSON.stringify(umgebung, null, 2), 'utf8') },
+        { name: 'einstellungen.json', inhalt: Buffer.from(JSON.stringify(kopie, null, 2), 'utf8') },
+        { name: 'sicherungen.json', inhalt: Buffer.from(JSON.stringify(sicherungen, null, 2), 'utf8') },
+        { name: 'protokoll.log', inhalt: Buffer.from(protokoll, 'utf8') },
+      ], ziel);
+      return { ok: true, datei: ziel };
+    } catch (e) {
+      log.trotz(e, 'ipc.diagnose');
+      return { ok: false, fehler: e.message };
+    }
+  });
+
   // Den Diagnosebericht als Textdatei speichern.
   ipcMain.handle('diag:save', async (_, text) => {
     try {

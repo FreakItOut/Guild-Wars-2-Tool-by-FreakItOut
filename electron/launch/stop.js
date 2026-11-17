@@ -106,6 +106,12 @@ function registriere(zustand) {
       if (!rep.earlyExit && acc.loginRetries) {
         acc.loginRetries = 0;
       }
+      // Und der Zaehler der fehlgeschlagenen Klicks. Eine Sitzung,
+      // die wirklich lief, beweist, dass die Position stimmt.
+      if (!rep.earlyExit) {
+        acc.loginClickFailures = 0;
+        cfg.loginNeedsCalibration = false;
+      }
       saveConfig(cfg);
     }
 

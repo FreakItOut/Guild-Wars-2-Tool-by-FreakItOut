@@ -71,8 +71,8 @@ window.__gw2Symbole = {
   // core/logging.js
   'ERROR_LOG_KEY': true, 'MAX_LOG_ENTRIES': true, '_logErrorTiefe': true, 'logError': true,
   // core/modals.js
-  '_fokusVorher': true, '_modalStartWerte': true, 'dialogSchliessenMitFrage': true, 'modalGeaendert': true, 'modalOeffnen': true, 'modalSchliessen': true,
-  'sucheLeeren': true,
+  '_fokusVorher': true, '_modalStartWerte': true, '_passwortWarten': true, 'dialogSchliessenMitFrage': true, 'fragePasswort': true, 'modalGeaendert': true,
+  'modalOeffnen': true, 'modalSchliessen': true, 'sucheLeeren': true,
   // core/webviews.js
   'WEBVIEWS_IM_SPEICHER': true, '_aktiverWebview': true, '_geladeneWebviews': true, '_ladeReihenfolge': true, '_webviewUrl': true, '_webviewUrlPending': true,
   '_webviewUrlTimer': true, '_zuletztBenutzt': true, 'assignWebviewSrc': true, 'copyFromWebview': true, 'entladeAlleWebviews': true, 'entladeAlteWebviews': true,
@@ -101,9 +101,9 @@ window.__gw2Symbole = {
   '_updateVerfuegbar': true, 'btnUpdateCheck': true, 'btnUpdateDownload': true, 'btnUpdateInstall': true, 'btnUpdateReleases': true, 'installiereUpdate': true,
   'ladeUpdateHerunter': true, 'pruefeUpdate': true,
   // settings/daten.js
-  'btnClearWebCache': true, 'btnDiagCopy': true, 'btnDiagRefresh': true, 'btnDiagSave': true, 'btnEmptyTrash': true, 'btnLoadLogFile': true,
-  'btnOpenLocalDir': true, 'btnOpenLog': true, 'btnOpenProfileDir': true, 'btnPurgeTrash': true, 'btnRestoreBackup': true, 'btnTrash': true,
-  'btnTrashAll': true, 'fuelleLogListe': true, 'logListe': true, 'ordnerOeffnen': true,
+  'btnClearWebCache': true, 'btnDiagBundle': true, 'btnDiagCopy': true, 'btnDiagRefresh': true, 'btnDiagSave': true, 'btnEmptyTrash': true,
+  'btnLoadLogFile': true, 'btnOpenLocalDir': true, 'btnOpenLog': true, 'btnOpenProfileDir': true, 'btnPurgeTrash': true, 'btnRestoreBackup': true,
+  'btnTrash': true, 'btnTrashAll': true, 'fuelleLogListe': true, 'logListe': true, 'ordnerOeffnen': true,
   // settings/protokoll.js
   'btnClearErrorLog': true, 'btnErrorLog': true, 'btnExportCsv': true, 'zeigeTextFenster': true,
   // settings/blish.js

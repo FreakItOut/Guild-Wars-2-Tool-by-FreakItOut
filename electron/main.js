@@ -668,6 +668,7 @@ ipcMain.handle('play:calibrate', async (_, pid, kind) => {
   }
   cfg[info.fxKey] = res.fx;
   cfg[info.fyKey] = res.fy;
+  cfg.loginNeedsCalibration = false;
   saveConfig(cfg);
   return { ok: true, fx: res.fx, fy: res.fy, steps };
 });
@@ -678,7 +679,8 @@ ipcMain.handle('play:calibrated', async () => {
   const valid = v => { const n = Number(v); return n > 0 && n < 1; };
   return {
     login: valid(cfg.loginClickFX) && valid(cfg.loginClickFY),
-    loginFx: cfg.loginClickFX, loginFy: cfg.loginClickFY
+    loginFx: cfg.loginClickFX, loginFy: cfg.loginClickFY,
+    needsCalibration: cfg.loginNeedsCalibration === true
   };
 });
 

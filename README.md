@@ -132,7 +132,9 @@ Dazu:
 ### Daten und Sicherheit
 
 - **Sicherung** der Config und der Konten (ZIP, mit Zeitstempel).
-  Die Sicherung enthält auch die `Local.dat` — damit kann jeder das
+  Jede ZIP trägt ein Manifest mit Prüfsummen; Sicherungen mit Profilen
+  lassen sich zusätzlich mit einem Passwort verschlüsseln.
+  Die Sicherung enthält die `Local.dat` — damit kann jeder das
   Konto übernehmen, also **nicht weitergeben**.
 - **Papierkorb**: gelöschte Konten landen dort und lassen sich
   wiederherstellen. Beim endgültigen Löschen kann die Profildatei
@@ -142,9 +144,11 @@ Dazu:
 - **Export und Import** der Einstellungen.
 - **Info & Diagnose**: System-, Speicher- und Loginformationen, das
   Fehlerprotokoll und ein Diagnosebericht zum Mitschicken. Der Bericht
-  enthält **keine Kontodaten**.
-- **Update**: Die portable Version aktualisiert sich nicht selbst.
-  Für automatische Updates die Setup-Version installieren.
+  enthält **keine Kontodaten**. Der **Sammelbericht (ZIP)** packt
+  zusätzlich Umgebung, Einstellungen und Protokoll in eine Datei.
+- **Update**: Die Prüfung läuft über die GitHub-Releases. Die portable
+  Version lädt die neue EXE neben sich und tauscht sie beim Beenden
+  aus; die Setup-Version startet den Installer.
 
 ### Bedienung
 
@@ -400,7 +404,10 @@ Mal etwas eingeben musst.
 ### Sicherung, Papierkorb & Protokoll
 
 - **Sicherungen anlegen** und **Sicherungen auflisten**.
-- **Sicherung wiederherstellen**.
+- **Sicherung wiederherstellen** — die Prüfsummen aus dem Manifest
+  werden vorher geprüft.
+- **Mit Passwort schützen** beim Anlegen; beim Wiederherstellen wird
+  das Passwort abgefragt.
 - **Papierkorb leeren**.
 - Das **Protokoll** öffnen — dort landen alle Meldungen des Tools.
   Die Datei wird nach 30 Tagen automatisch gelöscht.
@@ -422,11 +429,16 @@ Mal etwas eingeben musst.
 - Ein **Diagnosebericht** zum Mitschicken — mit Versionen, Pfaden,
   Speichergrößen und den letzten Fehlern. **Er enthält keine
 > Kontodaten.**
+- Ein **Sammelbericht (ZIP)**: derselbe Bericht plus Umgebung,
+  Einstellungen ohne Konten und Geheimnisse, Protokoll und
+  Sicherungsliste. Der Ordner öffnet sich nach dem Schreiben.
 
 ### Updates
 
-Die portable Version aktualisiert sich nicht selbst. Für automatische
-Updates bitte die Setup-Version installieren.
+Die Prüfung liest die GitHub-Releases. Die **portable** Version legt
+die neue EXE neben sich ab und tauscht sie beim Beenden aus. Die
+**Setup**-Version startet den heruntergeladenen Installer. Beide
+prüfen die SHA256-Prüfsumme, bevor sie installieren.
 
 ---
 
@@ -508,7 +520,8 @@ leer zu sehen — die Datei lässt sich dann von Hand prüfen.
 
 **Einstellungen → Sicherung, Papierkorb & Protokoll → Sicherung
 anlegen.** Das Ergebnis ist eine ZIP-Datei im Ordner `sicherung/`, mit
-Zeitstempel im Namen.
+Zeitstempel im Namen. Jede ZIP enthält ein `manifest.json` mit Größe
+und SHA256 je Datei; beim Wiederherstellen wird zuerst geprüft.
 
 > **Wichtig:** Die Sicherung enthält auch die `Local.dat` der Konten.
 > Damit kann jeder das Konto übernehmen. **Nicht weitergeben.**
@@ -517,6 +530,12 @@ Mit dem Knopf **Ohne Profile** entsteht eine Sicherung nur mit den
 Einstellungen. Sie enthält **keine** `Local.dat` und lässt sich deshalb
 gefahrlos weitergeben oder in ein Ticket hängen. Zum Wiederherstellen
 eigener Konten ist die vollständige Sicherung nötig.
+
+Mit **Mit Passwort schützen** wird die ganze ZIP mit AES-256-GCM
+verschlüsselt. Das Passwort wird nirgends gespeichert — ohne es lässt
+sich die Sicherung nicht mehr öffnen. Wie viele automatische
+Sicherungen behalten werden, steht in der Config (`backupAutoKeep`,
+Standard 5).
 
 ### Wiederherstellen
 
@@ -658,10 +677,13 @@ npm install
 npm start           # Start im Entwicklungsmodus
 npm run check       # Typen, Sprachen, Lint, Struktur, Tests, Oberfläche
 npm test            # nur Unit-Tests (schnell)
+npm run test:coverage # Unit-Tests mit Mindestabdeckung
 npm run test:alles  # Unit- und Oberflächentests
 npm run test:ui     # nur Oberflächentests
 npm run lint        # eigener Linter
-node tools/baue.js  # den Build erzeugen
+npm run build:ci    # entpacktes Paket bauen (ohne Release)
+npm run check:paket # app.asar prüfen
+npm run build       # kompletter Build nach dist/
 ```
 
 > **Wichtig:** `npm test` prüft nur den Quelltext. Die Oberflächentests
@@ -690,7 +712,7 @@ eine SmartScreen-Warnung. Die Prüfsummen stehen nach
 
 ### Nach dem Build
 
-`node tools/baue.js` erzeugt die EXE-Dateien **und aktualisiert die
+`npm run build` erzeugt die EXE-Dateien **und aktualisiert die
 installierte Version** unter
 `C:\Users\<Name>\Documents\GW2 Tool\`.
 
@@ -718,7 +740,8 @@ muss das Fenster erst geschlossen werden.
 | `js/settings/` | Der Einstellungs-Dialog |
 | `js/gemeinsam.js` | Gemeinsame Helfer für Renderer und Hauptprozess |
 | `lang/` | `de.json` und `en.json` |
-| `tools/` | Prüfungen, Aufteilungen, der Build |
+| `tools/` | Prüfungen, Build und Release |
+| `tools/archiv/` | einmalige Umbau-Skripte (nicht mehr im Betrieb) |
 | `tools/manuell/` | Die manuellen Tests (mit eyes fein) |
 | `docs/` | Weiteres |
 

@@ -112,7 +112,7 @@ async function ladeDatei(url, ziel) {
   if (!antwort.ok || !antwort.body) throw new Error('HTTP ' + antwort.status);
   const tmp = ziel + '.teil';
   try {
-    await pipeline(Readable.fromWeb(antwort.body), fs.createWriteStream(tmp));
+    await pipeline(Readable.fromWeb(/** @type {any} */ (antwort.body)), fs.createWriteStream(tmp));
     fs.renameSync(tmp, ziel);
   } catch (e) {
     try { fs.unlinkSync(tmp); } catch (e2) { /* die halbe Datei ist wertlos */ }

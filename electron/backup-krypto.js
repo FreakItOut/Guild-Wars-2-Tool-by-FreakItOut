@@ -53,7 +53,7 @@ function entschluessle(inhalt, passwort) {
     return Buffer.concat([decipher.update(daten), decipher.final()]);
   } catch (e) {
     // GCM erkennt ein falsches Passwort - es gibt keinen Muell zurueck.
-    const fehler = new Error('passwort-falsch');
+    const fehler = /** @type {Error & { code?: string }} */ (new Error('passwort-falsch'));
     fehler.code = 'PASSWORT_FALSCH';
     throw fehler;
   }

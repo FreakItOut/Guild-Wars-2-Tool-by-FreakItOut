@@ -81,6 +81,13 @@ async function refreshCalibState() {
       if (ok) {
         setCalibText(el, t('set.calibrated').replace('{x}', Math.round(fx * 100)).replace('{y}', Math.round(fy * 100)), 'var(--ok, #7ec87e)');
         el.classList.remove('muted');
+        // Nach einem GW2-Update oder zwei fehlgeschlagenen Klicks
+        // ist die Position wahrscheinlich veraltet. Der Hinweis steht
+        // direkt am Status - dort sucht der Nutzer ihn.
+        if (r.needsCalibration) {
+          setCalibText(el, t('set.calibNeeded'), 'var(--warn, #d9a441)');
+          el.classList.remove('muted');
+        }
       } else {
         setCalibText(el, t('set.open'), '');
         el.classList.add('muted');

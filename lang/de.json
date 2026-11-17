@@ -339,6 +339,7 @@
     "calibWait": "Warte - jetzt auf {was} klicken.",
     "calibTest": "Testklick auf {was}.",
     "calibTestDone": "Testklick ausgeführt bei {x},{y} ({state})",
+    "calibNeeded": "Die Anmelde-Position ist wahrscheinlich veraltet (GW2-Update oder fehlgeschlagene Klicks). Bitte neu einmessen.",
     "openFolder": "Ordner öffnen",
     "openFile": "Datei öffnen",
     "openFailed": "Ordner konnte nicht geöffnet werden",
@@ -477,6 +478,8 @@
     "diagRefresh": "Aktualisieren",
     "diagCopy": "Bericht kopieren",
     "diagSave": "Bericht speichern",
+    "diagBundle": "Sammelbericht (ZIP)",
+    "diagBundled": "Sammelbericht gespeichert: {path}",
     "diagHint": "Der Bericht enthält Versionen, Pfade, Speichergrößen und die letzten Fehler. Er enthält keine Kontodaten.",
     "diagLoading": "Wird ermittelt …",
     "diagVersion": "Version",
@@ -863,7 +866,8 @@
     "tooBig": "die Antwort der API war zu gross"
   },
   "login": {
-    "characterHint": "Steht GW2 danach bei der Zeichenauswahl, musst du selbst einen Charakter wählen – oder in GW2 „AUTOMATISCH STARTEN“ aktivieren."
+    "characterHint": "Steht GW2 danach bei der Zeichenauswahl, musst du selbst einen Charakter wählen – oder in GW2 „AUTOMATISCH STARTEN“ aktivieren.",
+    "recalibrateHint": "Der Anmelde-Klick kam nicht an. Nach zwei Fehlversuchen: Anmelde-Position in den Einstellungen neu einmessen."
   },
   "args": {
     "unknownAtStart": "Unbekanntes Startargument: {args} – GW2 könnte daran scheitern."

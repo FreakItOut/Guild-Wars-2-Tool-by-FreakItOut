@@ -29,6 +29,26 @@ if (btnDiagSave) {
   });
 }
 
+const btnDiagBundle = document.getElementById('btnDiagBundle');
+if (btnDiagBundle) {
+  btnDiagBundle.addEventListener('click', async () => {
+    const pre = document.getElementById('setDiagText');
+    const info = document.getElementById('setDiagInfo');
+    try {
+      const r = await window.api.bundleDiagnostics((pre && pre.textContent) || '');
+      if (r && r.ok) {
+        if (info) info.textContent = t('set.diagBundled').replace('{path}', r.datei || '');
+        try { window.api.showInFolder(r.datei); } catch (e) { logError('settings.daten', e); }
+      } else if (info) {
+        info.textContent = t('set.diagFailed').replace('{error}', (r && r.fehler) || '?');
+      }
+    } catch (e) {
+      logError('settings.daten', e);
+      if (info) info.textContent = t('set.diagFailed').replace('{error}', e.message);
+    }
+  });
+}
+
 // Ordner und Dateien direkt oeffnen.
 //
 // Wichtig: die Kanaele dafuer lagen seit Anfang an im Preload, wurden

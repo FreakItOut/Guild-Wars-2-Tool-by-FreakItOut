@@ -1,5 +1,61 @@
 # Changelog
 
+## 1.2.0 – 2026-11-17
+
+### Updates
+- **Die Update-Prüfung funktioniert wieder.** Sie lief über
+  `electron-updater` – und die Bibliothek stand in `devDependencies`.
+  Im fertigen Paket fehlte sie, jeder Aufruf scheiterte still. Jetzt
+  wird die GitHub-Releases-API direkt gelesen; die App bleibt ohne
+  `node_modules`.
+- Die **portable EXE tauscht sich beim Beenden selbst** aus: neue
+  Datei danebenlegen, warten, kopieren, neu starten.
+- Die Prüfsumme wird geprüft (`digest` der API oder
+  `SHA256SUMS.txt`). Stimmt sie nicht, wird die Datei gelöscht.
+
+### Sicherung
+- Jede ZIP enthält ein **Manifest** mit Größe und SHA256 je Datei.
+  Beim Wiederherstellen wird zuerst geprüft – erst danach wird
+  geschrieben. Eine beschädigte `Local.dat` kann kein Konto mehr
+  überschreiben.
+- Sicherungen lassen sich **mit einem Passwort verschlüsseln**
+  (AES-256-GCM, Schlüssel über scrypt). Das Passwort wird nirgends
+  gespeichert.
+- Wie viele automatische Sicherungen behalten werden, steht jetzt in
+  der Config (`backupAutoKeep`, 1–30).
+
+### Diagnose
+- Neuer **Sammelbericht (ZIP)**: Bericht, Umgebung, Einstellungen
+  ohne Konten und Geheimnisse, Protokoll und Sicherungsliste in einer
+  Datei für ein Issue.
+- Der Bericht öffnet sich nach dem Schreiben direkt im Explorer.
+
+### Anmeldung
+- Nach einem **GW2-Update** oder **zwei fehlgeschlagenen Klicks** gilt
+  die Anmelde-Position als veraltet. Der Hinweis steht direkt an der
+  Einmessung; ein erfolgreicher Start setzt ihn zurück.
+
+### Oberfläche
+- Die **Befehlspalette** ist jetzt auch auf Englisch (Titel, Suche,
+  Schließen-Knopf, Fußzeile, Leer-Text).
+- Leere Catch-Blöcke melden sich im Lint.
+
+### Prüfungen
+- `check-i18n` liest alle Unterordner. Vorher fehlten `js/core`,
+  `js/settings`, `electron/ipc`, `electron/main`, `electron/launch`
+  und `electron/config` – 317 falsche Warnungen waren die Folge.
+- Die Testdateien heißen nach ihrem Thema (`test-sicherheit-downloads.js`
+  statt `test-runde18.js`); einmalige Umbau-Skripte liegen in
+  `tools/archiv/`.
+- Die CI prüft die **Testabdeckung** und baut das Paket. Ein neuer
+  `check:paket` schaut in die `app.asar` – der fehlende
+  `electron-updater` wäre damit sofort aufgefallen.
+- `npm run publish:github` sammelt alle Artefakte und lädt sie hoch.
+
+### API
+- Antworten werden über **ETag** zwischengespeichert; bei 429 und
+  5xx wird einmal mit kurzer Pause wiederholt.
+
 ## 1.1.2 – 2026-11-17
 
 ### Steam

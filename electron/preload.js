@@ -70,6 +70,7 @@ contextBridge.exposeInMainWorld('api', {
   appPaths: () => ipcRenderer.invoke('app:paths'),
   appInfo: () => ipcRenderer.invoke('app:info'),
   saveDiagnostics: (text) => ipcRenderer.invoke('diag:save', text),
+  bundleDiagnostics: (text) => ipcRenderer.invoke('diag:bundle', text),
   saveText: (text, defaultName) => ipcRenderer.invoke('file:saveText', { text, defaultName }),
   eventPlan: (force) => ipcRenderer.invoke('events:plan', { force: !!force }),
   notify: (title, body) => ipcRenderer.invoke('notify:show', { title, body }),

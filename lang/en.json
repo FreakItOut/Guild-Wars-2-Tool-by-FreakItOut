@@ -339,6 +339,7 @@
     "calibWait": "Wait - click {was} now.",
     "calibTest": "Test click on {was}.",
     "calibTestDone": "Test click done at {x},{y} ({state})",
+    "calibNeeded": "The login position is probably out of date (GW2 update or failed clicks). Please calibrate again.",
     "openFolder": "Open folder",
     "openFile": "Open file",
     "openFailed": "The folder could not be opened",
@@ -477,6 +478,8 @@
     "diagRefresh": "Refresh",
     "diagCopy": "Copy report",
     "diagSave": "Save report",
+    "diagBundle": "Collect report (ZIP)",
+    "diagBundled": "Report saved: {path}",
     "diagHint": "The report contains versions, paths, storage sizes and the latest errors. It does not contain account data.",
     "diagLoading": "Collecting …",
     "diagVersion": "Version",
@@ -863,7 +866,8 @@
     "tooBig": "the API response was too large"
   },
   "login": {
-    "characterHint": "If GW2 then shows the character selection, you have to pick a character yourself – or enable “AUTOMATIC START” in GW2."
+    "characterHint": "If GW2 then shows the character selection, you have to pick a character yourself – or enable “AUTOMATIC START” in GW2.",
+    "recalibrateHint": "The login click did not arrive. After two failed attempts: calibrate the login position again in the settings."
   },
   "args": {
     "unknownAtStart": "Unknown start argument: {args} – GW2 might fail because of it."

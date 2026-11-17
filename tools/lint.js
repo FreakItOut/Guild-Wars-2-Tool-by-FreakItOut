@@ -106,14 +106,13 @@ try {
   }
 } catch (e) { fehler.push('package.json: ' + e.message); }
 
-// Beide Index-Dateien muessen da sein: die komprimierte (wird
-// benutzt) und die unkomprimierte (dient als Fallback, wenn die
-// .gz-Datei beim Build kaputt geht).
+// Beide Index-Dateien entstehen mit "npm run build:items".
+//
+// Wichtig: Ausgeliefert wird nur die komprimierte Fassung. Die
+// unkomprimierte ist ein Entwickler-Fallback und steht nicht im
+// Repository - deshalb wird sie hier auch nicht verlangt.
 if (!fs.existsSync(path.join(wurzel, 'item-index.json.gz'))) {
   fehler.push('item-index.json.gz fehlt (npm run build:items)');
-}
-if (!fs.existsSync(path.join(wurzel, 'item-index.json'))) {
-  fehler.push('item-index.json fehlt (npm run build:items)');
 }
 
 if (warnungen.length) {

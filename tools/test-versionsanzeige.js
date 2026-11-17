@@ -47,12 +47,14 @@ test('3: die Version ist die des Programms, nicht die von Electron', () => {
 
 // ---------- 4: die Aenderung ueberlebt den Neuaufbau ----------
 
-test('4: die Aenderung steckt auch im Bau-Skript', () => {
-  // Wichtig: electron/ipc/protokoll.js wird beim Neuaufbau neu
-  // erzeugt. Was nicht im Bau-Skript steht, geht dabei verloren.
-  const bau = lies('tools', 'ipc-module-bauen.js');
-  assert.ok(/echteVersion/.test(bau),
-    'das Bau-Skript bringt die Hilfsfunktion mit');
+test('4: die Aenderung steckt im ausgelieferten Modul', () => {
+  // Wichtig: Der fruchere Neuaufbau (tools/ipc-module-bauen.js) ist
+  // archiviert. Geprueft wird jetzt die Datei, die wirklich
+  // ausgeliefert wird - sonst wuerde der Test nur noch ein altes
+  // Skript im Archiv bewachen.
+  const modul = lies('electron', 'ipc/protokoll.js');
+  assert.ok(/echteVersion/.test(modul),
+    'das IPC-Modul bringt die Hilfsfunktion mit');
 });
 
 // ---------- 5: die package.json hat die Version ----------

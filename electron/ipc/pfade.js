@@ -124,6 +124,11 @@ function registriere(ctx) {
           out.vorher = cfg.gw2VersionLast;
           try {
             cfg.gw2VersionLast = stand;
+            // Nach einem Patch kann die eingemessene Position
+            // veraltet sein. Das wird sichtbar gemacht, damit der
+            // Nutzer nicht ratlos vor einer fehlgeschlagenen
+            // Anmeldung steht.
+            cfg.loginNeedsCalibration = true;
             saveConfig(cfg);
           } catch (e) { /* egal */ }
         } else if (stand && !cfg.gw2VersionLast) {

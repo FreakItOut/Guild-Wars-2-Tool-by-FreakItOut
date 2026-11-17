@@ -92,7 +92,7 @@ interface Gw2Api {
   listMonitors(): Promise<{ index: number; label: string; width: number; height: number }[]>;
   calibratePlay(pid: number, kind: string): Promise<{ ok: boolean; fx: number; fy: number }>;
   testClick(pid: number, kind: string): Promise<{ ok: boolean; message: string }>;
-  calibratedPlay(): Promise<{ ok: boolean; fx: number; fy: number }>;
+  calibratedPlay(): Promise<{ ok: boolean; fx: number; fy: number; needsCalibration?: boolean }>;
   copyText(text: string): Promise<void>;
   saveTheme(theme: { accent: string; surface: string }): Promise<{ ok: boolean }>;
   loadTheme(): Promise<{ ok: boolean; theme: { accent: string; surface: string } }>;
@@ -112,6 +112,13 @@ interface Gw2Api {
   onPaletteEintraege(cb: (daten: { liste: { id: string; titel: string; art?: string; unter?: string }[] }) => void): void;
   onPaletteWahl(cb: (id: string) => void): void;
   onPaletteBerechne(cb: (text: string) => void): void;
+  // Die Texte der Palette (Sprache) kommen aus dem Hauptprozess.
+  onPaletteTexte(cb: (daten: { title?: string; placeholder?: string; foot?: string; empty?: string; close?: string }) => void): void;
+  // Sicherungen.
+  createBackup(opts?: { mitProfilen?: boolean; passphrase?: string }): Promise<{ ok: boolean; ordner?: string; dateien?: number; bytes?: number; verschluesselt?: boolean; fehler?: string }>;
+  restoreBackup(ordner: string, passwort?: string): Promise<{ ok: boolean; dateien?: number; profile?: number; geprueft?: boolean; fehler?: string; code?: string }>;
+  // Der Sammelbericht fuer ein Issue.
+  bundleDiagnostics(text: string): Promise<{ ok: boolean; datei?: string; fehler?: string }>;
 }
 
 declare global {

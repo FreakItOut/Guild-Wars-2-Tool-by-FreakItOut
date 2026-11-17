@@ -8,7 +8,7 @@
 // Wichtig: Die Funktionen bekommen den Zustand. Dadurch kennt
 // dieses Modul weder das Start- noch das Stopp-Modul.
 const gw2auto = require('../gw2auto');
-const { loadConfig, speichereKonto } = require('../config');
+const { loadConfig, saveConfig, speichereKonto } = require('../config');
 const { tMain } = require('../i18n');
 const log = require('../logging');
 
@@ -135,6 +135,22 @@ function registriere(zustand) {
           logToRenderer(accountId, opts.action === 'creds'
             ? tMain('loginNotPossible').replace('{step}', res.step)
             : tMain('clickNotPossible').replace('{step}', res.step).replace('{button}', kind === 'login' ? 'Anmelden' : 'Spielen'));
+          // Zaehlen, wie oft der Klick nicht ankam. Nach zwei
+          // Fehlversuchen ist die eingemessene Position sehr
+          // wahrscheinlich veraltet (GW2-Patch, andere Aufloesung).
+          //
+          // Wichtig: Der Zaehler steht am Konto, nicht global - sonst
+          // wuerde ein kaputtes Konto alle anderen verdaechtigen.
+          try {
+            const cfg = loadConfig();
+            const acc = cfg && (cfg.accounts || []).find(a => a && a.id === accountId);
+            if (acc) {
+              acc.loginClickFailures = (Number(acc.loginClickFailures) || 0) + 1;
+              if (acc.loginClickFailures >= 2) cfg.loginNeedsCalibration = true;
+              saveConfig(cfg);
+            }
+          } catch (e) { log.trotz(e, 'launch.login'); }
+          logToRenderer(accountId, tMain('login.recalibrateHint'));
         }
       }).catch(e => {
         logToRenderer(accountId, tMain('autoStartFailed') + e.message);

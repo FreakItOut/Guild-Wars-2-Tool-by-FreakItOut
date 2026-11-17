@@ -148,6 +148,9 @@ const DEFAULT_CONFIG = {
   // Wie viele automatische Sicherungen (einmal pro Tag) behalten
   // werden. 1-30; der Standard ist 5.
   backupAutoKeep: 5,
+  // Wird gesetzt, wenn die Anmelde-Position wahrscheinlich veraltet
+  // ist (GW2-Update oder zwei fehlgeschlagene Klicks).
+  loginNeedsCalibration: false,
 };
 
 // Das Modul registrieren.

@@ -14,6 +14,15 @@ temp_extract/
 temp_extract_asar.js
 build_script.js
 
+# Erzeugte Dateien. Sie entstehen aus den Quellen:
+#   ev-daten.js         <- ev-daten.ts      (npm run build:daten)
+#   item-index.json     <- item-index.json.gz bzw. GW2-API
+# Die komprimierte Fassung (item-index.json.gz) gehoert ins
+# Repository: Sie ist der Build-Input und nur 0,9 MB gross. Die
+# unkomprimierte Fassung (4,7 MB) ist ein Entwickler-Fallback.
+ev-daten.js
+item-index.json
+
 *.log
 config.json
 theme.json

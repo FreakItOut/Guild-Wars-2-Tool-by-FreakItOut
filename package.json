@@ -1,6 +1,6 @@
 {
   "name": "frakitouts-gw2-tool",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "FreakItOut's GW2 Tool – Multi-Account Launcher mit Auto-Login, Blish HUD, Farming-, Handels-, Build- und Guide-Webseiten",
   "main": "electron/main.js",
   "author": "FrakItOut",
@@ -21,7 +21,7 @@
     "lint": "node tools/lint.js",
     "test": "node --test tools/test-*.js",
     "test:alles": "node --test tools/test-*.js && node tools/oberflaeche-tests.js",
-    "test:coverage": "node --test --experimental-test-coverage tools/test-*.js",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=50 --test-coverage-branches=65 --test-coverage-functions=50 tools/test-*.js",
     "test:ui": "node tools/oberflaeche-tests.js",
     "test:built": "node tools/start-built.js",
     "test:manuell": "node tools/manuell-tests.js",
@@ -31,6 +31,8 @@
     "publish:release": "node tools/veroeffentliche.js",
     "publish:github": "node tools/veroeffentliche-github.js --hochladen",
     "build": "npm run clean && npm run check && npm run build:daten && npm run build:symbole && electron-builder --win && node tools/veroeffentliche.js",
+    "build:ci": "npm run build:daten && npm run build:symbole && electron-builder --win --dir",
+    "check:paket": "node tools/check-paket.js",
     "build:sign": "npm run clean && npm run check && npm run build:daten && npm run build:symbole && electron-builder --win && node tools/veroeffentliche.js"
   },
   "build": {

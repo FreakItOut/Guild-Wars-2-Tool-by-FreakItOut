@@ -33,7 +33,33 @@ jobs:
       - name: Unit-Tests
         run: npm test
 
+      - name: Testabdeckung
+        run: npm run test:coverage
+
       - name: Oberflächentests
         run: npm run test:ui
         env:
           ELECTRON_DISABLE_SECURITY_WARNINGS: "1"
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      # Baut das entpackte Paket. Damit faellt auf, wenn eine Datei
+      # nicht in die app.asar kommt - genau der Fehler, durch den die
+      # Update-Pruefung in 1.1.2 still ausfiel.
+      - name: Paket bauen
+        run: npm run build:ci
+
+      - name: Paket prüfen
+        run: npm run check:paket

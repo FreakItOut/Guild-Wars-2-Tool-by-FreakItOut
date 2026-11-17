@@ -104,29 +104,16 @@ und der Knopf bekommt nie seinen Handler.
 
 ## Wie man die Module neu aufteilt
 
-Jeder Schnitt liest immer aus dem **Original** - nicht aus der
-aktuellen Datei. Sonst entsteht Muell (die Fassade wird zerschnitten).
+Die Skripte fuer den Umbau liegen heute in `tools/archiv/` - die
+Aufteilung ist abgeschlossen. Wer sie wieder braucht, findet den
+Stand in der Git-Historie (Ausgangsstand 1.1.2).
 
-```
-node tools/config-neu-bauen.js   # die Config aufteilen
-node tools/ipc-neu-bauen.js      # die IPC-Handler aufteilen
-node tools/main-neu-bauen.js     # den Hauptprozess aufteilen
-```
-
-Die Originale liegen im Temp-Ordner:
-
-- `%TEMP%\config.js.bak`
-- `%TEMP%\ipc-original.js`
-- `%TEMP%\main-original.js`
-
-Fehlt eines, wird es aus dem letzten Build geholt
-(`tools/*-original-sichern.js`).
-
-### Die Feinheiten
-
-Manche Korrekturen kann der Schnitt nicht liefern - sie liegen mitten
-in einer Funktion. Deshalb steht jede davon in `tools/feinheiten.js`.
-Dieses Skript laeuft nach **jedem** Neuaufbau mit.
+| Datei | Aufgabe |
+|---|---|
+| `tools/check-module.js` | prueft die heutige Struktur (Requires, IPC, Fassade) |
+| `tools/check-paket.js` | prueft die gebaute `app.asar` |
+| `tools/veroeffentliche.js` | kopiert die portable EXE nach `release/` |
+| `tools/veroeffentliche-github.js` | sammelt alle Artefakte und laedt sie hoch |
 
 ## Die Pruefungen
 
@@ -150,13 +137,51 @@ falsche Datei.
 ## Bauen
 
 ```
-node tools/baue.js
+npm run build        # komplett: pruefen, bauen, nach release/ kopieren
+npm run build:ci     # nur das entpackte Paket (fuer die CI)
+npm run check:paket  # prueft dist/win-unpacked/resources/app.asar
 ```
 
-Wichtig: Der Befehl `electron-builder --win` beendet sich in manchen
+Wichtig: `electron-builder --win` beendet sich in manchen
 Umgebungen ohne Meldung - der Build passiert dann nicht. Der Weg, der
 funktioniert, ist der Aufruf der Bibliothek direkt (siehe
 `tools/baue.js`).
 
-Danach `node tools/veroeffentliche.js` - das kopiert die Dateien nach
-`release/` und schreibt die Pruefsummen.
+## Veroeffentlichen
+
+```
+node tools/veroeffentliche-github.js --trocken    # nur zeigen, was kommt
+node tools/veroeffentliche-github.js              # nach publish/ sammeln
+node tools/veroeffentliche-github.js --hochladen  # gh release create/upload
+```
+
+Der Ordner `publish/v<version>/` ist reines Staging: Portable EXE,
+Installer, ZIP, `latest.yml`, `.blockmap` und `SHA256SUMS.txt`. Er
+wird nicht ins Repository aufgenommen. `release/` bleibt der
+Arbeitsordner der portablen Installation - dort liegen auch die
+Nutzerdaten, die niemals hochgeladen werden.
+
+## Updates
+
+`electron/update.js` liest die GitHub-Releases-API. Es gibt keine
+Laufzeit-Abhaengigkeit (kein `electron-updater`) - die App wird
+weiterhin ohne `node_modules` ausgeliefert.
+
+- Die Pruefung laeuft nach einer Minute und dann alle sechs Stunden.
+- Die portable EXE landet neben der laufenden EXE; ein kleines
+  `cmd`-Skript wartet auf das Prozessende, tauscht die Datei und
+  startet das Tool neu.
+- Der Setup-Installer wird gestartet.
+- Die Pruefsumme kommt aus dem `digest`-Feld der API oder aus
+  `SHA256SUMS.txt`; stimmt sie nicht, wird die Datei geloescht.
+
+## Sicherungen
+
+`electron/backup.js` schreibt ein `manifest.json` mit Groesse und
+SHA256 je Datei in jede ZIP. Beim Wiederherstellen wird zuerst das
+Manifest geprueft - erst danach wird geschrieben.
+
+`electron/backup-krypto.js` verschluesselt die ganze ZIP optional mit
+AES-256-GCM (Schluessel ueber scrypt). Das Passwort wird nirgends
+gespeichert.
+

@@ -26,9 +26,23 @@ const { tMain } = require('./i18n');
 const API_URL = 'https://api.guildwars2.com/v2/characters';
 const WELTEN_URL = 'https://api.guildwars2.com/v2/worlds?ids=all';
 
+// Zwischenspeicher fuer ETag-Antworten.
+//
+// Die GW2-API liefert bei unveraenderten Daten "304 Not Modified".
+// Ohne If-None-Match wurden dieselben Listen (Welten, Aufgaben) bei
+// jedem Oeffnen der Uebersicht neu uebertragen - und das Budget von
+// 300 Anfragen je Minute war schnell weg.
+const _etagCache = new Map();
+
 // Zeichen fuer einen https-Abruf. Der Host ist fest eingetragen,
 // damit keine Daten an eine fremde Adresse gehen.
-function holeJson(url, headers) {
+//
+// optionen.versuch zaehlt die Wiederholungen (429/5xx). Nach einem
+// Fehlversuch wird einmal mit kurzer Pause wiederholt - das faengt
+// die kurzen Aussetzer der API ab, ohne die Oberflaeche zu blockieren.
+function holeJson(url, headers, optionen) {
+  const opts = optionen || {};
+  const versuch = Number(opts.versuch) || 0;
   return new Promise((resolve, reject) => {
     // Wichtig: der Timer wird im Erfolgsfall abgeraeumt. Sonst feuert
     // er nach jedem Abruf, zerstoert eine fertige Anfrage und
@@ -41,12 +55,32 @@ function holeJson(url, headers) {
       if (timer) clearTimeout(timer);
       fn(wert);
     };
+    // Einmal wiederholen. Der Timer laeuft nicht in den 20-s-Timer
+    // hinein - die alte Anfrage ist zu diesem Zeitpunkt beendet.
+    const wiederholen = (ms) => {
+      if (erledigt) return;
+      erledigt = true;
+      if (timer) clearTimeout(timer);
+      const t = setTimeout(() => {
+        holeJson(url, headers, { versuch: versuch + 1 }).then(resolve, reject);
+      }, Math.max(500, Math.min(5000, ms)));
+      if (t.unref) t.unref();
+    };
+    const zwischen = _etagCache.get(url);
+    const kopf = Object.assign({ 'User-Agent': 'FreakItOuts GW2 Tool' }, headers || {});
+    if (zwischen && zwischen.etag) kopf['If-None-Match'] = zwischen.etag;
     let req = null;
     try {
       req = https.get(url, {
-        headers: Object.assign({ 'User-Agent': 'FreakItOuts GW2 Tool' }, headers || {}),
+        headers: kopf,
         timeout: 15000,
       }, (res) => {
+        // Unveraendert: die letzte Antwort aus dem Speicher nehmen.
+        if (res.statusCode === 304 && zwischen) {
+          res.resume();
+          fertig(resolve, zwischen.daten);
+          return;
+        }
         if (res.statusCode !== 200) {
           res.resume();
           // 401 heisst: der Schluessel wurde nicht akzeptiert. Das ist
@@ -61,11 +95,20 @@ function holeJson(url, headers) {
           // ein Serverfehler aus - der Nutzer wusste nicht, dass er
           // nur etwas warten muss.
           if (res.statusCode === 429) {
-            fertig(reject, new Error(tMain('api.tooMany')));
+            const warten = Number(res.headers['retry-after']) || 2;
+            if (versuch < 1) {
+              wiederholen(warten * 1000);
+              return;
+            }
+            fertig(reject, new Error(tMain('api.tooMany') + ' (' + warten + ' s)'));
             return;
           }
           // 5xx: der Server hat ein Problem - das ist meistens vorueber.
           if (res.statusCode >= 500) {
+            if (versuch < 1) {
+              wiederholen(1000 * (versuch + 1));
+              return;
+            }
             fertig(reject, new Error(tMain('api.serverProblem') + ' (HTTP ' + res.statusCode + ')'));
             return;
           }
@@ -85,8 +128,12 @@ function holeJson(url, headers) {
         });
         res.on('end', () => {
           if (zuGross) { fertig(reject, new Error(tMain('api.tooBig'))); return; }
-          try { fertig(resolve, JSON.parse(d)); }
-          catch (e) { fertig(reject, new Error('unlesbare Antwort')); }
+          try {
+            const daten = JSON.parse(d);
+            const etag = res.headers && res.headers.etag;
+            if (etag) _etagCache.set(url, { etag, daten });
+            fertig(resolve, daten);
+          } catch (e) { fertig(reject, new Error('unlesbare Antwort')); }
         });
       });
     } catch (e) {
