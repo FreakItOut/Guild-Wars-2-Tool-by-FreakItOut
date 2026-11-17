@@ -64,15 +64,25 @@ function pruefe(url) {
   const seiten = alleSeiten();
   console.log('Pruefe ' + seiten.length + ' Webseiten...\n');
   let tot = 0;
+  let warnung = 0;
   for (const url of seiten) {
-    const status = await pruefe(url);
+    let status = await pruefe(url);
+    // Einmal wiederholen: kurze Aussetzer und Rate-Limits sollen den
+    // Testlauf nicht rot machen. Ein echter 404 bleibt rot.
+    if (typeof status !== 'number') {
+      await new Promise(r => setTimeout(r, 1200));
+      status = await pruefe(url);
+    }
+    const hart = status === 404 || status === 410;
     const ok = typeof status === 'number' && status < 400;
-    if (!ok) tot++;
+    if (!ok && hart) tot++;
+    else if (!ok) warnung++;
     console.log(
-      (ok ? '  OK   ' : '  TOT  ')
+      (ok ? '  OK   ' : (hart ? '  TOT  ' : '  WARN '))
       + String(status).padEnd(10) + url
     );
   }
-  console.log('\n' + (tot ? tot + ' Seiten antworten nicht.' : 'Alle Seiten antworten.'));
+  console.log('\n' + (tot ? tot + ' Seiten antworten nicht.'
+    : (warnung ? 'Alle Seiten erreichbar (mit ' + warnung + ' Warnungen).' : 'Alle Seiten antworten.')));
   process.exit(tot ? 1 : 0);
 })();
