@@ -20,6 +20,10 @@ kaum zu finden.
 | `electron/ipc/` | die IPC-Handler (85 Stueck) |
 | `electron/config/` | die Config lesen, schreiben, migrieren |
 | `electron/launch/` | GW2 starten und beenden |
+| `electron/main/mini.js` | der Event-Timer als kleines Fenster |
+| `electron/backup-krypto.js` | Sicherungen verschlüsseln (Stream) |
+| `electron/update-logik.js` | Versionsvergleich und Asset-Auswahl |
+| `electron/zip.js` | ZIP schreiben/lesen, auch streamend für Sicherungen |
 | `js/core/` | der Zustand des Renderers |
 | `js/settings/` | die Einstellungen des Renderers |
 

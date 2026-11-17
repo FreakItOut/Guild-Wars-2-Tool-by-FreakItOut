@@ -48,6 +48,7 @@
       "ev-daten.js",
       "logo.png",
       "logo-16.png",
+      "LICENSE",
       "js/**/*",
       "lang/**/*",
       "electron/**/*",

@@ -33,7 +33,10 @@ function ordnerGroesse(pfad) {
 for (const e of fs.readdirSync(wurzel, { withFileTypes: true })) {
   if (!e.isDirectory()) continue;
   if (behalten.has(e.name)) continue;
-  if (!/^(release|check|checkbuild|build)[a-z0-9_-]*$/i.test(e.name)) continue;
+  // "dist" ist der Build-Ausgabeordner von electron-builder. Er muss
+  // mit weg, sonst liegen dort die Installer der alten Version und
+  // werden beim Veroeffentlichen mit hochgeladen.
+  if (e.name !== 'dist' && !/^(release|check|checkbuild|build)[a-z0-9_-]*$/i.test(e.name)) continue;
   const voll = path.join(wurzel, e.name);
   const groesse = ordnerGroesse(voll);
   try {

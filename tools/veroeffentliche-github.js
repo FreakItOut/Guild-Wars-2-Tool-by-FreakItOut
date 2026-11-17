@@ -84,9 +84,11 @@ function pruefeArtefaktVersion(artefakte) {
     .filter(a => /\.(exe|zip|blockmap)$/i.test(a.name))
     .filter(a => !a.name.includes(version));
   if (falsch.length) {
-    fehler('diese Artefakte gehoeren nicht zu ' + version + ': ' + falsch.map(a => a.name).join(', '));
+    console.warn('WARNUNG: Artefakte einer anderen Version werden uebersprungen: '
+      + falsch.map(a => a.name).join(', '));
   }
-  const yml = artefakte.find(a => /^latest\.yml$/i.test(a.name));
+  const passend = artefakte.filter(a => falsch.indexOf(a) < 0);
+  const yml = passend.find(a => /^latest\.yml$/i.test(a.name));
   if (yml) {
     const text = fs.readFileSync(yml.voll, 'utf8');
     const m = text.match(/^\s*version:\s*([^\s]+)/m);
@@ -94,6 +96,7 @@ function pruefeArtefaktVersion(artefakte) {
       fehler('latest.yml nennt Version ' + m[1].trim() + ', package.json sagt ' + version);
     }
   }
+  return passend;
 }
 
 // Den Abschnitt der aktuellen Version aus dem Changelog holen.
@@ -110,9 +113,10 @@ function notesFuerVersion() {
 
 async function main() {
   if (!version) fehler('package.json hat keine version.');
-  const artefakte = sammleArtefakte();
-  if (!artefakte.length) fehler('keine Artefakte in dist/ gefunden.');
-  pruefeArtefaktVersion(artefakte);
+  const alle = sammleArtefakte();
+  if (!alle.length) fehler('keine Artefakte in dist/ gefunden.');
+  const artefakte = pruefeArtefaktVersion(alle);
+  if (!artefakte.length) fehler('keine Artefakte fuer Version ' + version + ' in dist/ gefunden.');
   if (trocken) {
     console.log('Trockenlauf - gefunden:');
     for (const a of artefakte) console.log('  ' + a.name + '  ' + a.groesse + ' Bytes');
