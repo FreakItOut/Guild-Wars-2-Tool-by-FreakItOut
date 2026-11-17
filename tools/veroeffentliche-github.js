@@ -44,7 +44,7 @@ function sammleArtefakte() {
     let st = null;
     try { st = fs.statSync(voll); } catch (e) { continue; }
     if (!st.isFile()) continue;
-    if (/\.(exe|zip|blockmap|yml)$/i.test(name) && !/builder-(debug|effective-config)/i.test(name)) {
+    if (/\.(exe|zip|blockmap)$/i.test(name) && !/builder-(debug|effective-config)/i.test(name)) {
       out.push({ name, voll, groesse: st.size });
     }
   }
