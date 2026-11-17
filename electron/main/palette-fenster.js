@@ -18,6 +18,15 @@
 
 let eintraege = [];
 let auswahl = 0;
+// Die Texte der Oberflaeche. Sie kommen aus dem Hauptprozess, weil
+// dieses Fenster keinen Zugriff auf die Sprachdateien hat.
+let texte = {
+  title: 'Befehlspalette',
+  placeholder: 'Befehl oder Seite suchen …',
+  foot: '↑ ↓ wählen · Enter öffnen · Esc schließen',
+  empty: 'Nichts gefunden.',
+  close: 'Schließen',
+};
 
 // Der Schliessen-Knopf.
 const knopf = document.getElementById('schliessen');
@@ -88,7 +97,7 @@ function zeichnen() {
   const liste = document.getElementById('liste');
   if (!liste) return;
   if (!eintraege.length) {
-    liste.innerHTML = '<div class="leer">Nichts gefunden</div>';
+    liste.innerHTML = '<div class="leer">' + text(texte.empty) + '</div>';
     return;
   }
   let letzteArt = '';
@@ -121,6 +130,29 @@ function text(s) {
   return String(s === undefined || s === null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+// Die Texte der Oberflaeche setzen.
+function texteSetzen(daten) {
+  const d = /** @type {any} */ (daten || {});
+  for (const k of Object.keys(texte)) {
+    if (typeof d[k] === 'string' && d[k]) texte[k] = d[k];
+  }
+  try { document.title = texte.title; } catch (e) { /* egal */ }
+  if (eingabe) {
+    eingabe.placeholder = texte.placeholder;
+    eingabe.setAttribute('aria-label', texte.placeholder);
+  }
+  if (knopf) knopf.textContent = texte.close;
+  const fuss = document.querySelector('.fuss');
+  if (fuss) fuss.textContent = texte.foot;
+  // Die Liste neu zeichnen - der Leer-Text kann sich geaendert haben.
+  zeichnen();
+}
+
+// Die Texte vom Hauptprozess empfangen.
+if (window.api && window.api.onPaletteTexte) {
+  window.api.onPaletteTexte(texteSetzen);
 }
 
 // Die Treffer vom Hauptfenster empfangen.

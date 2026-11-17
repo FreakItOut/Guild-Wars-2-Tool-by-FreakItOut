@@ -29,6 +29,7 @@
     "check": "npm run check:types && npm run check:i18n && npm run lint && npm run check:module && npm test && npm run test:ui",
     "clean": "node tools/clean.js",
     "publish:release": "node tools/veroeffentliche.js",
+    "publish:github": "node tools/veroeffentliche-github.js --hochladen",
     "build": "npm run clean && npm run check && npm run build:daten && npm run build:symbole && electron-builder --win && node tools/veroeffentliche.js",
     "build:sign": "npm run clean && npm run check && npm run build:daten && npm run build:symbole && electron-builder --win && node tools/veroeffentliche.js"
   },
@@ -89,7 +90,9 @@
   "devDependencies": {
     "electron": "^44.9.3",
     "electron-builder": "25.1.8",
-    "electron-updater": "^6.8.11",
     "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

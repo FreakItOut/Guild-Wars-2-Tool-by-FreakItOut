@@ -27,7 +27,7 @@ contextBridge.exposeInMainWorld('api', {
   restoreAccount: (id) => ipcRenderer.invoke('acc:restore', id),
   purgeAccount: (id) => ipcRenderer.invoke('acc:purge', id),
   emptyTrash: () => ipcRenderer.invoke('acc:emptyTrash'),
-  restoreBackup: (ordner) => ipcRenderer.invoke('backup:restore', ordner),
+  restoreBackup: (ordner, passwort) => ipcRenderer.invoke('backup:restore', ordner, passwort),
   listBackups: () => ipcRenderer.invoke('backup:list'),
   restoreAllAccounts: () => ipcRenderer.invoke('acc:restoreAll'),
   storageInfo: () => ipcRenderer.invoke('app:storage'),
@@ -106,6 +106,9 @@ contextBridge.exposeInMainWorld('api', {
   paletteWahl: (id) => ipcRenderer.send('palette:wahl', String(id || '')),
   paletteListe: (liste) => ipcRenderer.send('palette:liste', liste || []),
   onPaletteEintraege: (cb) => ipcRenderer.on('palette:eintraege', (_e, data) => cb(data)),
+  // Die Texte der Palette (Sprache). Das Fenster hat keinen Zugriff
+  // auf die Sprachdateien - der Hauptprozess schickt sie mit.
+  onPaletteTexte: (cb) => ipcRenderer.on('palette:texte', (_e, data) => cb(data)),
   onPaletteWahl: (cb) => ipcRenderer.on('palette:wahl', (_e, data) => cb(data)),
   // Der Host bekommt den Auftrag, die Treffer zu berechnen.
   onPaletteBerechne: (cb) => ipcRenderer.on('palette:berechne', (_e, data) => cb(data)),

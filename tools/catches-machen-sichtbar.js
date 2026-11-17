@@ -42,20 +42,31 @@ const HARMLOS = [
 ];
 
 // Sammelt die Dateien, die bearbeitet werden sollen.
+//
+// Wichtig: auch die Unterordner (electron/ipc, electron/main, js/core,
+// js/settings ...). Vorher blieben genau die Dateien aussen vor, in
+// denen die meisten Fehler still verschluckt wurden.
+function sammleJs(ordner, out) {
+  let eintraege = [];
+  try { eintraege = fs.readdirSync(ordner, { withFileTypes: true }); }
+  catch (e) { return out; }
+  for (const e of eintraege) {
+    if (e.name === 'node_modules' || e.name === 'dist' || e.name === 'release') continue;
+    const voll = path.join(ordner, e.name);
+    if (e.isDirectory()) sammleJs(voll, out);
+    else if (e.isFile() && e.name.endsWith('.js')) out.push(voll);
+  }
+  return out;
+}
+
 function sammleDateien() {
   if (dateiArg) {
     return [path.join(wurzel, dateiArg.slice('--datei='.length))];
   }
-  const liste = [];
-  for (const ordner of ['electron', 'js']) {
-    const p = path.join(wurzel, ordner);
-    if (!fs.existsSync(p)) continue;
-    for (const name of fs.readdirSync(p)) {
-      if (!name.endsWith('.js')) continue;
-      liste.push(path.join(p, name));
-    }
-  }
-  return liste;
+  return [
+    ...sammleJs(path.join(wurzel, 'electron'), []),
+    ...sammleJs(path.join(wurzel, 'js'), []),
+  ];
 }
 
 // Ist der Catch harmlos?
@@ -171,15 +182,19 @@ function main() {
       neu = neu.replace(/logError\((\w+), '([^']+)'\)/g, "logError('$2', $1)");
     } else {
       const brauchtLog = neu.includes('log.trotz(');
-      if (brauchtLog && !/require\('\.\/logging'\)/.test(neu)) {
-        // Nach dem letzten require einfuegen.
+      if (brauchtLog && !/require\([^)]*logging'\)/.test(neu)) {
+        // Nach dem letzten require einfuegen. Der Pfad muss relativ
+        // zur Datei stimmen - sonst findet Node das Modul nicht.
         const requires = [...neu.matchAll(/^const .* = require\([^)]+\);$/gm)];
         if (requires.length > 0) {
           const letzter = requires[requires.length - 1];
           const pos = letzter.index + letzter[0].length;
+          let rel = path.relative(path.dirname(datei), path.join(wurzel, 'electron', 'logging'))
+            .replace(/\\/g, '/');
+          if (!rel.startsWith('.')) rel = './' + rel;
           const einrueckung = '// Zentrales Protokoll fuer Fehler, die frueher still\n'
             + '// verschluckt wurden.\n'
-            + "const log = require('./logging');\n";
+            + "const log = require('" + rel + "');\n";
           neu = neu.slice(0, pos) + '\n' + einrueckung + neu.slice(pos);
         }
       }

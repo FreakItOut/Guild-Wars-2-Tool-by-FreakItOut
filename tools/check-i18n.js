@@ -69,17 +69,36 @@ for (const k of deKeys) {
 }
 
 // 3. Verwendete Schluessel pruefen
+//
+// Wichtig: alle Unterordner mitlesen. Vorher wurden nur js/*.js und
+// electron/*.js geprueft - die Schluessel in js/core, js/settings,
+// electron/ipc, electron/main, electron/launch und electron/config
+// fehlten dadurch. Folge: Hunderte falsche "ungenutzter Schluessel"-
+// Warnungen und keine Pruefung der Platzhalter in diesen Dateien.
+function alleJsQuellen(ordner, out) {
+  let eintraege = [];
+  try { eintraege = fs.readdirSync(ordner, { withFileTypes: true }); }
+  catch (e) { return out; }
+  for (const e of eintraege) {
+    if (e.name === 'node_modules' || e.name === 'dist' || e.name === 'release' || e.name === 'archive') continue;
+    const voll = path.join(ordner, e.name);
+    if (e.isDirectory()) alleJsQuellen(voll, out);
+    // .bak-Dateien sind alte Staende und zaehlen nicht.
+    else if (e.isFile() && e.name.endsWith('.js')) out.push(voll);
+  }
+  return out;
+}
+
+function liesAlle(ordner) {
+  return alleJsQuellen(path.join(wurzel, ordner), [])
+    .map(f => fs.readFileSync(f, 'utf8')).join('\n');
+}
+
 const html = fs.readFileSync(path.join(wurzel, 'index.html'), 'utf8');
-const jsDir = path.join(wurzel, 'js');
-const jsAlle = fs.readdirSync(jsDir)
-  .filter(f => f.endsWith('.js'))
-  .map(f => fs.readFileSync(path.join(jsDir, f), 'utf8')).join('\n');
+const jsAlle = liesAlle('js');
 // Alle Dateien des Hauptprozesses pruefen - die Meldungen koennen
 // in main.js, config.js, i18n.js oder tray.js stehen.
-const electronDir = path.join(wurzel, 'electron');
-const mainJs = fs.readdirSync(electronDir)
-  .filter(f => f.endsWith('.js'))
-  .map(f => fs.readFileSync(path.join(electronDir, f), 'utf8')).join('\n');
+const mainJs = liesAlle('electron');
 
 const verwendet = new Set();
 for (const m of html.matchAll(/data-i18n(?:-title|-placeholder|-aria-label)?="([^"]+)"/g)) verwendet.add(m[1]);

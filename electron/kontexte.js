@@ -66,14 +66,14 @@ const KONTEXTE = {
     'crash', 'dialog', 'browserKuerzel', 'datenSperre', 'blish',
     // Die Befehlspalette (eigenes Fenster).
     'paletteSuchen', 'paletteWahl', 'paletteFrage', 'paletteEintraege',
-    'paletteLaden', 'paletteFokus', 'paletteSchliessen',
+    'paletteLaden', 'paletteFokus', 'paletteSchliessen', 'paletteTexte',
   ],
   'menu': ['aufbauen'],
   'processes': ['liste', 'pruefen'],
   'quit': ['fragen', 'beenden', 'cache', 'sperre'],
   'setup': ['pfad', 'assistent'],
   'tray': ['erzeugen', 'menue', 'aktion', 'ordner', 'anzeigen'],
-  'update': ['pruefen', 'download', 'install', 'release', 'plan', 'istFaehig'],
+  'update': ['pruefen', 'download', 'install', 'release', 'plan', 'summen'],
   'zip': ['lesen', 'schreiben'],
   // Die Renderer-Dateien. Sie haben ihr eigenes Kuerzel-Namen-
   // schema, damit sie sich nicht mit dem Hauptprozess mischen.

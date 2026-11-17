@@ -1,4 +1,11 @@
 {
+  "pass": {
+    "title": "Passwort für die Sicherung",
+    "label": "Passwort",
+    "ok": "OK",
+    "cancel": "Abbrechen",
+    "missing": "Bitte ein Passwort eingeben."
+  },
   "app": {
     "tagline": "Mehrere Konten · Auto-Login · Blish HUD · Webseiten",
     "alreadyRunningTitle": "Das Tool läuft bereits",
@@ -360,6 +367,11 @@
     "restoreBackupConfirm": "Die aktuellen Daten werden durch die Sicherung ersetzt. Die jetzige Config wird vorher gesichert. Fortfahren?",
     "backupRestored": "Die Sicherung wurde wiederhergestellt ({count} Dateien).",
     "backupRestoreFailed": "Die Sicherung konnte nicht wiederhergestellt werden",
+    "backupEncrypt": "Mit Passwort schützen",
+    "backupPassphraseHint": "Dieses Passwort schützt die Sicherung. Es wird nirgends gespeichert – ohne es lässt sich die Sicherung nicht mehr öffnen.",
+    "backupPassphraseRestore": "Diese Sicherung ist mit einem Passwort geschützt. Bitte das Passwort eingeben.",
+    "backupWrongPass": "Das Passwort ist falsch.",
+    "backupVerified": "Alle Prüfsummen stimmen.",
     "noBackup": "Es gibt noch keine Sicherung.",
     "trash": "Papierkorb",
     "trashEmpty": "Alte (30 Tage) löschen",
@@ -492,13 +504,14 @@
     "updateDownload": "Update laden",
     "updateInstall": "Update installieren",
     "updateReleases": "Release-Seite öffnen",
-    "updateHint": "Die portable Version aktualisiert sich nicht selbst. Für automatische Updates bitte die Setup-Version installieren.",
+    "updateHint": "Die portable Version legt das Update daneben ab und tauscht es beim Beenden aus. Die Setup-Version startet den Installer.",
     "updateChecking": "Suche nach Updates …",
     "updateNone": "Du hast die neueste Version.",
     "updateAvailable": "Version {version} ist verfügbar.",
     "updateDownloaded": "Das Update wurde geladen. Beim Neustart installieren.",
     "updateDownloading": "Update wird geladen …",
     "updateInstalled": "Das Update wird installiert. Die App startet neu.",
+    "updateManual": "Für diesen Build gibt es nur die ZIP-Datei. Bitte die Release-Seite öffnen.",
     "updateFailed": "Das Update konnte nicht geladen werden: {error}",
     "updateNotSupported": "Dieser Build kann sich nicht selbst aktualisieren."
   },

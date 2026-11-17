@@ -215,6 +215,60 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   knopf.click();
 });
+// Frage nach einem Passwort (z. B. fuer eine verschluesselte
+// Sicherung).
+//
+// Wichtig: Electron hat kein window.prompt(). Der Dialog gehoert
+// deshalb ins HTML und wird hier geoeffnet. Zurueck kommt das
+// Passwort oder null (abgebrochen).
+let _passwortWarten = null;
+
+function fragePasswort(text) {
+  const modal = document.getElementById('passModal');
+  const eingabe = /** @type {HTMLInputElement | null} */ (document.getElementById('passInput'));
+  const hinweis = document.getElementById('passText');
+  const fehler = document.getElementById('passFehler');
+  const ok = document.getElementById('passOk');
+  const ab = document.getElementById('passCancel');
+  if (!modal || !eingabe || !ok || !ab) return Promise.resolve(null);
+  // Eine noch offene Anfrage sauber abschliessen.
+  if (_passwortWarten) { const alt = _passwortWarten; _passwortWarten = null; alt(null); }
+  if (hinweis) hinweis.textContent = String(text || '');
+  if (fehler) fehler.textContent = '';
+  eingabe.value = '';
+  return new Promise((resolve) => {
+    const fertig = (wert) => {
+      _passwortWarten = null;
+      eingabe.onkeydown = null;
+      ok.onclick = null;
+      ab.onclick = null;
+      modalSchliessen(modal);
+      resolve(wert);
+    };
+    _passwortWarten = fertig;
+    ok.onclick = () => {
+      const wert = String(eingabe.value || '');
+      if (!wert) {
+        if (fehler) fehler.textContent = t('pass.missing');
+        eingabe.focus();
+        return;
+      }
+      fertig(wert);
+    };
+    ab.onclick = () => fertig(null);
+    eingabe.onkeydown = (e) => {
+      // ESC schliesst nur diesen Dialog - nicht das darunterliegende
+      // Einstellungsfenster.
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        fertig(null);
+      }
+    };
+    modalOeffnen(modal, eingabe);
+  });
+}
+
 // Nach window legen, damit die anderen Module die Funktionen finden.
 //
 // Wichtig: Die Dateien teilen sich den globalen Scope. Ohne das
@@ -226,4 +280,5 @@ if (typeof window !== 'undefined') {
   window.modalGeaendert = modalGeaendert;
   window.dialogSchliessenMitFrage = dialogSchliessenMitFrage;
   window.sucheLeeren = sucheLeeren;
+  window.fragePasswort = fragePasswort;
 }

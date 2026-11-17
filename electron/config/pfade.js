@@ -145,6 +145,9 @@ const DEFAULT_CONFIG = {
   // Discord-Webhook: Meldungen zusaetzlich in einen Discord-Kanal.
   discordWebhook: '',
   discordNotify: false,
+  // Wie viele automatische Sicherungen (einmal pro Tag) behalten
+  // werden. 1-30; der Standard ist 5.
+  backupAutoKeep: 5,
 };
 
 // Das Modul registrieren.

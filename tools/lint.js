@@ -74,6 +74,24 @@ for (const datei of alleJs(path.join(wurzel, 'electron'))) {
   if (/apiKey\s*:\s*['"][A-Z0-9-]{20,}['"]/.test(text)) fehler.push(rel + ': API-Schluessel im Klartext');
 }
 
+// 4b. Leere catch-Bloecke
+//
+// Ein leerer Catch verschluckt den Fehler spurlos - genau die Art von
+// Bug, die zu "nichts passiert" fuehrt. Ein ausgeschriebener Grund
+// (etwa "/* egal */") bleibt erlaubt: dann ist die Entscheidung
+// sichtbar und muss nicht jedes Mal neu getroffen werden.
+// Geprueft wird nur die echte JS-Form mit Klammer um die Variable -
+// "catch {}" in einem PowerShell-Text ist kein JavaScript.
+for (const datei of dateien) {
+  const rel = path.relative(wurzel, datei);
+  // Werkzeuge und Tests duerfen kurze Wege gehen - geprueft wird der
+  // ausgelieferte Code.
+  if (rel.startsWith('tools' + path.sep)) continue;
+  const text = fs.readFileSync(datei, 'utf8');
+  const leer = text.match(/catch\s*\(\s*[A-Za-z_$][\w$]*\s*\)\s*\{\s*\}/g);
+  if (leer) fehler.push(rel + ': leerer catch-Block (' + leer.length + ')');
+}
+
 // 5. Build-Dateien
 try {
   const pkg = JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8'));

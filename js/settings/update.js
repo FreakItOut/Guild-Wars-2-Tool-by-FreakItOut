@@ -65,7 +65,11 @@ async function installiereUpdate() {
   try {
     const r = await window.api.installUpdate();
     if (!r || !r.ok) {
-      info.textContent = t('set.updateFailed').replace('{error}', (r && r.fehler) || '?');
+      // "manuell" heisst: es gibt nur die ZIP-Datei. Dann ist die
+      // Release-Seite der richtige Weg - keine Fehlermeldung.
+      info.textContent = (r && r.fehler === 'manuell')
+        ? t('set.updateManual')
+        : t('set.updateFailed').replace('{error}', (r && r.fehler) || '?');
       return;
     }
     info.textContent = t('set.updateInstalled');

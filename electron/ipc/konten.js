@@ -240,13 +240,13 @@ function registriere(ctx) {
   //
   // Wird ein Ordner angegeben, wird dieser verwendet. Ohne Angabe
   // wird die neueste Sicherung genommen.
-  ipcMain.handle('backup:restore', async (_, ordner) => {
+  ipcMain.handle('backup:restore', async (_, ordner, passwort) => {
     try {
       // Wichtig: nur aus dem Sicherungsordner lesen. Sonst koennte
       // ein fremder Pfad dazu fuehren, dass Dateien von irgendwoher
       // kopiert werden.
       const backup = require('../backup');
-      return backup.wiederherstellen(ordner);
+      return backup.wiederherstellen(ordner, passwort);
     } catch (e) {
       return { ok: false, fehler: e.message };
     }

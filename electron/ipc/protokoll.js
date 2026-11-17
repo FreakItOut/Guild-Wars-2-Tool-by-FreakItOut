@@ -71,8 +71,9 @@ function registriere(ctx) {
       // gefahrlos weitergeben. Mit Profilen ist sie so wertvoll wie
       // die Konten selbst.
       const mitProfilen = !(opts && opts.mitProfilen === false);
+      const passwort = (opts && typeof opts.passphrase === 'string') ? opts.passphrase : '';
       const backup = require('../backup');
-      return backup.erstelleZip(mitProfilen, false);
+      return backup.erstelleZip(mitProfilen, false, passwort);
     } catch (e) {
       return { ok: false, fehler: e.message };
     }

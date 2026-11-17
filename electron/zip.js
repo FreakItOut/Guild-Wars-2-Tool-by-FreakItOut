@@ -195,4 +195,47 @@ function leseZip(datei) {
   }
 }
 
-module.exports = { schreibeZip, leseZip, crc32 };
+// Eine ZIP-Datei aus dem Speicher lesen.
+//
+// Wichtig: fuer verschluesselte Sicherungen. Die entschluesselte
+// Fassung soll nicht als Klartext-Zwischendatei auf die Platte.
+function leseZipPuffer(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length < 22) throw new Error('keine ZIP-Datei');
+  const ende = buf.length - 22;
+  if (buf.readUInt32LE(ende) !== 0x06054b50) throw new Error('keine ZIP-Datei (das Ende fehlt)');
+  const anzahl = buf.readUInt16LE(ende + 10);
+  const cdGroesse = buf.readUInt32LE(ende + 12);
+  const cdStart = buf.readUInt32LE(ende + 16);
+  if (cdStart + cdGroesse > buf.length) throw new Error('das Verzeichnis ist kaputt');
+  const cdBuf = buf.subarray(cdStart, cdStart + cdGroesse);
+  const out = [];
+  let p = 0;
+  for (let i = 0; i < anzahl; i++) {
+    if (cdBuf.readUInt32LE(p) !== 0x02014b50) throw new Error('das Verzeichnis ist kaputt');
+    const methode = cdBuf.readUInt16LE(p + 10);
+    const komprGroesse = cdBuf.readUInt32LE(p + 20);
+    const rohGroesse = cdBuf.readUInt32LE(p + 24);
+    const nameLaenge = cdBuf.readUInt16LE(p + 28);
+    const zusatzLaenge = cdBuf.readUInt16LE(p + 30);
+    const kommentarLaenge = cdBuf.readUInt16LE(p + 32);
+    const lokal = cdBuf.readUInt32LE(p + 42);
+    const name = cdBuf.subarray(p + 46, p + 46 + nameLaenge).toString('utf8');
+    p += 46 + nameLaenge + zusatzLaenge + kommentarLaenge;
+
+    if (lokal + 30 > buf.length || buf.readUInt32LE(lokal) !== 0x04034b50) {
+      throw new Error('der Eintrag ' + name + ' ist kaputt');
+    }
+    const lokalName = buf.readUInt16LE(lokal + 26);
+    const lokalZusatz = buf.readUInt16LE(lokal + 28);
+    const datenStart = lokal + 30 + lokalName + lokalZusatz;
+    const roh = buf.subarray(datenStart, datenStart + komprGroesse);
+    let inhalt;
+    if (methode === 0) inhalt = Buffer.from(roh);
+    else if (methode === 8) inhalt = zlib.inflateRawSync(roh);
+    else throw new Error('unbekanntes Verfahren in ' + name);
+    out.push({ name, inhalt, groesse: rohGroesse });
+  }
+  return out;
+}
+
+module.exports = { schreibeZip, leseZip, leseZipPuffer, crc32 };

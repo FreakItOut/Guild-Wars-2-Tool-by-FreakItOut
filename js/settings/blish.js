@@ -42,12 +42,24 @@ if (btnBlishInfo) {
 async function legeSicherungAn(opts) {
   const info = document.getElementById('setCreateBackupInfo');
   try {
-    const r = await window.api.createBackup(opts);
+    const optionen = Object.assign({}, opts);
+    // Optional mit Passwort schuetzen. Das Passwort wird nur fuer
+    // diesen einen Aufruf gehalten - es landet nicht in der Config.
+    const chk = document.getElementById('setBackupEncrypt');
+    if (chk && chk.checked) {
+      const pw = await fragePasswort(t('set.backupPassphraseHint'));
+      if (!pw) return;
+      optionen.passphrase = pw;
+    }
+    const r = await window.api.createBackup(optionen);
     if (r && r.ok) {
       const mb = Math.round((r.bytes || 0) / 1048576);
       if (info) info.textContent = t('set.backupDone').replace('{folder}', r.ordner)
-        + ' (' + r.dateien + ' Dateien, ' + mb + ' MB)';
+        + ' (' + r.dateien + ' Dateien, ' + mb + ' MB' + (r.verschluesselt ? ', verschlüsselt' : '') + ')';
       appendLog(t('set.backupDone').replace('{folder}', r.ordner));
+      // Die Auswahlliste neu fuellen - die neue Sicherung soll
+      // sofort zum Wiederherstellen bereitstehen.
+      try { fuelleAuswahllisten(); } catch (e) { /* egal */ }
     } else {
       if (info) info.textContent = t('set.backupFailed').replace('{error}', (r && r.fehler) || '?');
     }

@@ -6,6 +6,7 @@
 # Passwoerter) und gehoeren auf keinen Fall ins Repository.
 release/
 dist/
+publish/
 check2/
 checkbuild/
 node_modules/

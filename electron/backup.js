@@ -10,8 +10,24 @@
 //     laesst sich schwer kopieren, eine Datein schon)
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const { loadConfig, dataDirPath, profileDirPath } = require('./config');
 const zip = require('./zip');
+const krypto = require('./backup-krypto');
+
+// Die Version des Programms fuer das Manifest.
+function werkzeugVersion() {
+  try {
+    return String(require('../package.json').version || '');
+  } catch (e) {
+    return '';
+  }
+}
+
+// Die Pruefsumme eines Inhalts (fuer das Manifest).
+function summe(inhalt) {
+  return crypto.createHash('sha256').update(inhalt).digest('hex');
+}
 
 // Der Ordner mit den Sicherungen im Datenordner.
 const ORDNER = 'sicherung';
@@ -89,7 +105,7 @@ function erstelleOrdner(mitProfilen) {
 // Wichtig: der Inhalt wird erst gelesen und dann komprimiert. Bei
 // 60-MB-Profilen braucht das kurz Speicher - aber es gibt keine
 // Alternative, ohne die Datei mehrfach zu schreiben.
-function erstelleZip(mitProfilen, automatisch) {
+function erstelleZip(mitProfilen, automatisch, passwort) {
   const ziel = path.join(basisPfad(),
     (automatisch ? 'auto-' : '') + zeitStempel() + '.zip');
   const dateien = [];
@@ -101,7 +117,36 @@ function erstelleZip(mitProfilen, automatisch) {
       bytes += inhalt.length;
     } catch (e) { /* die Datei fehlt - dann ueberspringen */ }
   }
-  const r = zip.schreibeZip(dateien, ziel);
+
+  // Das Manifest kommt zuerst in das Archiv. Es nennt jede Datei mit
+  // Groesse und SHA256. So faellt eine beschaedigte Sicherung beim
+  // Wiederherstellen auf, bevor halbe Profile geschrieben werden.
+  const manifest = {
+    werkzeug: "FreakItOut's GW2 Tool",
+    version: werkzeugVersion(),
+    erstellt: new Date().toISOString(),
+    mitProfilen: !!mitProfilen,
+    verschluesselt: !!passwort,
+    dateien: dateien.map(d => ({ name: d.name, groesse: d.inhalt.length, sha256: summe(d.inhalt) })),
+  };
+  const eintraege = [
+    { name: 'manifest.json', inhalt: Buffer.from(JSON.stringify(manifest, null, 2), 'utf8') },
+    ...dateien,
+  ];
+
+  // Erst die ZIP schreiben, dann (falls gewuenscht) das ganze Archiv
+  // verschluesseln. Ein verschluesseltes ZIP-Feld waere nicht
+  // Standard - deshalb der eigene Kopf davor.
+  const klar = ziel + '.klar';
+  const r = zip.schreibeZip(eintraege, klar);
+  try {
+    let roh = fs.readFileSync(klar);
+    if (passwort) roh = krypto.verschluessle(roh, passwort);
+    fs.writeFileSync(ziel, roh);
+  } finally {
+    try { fs.unlinkSync(klar); } catch (e) { /* die Zwischendatei ist weg */ }
+  }
+
   // Wichtig: die Datei nach dem Schreiben pruefen.
   //
   // Eine halb geschriebene Sicherung ist schlimmer als keine -
@@ -110,8 +155,10 @@ function erstelleZip(mitProfilen, automatisch) {
   // Dateien drin sind.
   let geprueft = false;
   try {
-    const gelesen = zip.leseZip(ziel);
-    geprueft = gelesen.length === dateien.length;
+    let roh = fs.readFileSync(ziel);
+    if (passwort) roh = krypto.entschluessle(roh, passwort);
+    const gelesen = zip.leseZipPuffer(roh);
+    geprueft = gelesen.length === eintraege.length;
   } catch (e) { geprueft = false; }
   if (!geprueft) {
     try { fs.unlinkSync(ziel); } catch (e) { /* egal */ }
@@ -120,6 +167,7 @@ function erstelleZip(mitProfilen, automatisch) {
   return {
     ok: true, ordner: ziel, art: 'zip', dateien: r.dateien,
     bytes, groesse: r.groesse, automatisch: !!automatisch,
+    verschluesselt: !!passwort,
   };
 }
 
@@ -140,7 +188,16 @@ function liste() {
         if (st.isDirectory()) {
           out.push({ ordner: p, name: n, zeit: st.mtimeMs, art: 'ordner', groesse: ordnerGroesse(p) });
         } else if (/\.zip$/i.test(n)) {
-          out.push({ ordner: p, name: n, zeit: st.mtimeMs, art: 'zip', groesse: st.size });
+          let verschluesselt = false;
+          try {
+            const fd = fs.openSync(p, 'r');
+            try {
+              const kopf = Buffer.alloc(krypto.MAGIC.length);
+              fs.readSync(fd, kopf, 0, kopf.length, 0);
+              verschluesselt = krypto.istVerschluesselt(kopf);
+            } finally { fs.closeSync(fd); }
+          } catch (e) { /* nicht lesbar - dann eben ohne Angabe */ }
+          out.push({ ordner: p, name: n, zeit: st.mtimeMs, art: 'zip', groesse: st.size, verschluesselt });
         }
       } catch (e) { /* nicht lesbar */ }
     }
@@ -168,7 +225,7 @@ function ordnerGroesse(pfad) {
 // "quelle" ist der Pfad aus der Liste. Er muss im Sicherungsordner
 // liegen - sonst koennte ein fremder Pfad dazu fuehren, dass Dateien
 // von irgendwoher kopiert werden.
-function wiederherstellen(quelle) {
+function wiederherstellen(quelle, passwort) {
   const basis = path.resolve(basisPfad());
   let ziel = String(quelle || '').trim();
   if (!ziel) {
@@ -196,11 +253,49 @@ function wiederherstellen(quelle) {
   if (/\.zip$/i.test(ziel)) {
     // Aus der ZIP-Datei.
     let eintraege = [];
-    try { eintraege = zip.leseZip(ziel); }
+    try {
+      let roh = fs.readFileSync(ziel);
+      if (krypto.istVerschluesselt(roh)) {
+        if (!passwort) {
+          return { ok: false, fehler: 'passwort-noetig', code: 'PASSWORT' };
+        }
+        try {
+          roh = krypto.entschluessle(roh, passwort);
+        } catch (e) {
+          return { ok: false, fehler: 'passwort-falsch', code: 'PASSWORT_FALSCH' };
+        }
+      }
+      eintraege = zip.leseZipPuffer(roh);
+    }
     catch (e) { return { ok: false, fehler: 'die Sicherung ist kaputt: ' + e.message }; }
+
+    // Das Manifest pruefen, BEVOR etwas geschrieben wird.
+    //
+    // Wichtig: Eine Sicherung mit einer beschaedigten Local.dat wuerde
+    // das Konto sonst ueberschreiben - und der Fehler faellt erst beim
+    // naechsten Anmeldeversuch auf.
+    let manifest = null;
+    const manifestEintrag = eintraege.find(e => path.basename(e.name) === 'manifest.json');
+    if (manifestEintrag) {
+      try { manifest = JSON.parse(manifestEintrag.inhalt.toString('utf8')); }
+      catch (e) { return { ok: false, fehler: 'das Manifest ist unlesbar' }; }
+    }
+    if (manifest && Array.isArray(manifest.dateien)) {
+      for (const eintrag of manifest.dateien) {
+        const name = path.basename(String(eintrag.name || ''));
+        const treffer = eintraege.find(e => path.basename(e.name) === name);
+        if (!treffer) {
+          return { ok: false, fehler: 'in der Sicherung fehlt: ' + name, code: 'MANIFEST' };
+        }
+        if (eintrag.sha256 && summe(treffer.inhalt) !== String(eintrag.sha256).toLowerCase()) {
+          return { ok: false, fehler: 'die Pruefsumme stimmt nicht: ' + name, code: 'MANIFEST' };
+        }
+      }
+    }
+
     for (const e of eintraege) {
       const name = path.basename(e.name);
-      if (!name) continue;
+      if (!name || name === 'manifest.json') continue;
       if (/\.dat(\.bak)?$/i.test(name)) {
         try {
           fs.mkdirSync(profileDirPath(), { recursive: true });
@@ -215,6 +310,7 @@ function wiederherstellen(quelle) {
         dateien++;
       } catch (e2) { /* nicht schreibbar */ }
     }
+    return { ok: true, ordner: ziel, dateien, profile, geprueft: !!manifest };
   } else {
     // Aus dem Ordner.
     for (const datei of KLEINE_DATEIEN) {
@@ -248,9 +344,15 @@ function automatischeSicherung() {
     const vonHeute = vorhanden.filter(n => n.indexOf(heute) >= 0);
     if (vonHeute.length) return { ok: true, uebersprungen: true };
     const r = erstelleZip(false, true);
-    // Und die Zahl begrenzen.
+    // Und die Zahl begrenzen. Die Einstellung steht in der Config,
+    // damit der Nutzer sie ohne neuen Build aendern kann.
+    let max = MAX_AUTOSICHERUNGEN;
+    try {
+      const n = Number(loadConfig().backupAutoKeep);
+      if (Number.isFinite(n) && n >= 1 && n <= 30) max = Math.round(n);
+    } catch (e) { /* dann gilt der Standard */ }
     const autos = liste().filter(s => s.name.indexOf('auto-') === 0);
-    for (let i = 0; i < autos.length - MAX_AUTOSICHERUNGEN; i++) {
+    for (let i = 0; i < autos.length - max; i++) {
       try { fs.unlinkSync(autos[i].ordner); } catch (e) { /* nicht erreichbar */ }
     }
     return r;

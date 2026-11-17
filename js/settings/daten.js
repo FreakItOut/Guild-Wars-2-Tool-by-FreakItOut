@@ -111,15 +111,29 @@ if (btnRestoreBackup) {
       // Wichtig: das ersetzt den aktuellen Stand - deshalb vorher
       // nachfragen.
       if (!confirm(t('set.restoreBackupConfirm'))) return;
-      const r = await window.api.restoreBackup(ordner);
+      // Verschluesselte Sicherungen brauchen das Passwort. Es wird
+      // nur durchgereicht, nicht gespeichert.
+      let passwort = '';
+      if (treffer.verschluesselt) {
+        passwort = await fragePasswort(t('set.backupPassphraseRestore')) || '';
+        if (!passwort) return;
+      }
+      const r = await window.api.restoreBackup(ordner, passwort);
       if (r && r.ok) {
-        if (info) info.textContent = t('set.backupRestored').replace('{count}', r.dateien);
+        if (info) {
+          info.textContent = t('set.backupRestored').replace('{count}', r.dateien)
+            + (r.geprueft ? ' ' + t('set.backupVerified') : '');
+        }
         appendLog(t('set.backupRestored').replace('{count}', r.dateien));
         // Die Config neu laden, damit die Oberflaeche den
         // wiederhergestellten Stand zeigt.
         try { config = await window.api.getConfig(); renderAccounts(); } catch (e) { logError('settings.dialog', e); }
       } else {
-        if (info) info.textContent = t('set.backupRestoreFailed') + ': ' + ((r && r.fehler) || '');
+        const code = r && r.code;
+        const meldung = code === 'PASSWORT_FALSCH'
+          ? t('set.backupWrongPass')
+          : t('set.backupRestoreFailed') + ': ' + ((r && r.fehler) || '');
+        if (info) info.textContent = meldung;
       }
     } catch (e) {
       logError('settings.dialog', e);

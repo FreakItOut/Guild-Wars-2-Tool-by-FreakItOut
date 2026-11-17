@@ -21,6 +21,7 @@
 const { BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const log = require('../logging');
+const { tMain } = require('../i18n');
 
 // Das Fenster der Palette.
 let fenster = null;
@@ -110,6 +111,27 @@ function paletteListeSenden() {
   }
 }
 
+// Die Texte der Oberflaeche an das Fenster schicken.
+//
+// Wichtig: Das Paletten-Fenster hat keinen Zugriff auf tMain(). Ohne
+// diese Texte waere die Palette auch in der englischen Oberflaeche
+// deutsch - und die vier Schluessel in den Sprachdateien waeren
+// ungenutzt.
+function paletteTexteSenden() {
+  if (!fenster || fenster.isDestroyed()) return;
+  try {
+    fenster.webContents.send('palette:texte', {
+      title: tMain('palette.title'),
+      placeholder: tMain('palette.placeholder'),
+      foot: tMain('palette.foot'),
+      empty: tMain('palette.empty'),
+      close: tMain('palette.close'),
+    });
+  } catch (e) {
+    log.trotz(e, 'main.paletteTexte');
+  }
+}
+
 // Das Fenster der Palette erzeugen (oder zeigen).
 //
 // Wichtig: Einmal erzeugen und dann nur noch ein- und ausblenden.
@@ -187,6 +209,7 @@ function paletteOeffnen() {
     fenster.webContents.on('did-finish-load', () => {
       // Und: Der Host soll die Treffer fuer den aktuellen Text
       // berechnen.
+      paletteTexteSenden();
       paletteSuchen(suche);
       paletteListeSenden();
     });
@@ -206,6 +229,7 @@ function paletteOeffnen() {
   }
   // Die aktuelle Suche schicken - das Hauptfenster rechnet daraus
   // die Treffer.
+  paletteTexteSenden();
   paletteSuchen(suche);
 }
 

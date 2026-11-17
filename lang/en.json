@@ -1,4 +1,11 @@
 {
+  "pass": {
+    "title": "Backup password",
+    "label": "Password",
+    "ok": "OK",
+    "cancel": "Cancel",
+    "missing": "Please enter a password."
+  },
   "app": {
     "tagline": "Multiple accounts · Auto-login · Blish HUD · Websites",
     "alreadyRunningTitle": "The tool is already running",
@@ -360,6 +367,11 @@
     "restoreBackupConfirm": "The current data will be replaced by the backup. The current config is saved first. Continue?",
     "backupRestored": "The backup was restored ({count} files).",
     "backupRestoreFailed": "The backup could not be restored",
+    "backupEncrypt": "Protect with a password",
+    "backupPassphraseHint": "This password protects the backup. It is not stored anywhere – without it the backup cannot be opened.",
+    "backupPassphraseRestore": "This backup is password-protected. Please enter the password.",
+    "backupWrongPass": "The password is wrong.",
+    "backupVerified": "All checksums match.",
     "noBackup": "There is no backup yet.",
     "trash": "Recycle bin",
     "trashEmpty": "Delete old (30 days)",
@@ -492,13 +504,14 @@
     "updateDownload": "Download update",
     "updateInstall": "Install update",
     "updateReleases": "Open releases page",
-    "updateHint": "The portable version does not update itself. Install the setup version for automatic updates.",
+    "updateHint": "The portable version downloads the update next to itself and swaps it on exit. The setup version runs the installer.",
     "updateChecking": "Checking for updates …",
     "updateNone": "You have the latest version.",
     "updateAvailable": "Version {version} is available.",
     "updateDownloaded": "The update was downloaded. Install it on restart.",
     "updateDownloading": "Downloading update …",
     "updateInstalled": "The update is being installed. The app will restart.",
+    "updateManual": "This build only has the ZIP file. Please open the releases page.",
     "updateFailed": "The update could not be downloaded: {error}",
     "updateNotSupported": "This build cannot update itself."
   },

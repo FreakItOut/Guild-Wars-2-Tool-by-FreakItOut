@@ -212,6 +212,22 @@
     </div>
   </div>
 
+  <!-- Passwort-Dialog (Sicherung verschluesseln) -->
+  <div id="passModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="passTitle">
+    <div class="modal-card">
+      <h3 id="passTitle" data-i18n="pass.title">Passwort</h3>
+      <p id="passText" class="muted small"></p>
+      <label><span data-i18n="pass.label">Passwort</span>
+        <input id="passInput" type="password" autocomplete="new-password" />
+      </label>
+      <div id="passFehler" class="muted small" role="alert"></div>
+      <div class="modal-actions">
+        <button id="passOk" type="button" class="btn btn-primary" data-i18n="pass.ok">OK</button>
+        <button id="passCancel" type="button" class="btn" data-i18n="pass.cancel">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Account Modal -->
   <div id="accountModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
     <div class="modal-card">
@@ -700,6 +716,10 @@
             <span id="setCreateBackupInfo" class="muted small"></span>
             <span id="setRestoreBackupInfo" class="muted small"></span>
             <span class="muted small"><span data-i18n="set.backupHint">Die Sicherung enthält auch die Anmelde-Dateien der Konten (Local.dat). Damit kann jeder das Konto übernehmen - nicht weitergeben.</span></span>
+          </label>
+          <label class="check-row" style="align-self:start;margin-top:2px">
+            <input id="setBackupEncrypt" type="checkbox" />
+            <span data-i18n="set.backupEncrypt">Mit Passwort schützen</span>
           </label>
           <label><span data-i18n="set.trashList">Papierkorb</span>
             <div class="row">

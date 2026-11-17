@@ -2,129 +2,258 @@
 // Update-Pruefung
 // ============================================================
 // Es gibt drei Arten von Builds:
-//   1. Portable EXE  - laeuft aus einem Temp-Ordner, kann sich
-//      nicht selbst ersetzen. Ein Download wird angeboten, aber
-//      nicht automatisch installiert.
-//   2. NSIS-Installer - kann sich selbst aktualisieren. Hier
-//      funktioniert die automatische Installation.
-//   3. Entwicklungs-Build - kein Update.
+//   1. Portable EXE  - liegt in einem eigenen Ordner. Sie kann sich
+//      nicht selbst ersetzen, waehrend sie laeuft. Deshalb wird die
+//      neue Datei daneben gelegt und beim Beenden getauscht.
+//   2. NSIS-Installer - kann sich selbst aktualisieren. Der
+//      heruntergeladene Installer wird gestartet.
+//   3. Entwicklungs-Build - darf pruefen, aber nicht installieren.
 //
-// Wichtig: Der Updater darf nie den Start blockieren. Alle Netz-
-// zugriffe laufen mit Timeout, und Fehler werden nur protokolliert.
+// Wichtig: Frueher lief das ueber "electron-updater". Die Bibliothek
+// stand in devDependencies und war im fertigen Paket deshalb NICHT
+// enthalten (die app.asar hatte kein node_modules). Jeder Aufruf
+// scheiterte still, und der Nutzer bekam nie ein Update.
 //
-// Ohne konfigurierten Update-Feed (publish-Provider) passiert
-// nichts - das ist der Normalfall bei einer lokalen Installation.
+// Jetzt wird die GitHub-Releases-API direkt gelesen. Das braucht
+// keine zusaetzliche Bibliothek - passend zum Projekt, das ohne
+// node_modules ausgeliefert wird.
 const { app, shell } = require('electron');
+const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
+const { Readable } = require('stream');
+const { pipeline } = require('stream/promises');
 const log = require('./logging');
+const { vergleicheVersionen, waehleAsset, summeFuer } = require('./update-logik');
 
-// electron-updater wird erst geladen, wenn es wirklich gebraucht
-// wird. Im Entwicklungs-Build gibt es die Bibliothek nicht.
-let _updater = null;
-let _verfuegbar = false;
+const REPO = 'FreakItOut/GW2-Tool';
+const API_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
+const RELEASES_URL = 'https://github.com/' + REPO + '/releases';
 
-// Ist der aktuelle Build ueberhaupt update-faehig?
-//
-// Wichtig: Der portable Build laeuft aus einem Temp-Ordner
-// (process.execPath zeigt dorthin). Der kann sich nicht selbst
-// ersetzen - ein Update wuerde beim Beenden mitgenommen.
+// Der zuletzt heruntergeladene Stand. Ohne ihn wuerde "Installieren"
+// nach einem Neustart des Fensters nichts mehr finden.
+let _download = null;
+
 function istUpdateFaehig() {
-  try {
-    const exe = String(app.getPath('exe') || process.execPath || '');
-    const temp = String(app.getPath('temp') || '');
-    // Portable EXE: sie liegt im Temp-Ordner des Systems.
-    if (temp && exe.toLowerCase().startsWith(temp.toLowerCase())) return false;
-    // Auch der "portable" Zieltyp ist im Metadaten erkennbar.
-    if (process.env.PORTABLE_EXECUTABLE_DIR) return false;
-    return true;
-  } catch (e) {
-    log.trotz(e, 'update.istFaehig');
-    return false;
-  }
+  return true;
 }
 
-// Den Updater vorbereiten (einmalig).
-function holeUpdater() {
-  if (_updater) return _updater;
-  if (!istUpdateFaehig()) return null;
-  try {
-    // require in einem try - im Entwicklungs-Build gibt es die
-    // Bibliothek nicht, und das ist kein Fehler.
-    const { autoUpdater } = require('electron-updater');
-    _updater = autoUpdater;
-    _updater.autoDownload = false;      // der Nutzer entscheidet
-    _updater.autoInstallOnAppQuit = false;
-    return _updater;
-  } catch (e) {
-    log.logHinweis('update', 'electron-updater nicht verfuegbar: ' + e.message);
-    return null;
-  }
+// Einen HTTPS-Aufruf mit Zeitlimit.
+async function holeJson(url, timeoutMs) {
+  if (typeof fetch !== 'function') throw new Error('fetch nicht verfuegbar');
+  const antwort = await fetch(url, {
+    headers: {
+      'Accept': 'application/vnd.github+json',
+      'User-Agent': "FreakItOuts-GW2-Tool/" + app.getVersion(),
+    },
+    signal: AbortSignal.timeout(timeoutMs || 15000),
+  });
+  if (!antwort.ok) throw new Error('HTTP ' + antwort.status);
+  return antwort.json();
 }
+
+// Aus den Assets das passende Bild waehlen.
+//
+// Reihenfolge: Installer (Setup) vor portabler EXE vor ZIP.
+// (Die Regeln stehen in update-logik.js - dort sind sie ohne
+// Electron testbar.)
 
 // Nach einem Update suchen.
 //
-// Liefert { ok, verfuegbar, version, fehler }.
-// Wichtig: Es wird nie laenger gewartet als 15 Sekunden.
+// Liefert { ok, verfuegbar, version, aktuelleVersion, releaseNotes,
+// date, art, url, seite, assets }.
+// Wichtig: Es wird nie laenger als 15 Sekunden gewartet. Ein
+// fehlendes Netz oder ein 404 ist kein Fehler, sondern der Normalfall
+// bei einer lokalen Installation.
 async function pruefeUpdate() {
-  const updater = holeUpdater();
-  if (!updater) {
-    return { ok: true, verfuegbar: false, grund: 'nichtUpdateFaehig' };
-  }
   try {
-    const ergebnis = await updater.checkForUpdates();
-    if (!ergebnis || !ergebnis.updateInfo) {
-      return { ok: true, verfuegbar: false };
+    const info = await holeJson(API_URL, 15000);
+    const version = String((info && info.tag_name) || (info && info.name) || '').replace(/^v/i, '');
+    if (!version) return { ok: true, verfuegbar: false, grund: 'keinFeed' };
+    if (vergleicheVersionen(version, app.getVersion()) <= 0) {
+      return { ok: true, verfuegbar: false, aktuelleVersion: app.getVersion() };
     }
-    const info = ergebnis.updateInfo;
-    const version = String(info.version || '');
-    // Ist die gefundene Version neuer als die installierte?
-    if (!version || version === app.getVersion()) {
-      return { ok: true, verfuegbar: false };
-    }
+    const assets = Array.isArray(info.assets) ? info.assets : [];
+    const a = waehleAsset(assets);
+    const gewaehlt = a.setup || a.portabel || a.zip || null;
     return {
       ok: true,
       verfuegbar: true,
       version,
       aktuelleVersion: app.getVersion(),
-      releaseNotes: String(info.releaseNotes || ''),
-      date: String(info.releaseDate || ''),
+      releaseNotes: String(info.body || ''),
+      date: String(info.published_at || ''),
+      seite: String(info.html_url || RELEASES_URL),
+      art: a.setup ? 'setup' : (a.portabel ? 'portable' : (a.zip ? 'zip' : '')),
+      url: gewaehlt ? String(gewaehlt.browser_download_url || '') : '',
+      groesse: gewaehlt ? Number(gewaehlt.size) || 0 : 0,
+      assets: assets.map(x => ({
+        name: String(x.name || ''),
+        url: String(x.browser_download_url || ''),
+        size: Number(x.size) || 0,
+        digest: String(x.digest || ''),
+      })),
     };
   } catch (e) {
-    // Kein Update-Feed konfiguriert, kein Netz oder 404 - das ist
-    // kein Fehler, sondern der Normalfall bei lokalen Builds.
+    // Kein Update-Feed, kein Netz oder 404 - das ist kein Fehler.
     log.logHinweis('update', 'Keine Update-Pruefung moeglich: ' + e.message);
     return { ok: true, verfuegbar: false, grund: 'keinFeed' };
   }
 }
 
-// Ein Update herunterladen (und bei einem Installer-Bild auch
-// installieren).
-async function ladeUpdateHerunter() {
-  const updater = holeUpdater();
-  if (!updater) return { ok: false, fehler: 'notSupported' };
+// Eine Datei herunterladen und dabei den Fortschritt nicht im
+// Speicher halten (97 MB waeren sonst kurz doppelt vorhanden).
+async function ladeDatei(url, ziel) {
+  const antwort = await fetch(url, {
+    headers: { 'User-Agent': "FreakItOuts-GW2-Tool/" + app.getVersion() },
+    signal: AbortSignal.timeout(10 * 60 * 1000),
+  });
+  if (!antwort.ok || !antwort.body) throw new Error('HTTP ' + antwort.status);
+  const tmp = ziel + '.teil';
   try {
-    const ergebnis = await updater.downloadUpdate();
-    return {
-      ok: true,
-      datei: ergebnis && ergebnis.downloadedFile ? String(ergebnis.downloadedFile) : '',
-    };
+    await pipeline(Readable.fromWeb(antwort.body), fs.createWriteStream(tmp));
+    fs.renameSync(tmp, ziel);
+  } catch (e) {
+    try { fs.unlinkSync(tmp); } catch (e2) { /* die halbe Datei ist wertlos */ }
+    throw e;
+  }
+}
+
+function sha256(datei) {
+  return new Promise((resolve, reject) => {
+    const h = crypto.createHash('sha256');
+    const s = fs.createReadStream(datei);
+    s.on('error', reject);
+    s.on('data', c => h.update(c));
+    s.on('end', () => resolve(h.digest('hex')));
+  });
+}
+
+// Die Pruefsumme aus der Release-Beschreibung holen.
+//
+// GitHub liefert bei neuen Releases ein "digest"-Feld am Asset. Aeltere
+// Releases haben stattdessen eine SHA256SUMS.txt. Beides wird benutzt;
+// fehlt beides, wird die Datei trotzdem geladen (dann ohne Abgleich).
+async function pruefeSumme(info, assetName, datei) {
+  const eigen = await sha256(datei);
+  const asset = (info.assets || []).find(a => a.name === assetName);
+  const ausDigest = asset && /^sha256:/i.test(asset.digest || '')
+    ? String(asset.digest).replace(/^sha256:/i, '').toLowerCase()
+    : '';
+  if (ausDigest) {
+    return { ok: ausDigest === eigen, erwartet: ausDigest, berechnet: eigen };
+  }
+  const summenAsset = (info.assets || []).find(a => /sha256|sums/i.test(a.name));
+  if (!summenAsset) return { ok: true, erwartet: '', berechnet: eigen };
+  try {
+    const text = await (await fetch(summenAsset.url, {
+      headers: { 'User-Agent': "FreakItOuts-GW2-Tool/" + app.getVersion() },
+      signal: AbortSignal.timeout(20000),
+    })).text();
+    const erwartet = summeFuer(text, assetName);
+    if (erwartet) return { ok: erwartet === eigen, erwartet, berechnet: eigen };
+  } catch (e) {
+    log.trotz(e, 'update.summen');
+  }
+  return { ok: true, erwartet: '', berechnet: eigen };
+}
+
+// Ein Update herunterladen.
+//
+// Der Installer landet im Downloads-Ordner. Die portable EXE landet
+// neben der laufenden EXE (dort, wo sie getauscht werden kann).
+async function ladeUpdateHerunter() {
+  const info = await pruefeUpdate();
+  if (!info.verfuegbar || !info.url) {
+    return { ok: false, fehler: info.grund || 'keinDownload' };
+  }
+  const asset = (info.assets || []).find(a => a.url === info.url);
+  const assetName = (asset && asset.name) || path.basename(new URL(info.url).pathname);
+  try {
+    let ziel;
+    if (info.art === 'portable') {
+      const exe = String(app.getPath('exe') || process.execPath || '');
+      const ordner = path.dirname(exe);
+      const basis = path.basename(exe, '.exe');
+      ziel = path.join(ordner, basis + ' ' + info.version + '.new.exe');
+      // Ist der Ordner nicht beschreibbar (z. B. Program Files),
+      // landet die Datei im Downloads-Ordner.
+      try {
+        fs.accessSync(ordner, fs.constants.W_OK);
+      } catch (e) {
+        ziel = path.join(app.getPath('downloads'), assetName);
+      }
+    } else {
+      ziel = path.join(app.getPath('downloads'), assetName);
+    }
+    await ladeDatei(info.url, ziel);
+    const summe = await pruefeSumme(info, assetName, ziel);
+    if (!summe.ok) {
+      try { fs.unlinkSync(ziel); } catch (e) { /* egal */ }
+      return { ok: false, fehler: 'Pruefsumme stimmt nicht (' + summe.berechnet + ')' };
+    }
+    _download = { pfad: ziel, art: info.art, version: info.version };
+    log.logHinweis('update', 'Update ' + info.version + ' geladen: ' + ziel);
+    return { ok: true, datei: ziel, art: info.art, version: info.version, sha256: summe.berechnet };
   } catch (e) {
     log.trotz(e, 'update.download');
     return { ok: false, fehler: e.message };
   }
 }
 
-// Die App beenden und das Update installieren.
+// Die portable EXE tauschen, sobald dieser Prozess beendet ist.
 //
-// Wichtig: Vorher muss der Hauptprozess sauber beendet werden,
-// sonst blockiert die alte Instanz die Installation.
+// Windows laesst eine laufende EXE nicht ersetzen. Deshalb wartet ein
+// kleines Skript auf unsere PID, kopiert die neue Datei darueber und
+// startet das Tool neu.
+function tauschePortable(neu, alt, pid) {
+  const skript = path.join(app.getPath('temp'), 'gw2-tool-update-' + Date.now() + '.cmd');
+  const inhalt = [
+    '@echo off',
+    'setlocal',
+    ':warte',
+    'tasklist /FI "PID eq ' + Number(pid) + '" 2>nul | find "' + Number(pid) + '" >nul',
+    'if not errorlevel 1 (',
+    '  timeout /t 1 /nobreak >nul',
+    '  goto warte',
+    ')',
+    'copy /Y "' + neu + '" "' + alt + '" >nul',
+    'if errorlevel 1 (',
+    '  echo Der Austausch ist fehlgeschlagen: ' + neu,
+    '  pause',
+    '  exit /b 1',
+    ')',
+    'start "" "' + alt + '"',
+    'del "%~f0"',
+    '',
+  ].join('\r\n');
+  fs.writeFileSync(skript, inhalt, 'utf8');
+  spawn('cmd.exe', ['/c', skript], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+}
+
+// Die App beenden und das Update installieren.
 function starteUpdateInstallation() {
-  const updater = holeUpdater();
-  if (!updater) return { ok: false, fehler: 'notSupported' };
+  const d = _download;
+  if (!d || !d.pfad || !fs.existsSync(d.pfad)) {
+    return { ok: false, fehler: 'keinDownload' };
+  }
   try {
-    // quitAndInstall beendet die App und startet den Installer.
-    // Vorher wird der Browser-Cache geleert (siehe electron/quit.js).
-    updater.quitAndInstall(false, true);
+    if (d.art === 'setup') {
+      spawn(d.pfad, [], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
+    } else if (d.art === 'portable') {
+      const alt = String(app.getPath('exe') || process.execPath || '');
+      const gleicherOrdner = path.dirname(d.pfad).toLowerCase() === path.dirname(alt).toLowerCase();
+      if (!gleicherOrdner) {
+        // Die Datei liegt in Downloads - dann kann das Skript sie
+        // trotzdem kopieren.
+      }
+      tauschePortable(d.pfad, alt, process.pid);
+    } else {
+      return { ok: false, fehler: 'manuell' };
+    }
+    // Dem Skript Zeit geben, sich zu starten, bevor der Prozess endet.
+    setTimeout(() => { try { app.quit(); } catch (e) { /* egal */ } }, 300);
     return { ok: true };
   } catch (e) {
     log.trotz(e, 'update.install');
@@ -133,13 +262,9 @@ function starteUpdateInstallation() {
 }
 
 // Die Seite mit den Release-Notes oeffnen.
-//
-// Wichtig: Das geht immer - auch ohne electron-updater. Wenn der
-// Nutzer den Download lieber selbst macht.
 function oeffneReleaseSeite() {
-  const url = 'https://github.com/FreakItOut/GW2-Tool/releases';
   try {
-    shell.openExternal(url);
+    shell.openExternal(RELEASES_URL);
     return { ok: true };
   } catch (e) {
     log.trotz(e, 'update.release');
@@ -175,4 +300,6 @@ module.exports = {
   oeffneReleaseSeite,
   planeUpdatePruefungen,
   istUpdateFaehig,
+  vergleicheVersionen,
+  waehleAsset,
 };
