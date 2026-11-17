@@ -43,6 +43,18 @@ function waehleAsset(assets) {
   return { setup, portabel, zip, sums };
 }
 
+// Welches Asset passt zu DIESER Installation?
+//
+// Wichtig: Eine portable Installation darf nicht den Installer
+// herunterladen - sie kann ihn zwar starten, wuerde damit aber eine
+// zweite Installation anlegen. Umgekehrt soll eine installierte
+// Version den Installer bekommen, damit die Verknuepfungen stimmen.
+function waehleFuerInstallation(assets, portabel) {
+  const a = waehleAsset(assets);
+  if (portabel) return { asset: a.portabel || a.setup || a.zip, art: a.portabel ? 'portable' : (a.setup ? 'setup' : (a.zip ? 'zip' : '')) };
+  return { asset: a.setup || a.portabel || a.zip, art: a.setup ? 'setup' : (a.portabel ? 'portable' : (a.zip ? 'zip' : '')) };
+}
+
 // Eine SHA256SUMS-Zeile finden: "<hash>  <dateiname>".
 function summeFuer(text, dateiname) {
   const ziel = String(dateiname || '').trim();
@@ -54,4 +66,4 @@ function summeFuer(text, dateiname) {
   return '';
 }
 
-module.exports = { vergleicheVersionen, waehleAsset, summeFuer };
+module.exports = { vergleicheVersionen, waehleAsset, waehleFuerInstallation, summeFuer };

@@ -11,6 +11,7 @@ const assert = require('node:assert');
 const {
   vergleicheVersionen,
   waehleAsset,
+  waehleFuerInstallation,
   summeFuer,
 } = require('../electron/update-logik.js');
 
@@ -67,6 +68,27 @@ test('waehleAsset: leere oder fehlende Liste', () => {
   assert.deepStrictEqual(waehleAsset(null), {
     setup: undefined, portabel: undefined, zip: undefined, sums: undefined,
   });
+});
+
+test('waehleFuerInstallation: portable bekommt die portable EXE', () => {
+  const assets = [
+    { name: 'Tool Setup 1.2.0.exe' },
+    { name: 'Tool 1.2.0.exe' },
+    { name: 'Tool-1.2.0-win.zip' },
+  ];
+  const a = waehleFuerInstallation(assets, true);
+  assert.strictEqual(a.art, 'portable');
+  assert.strictEqual(a.asset.name, 'Tool 1.2.0.exe');
+});
+
+test('waehleFuerInstallation: installierte Version bekommt den Installer', () => {
+  const assets = [
+    { name: 'Tool Setup 1.2.0.exe' },
+    { name: 'Tool 1.2.0.exe' },
+  ];
+  const a = waehleFuerInstallation(assets, false);
+  assert.strictEqual(a.art, 'setup');
+  assert.strictEqual(a.asset.name, 'Tool Setup 1.2.0.exe');
 });
 
 test('summeFuer: findet die Zeile mit dem Dateinamen', () => {

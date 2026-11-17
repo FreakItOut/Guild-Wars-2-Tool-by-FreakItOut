@@ -25,7 +25,7 @@ const { spawn } = require('child_process');
 const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const log = require('./logging');
-const { vergleicheVersionen, waehleAsset, summeFuer } = require('./update-logik');
+const { vergleicheVersionen, waehleFuerInstallation, summeFuer } = require('./update-logik');
 
 const REPO = 'FreakItOut/GW2-Tool';
 const API_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
@@ -37,6 +37,32 @@ let _download = null;
 
 function istUpdateFaehig() {
   return true;
+}
+
+// Laeuft die App als portable EXE?
+//
+// electron-builder setzt PORTABLE_EXECUTABLE_DIR, wenn die portable
+// EXE sich entpackt. Fehlt die Variable (aeltere Builds), liegt die
+// EXE im Temp-Ordner.
+function istPortableInstallation() {
+  try {
+    if (process.env.PORTABLE_EXECUTABLE_DIR) return true;
+    const exe = String(app.getPath('exe') || '').toLowerCase();
+    const temp = String(app.getPath('temp') || '').toLowerCase();
+    return !!temp && !!exe && exe.startsWith(temp);
+  } catch (e) {
+    return false;
+  }
+}
+
+// Die echte portable EXE.
+//
+// Wichtig: app.getPath('exe') zeigt bei der portablen Version auf die
+// entpackte Kopie im Temp-Ordner. Der Austausch muss aber die Datei
+// treffen, die der Nutzer gestartet hat - die steht in
+// PORTABLE_EXECUTABLE_FILE.
+function portableExe() {
+  return String(process.env.PORTABLE_EXECUTABLE_FILE || app.getPath('exe') || process.execPath || '');
 }
 
 // Einen HTTPS-Aufruf mit Zeitlimit.
@@ -75,8 +101,8 @@ async function pruefeUpdate() {
       return { ok: true, verfuegbar: false, aktuelleVersion: app.getVersion() };
     }
     const assets = Array.isArray(info.assets) ? info.assets : [];
-    const a = waehleAsset(assets);
-    const gewaehlt = a.setup || a.portabel || a.zip || null;
+    const wahl = waehleFuerInstallation(assets, istPortableInstallation());
+    const gewaehlt = wahl.asset || null;
     return {
       ok: true,
       verfuegbar: true,
@@ -85,7 +111,7 @@ async function pruefeUpdate() {
       releaseNotes: String(info.body || ''),
       date: String(info.published_at || ''),
       seite: String(info.html_url || RELEASES_URL),
-      art: a.setup ? 'setup' : (a.portabel ? 'portable' : (a.zip ? 'zip' : '')),
+      art: wahl.art,
       url: gewaehlt ? String(gewaehlt.browser_download_url || '') : '',
       groesse: gewaehlt ? Number(gewaehlt.size) || 0 : 0,
       assets: assets.map(x => ({
@@ -173,7 +199,7 @@ async function ladeUpdateHerunter() {
   try {
     let ziel;
     if (info.art === 'portable') {
-      const exe = String(app.getPath('exe') || process.execPath || '');
+      const exe = portableExe();
       const ordner = path.dirname(exe);
       const basis = path.basename(exe, '.exe');
       ziel = path.join(ordner, basis + ' ' + info.version + '.new.exe');
@@ -242,12 +268,7 @@ function starteUpdateInstallation() {
     if (d.art === 'setup') {
       spawn(d.pfad, [], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
     } else if (d.art === 'portable') {
-      const alt = String(app.getPath('exe') || process.execPath || '');
-      const gleicherOrdner = path.dirname(d.pfad).toLowerCase() === path.dirname(alt).toLowerCase();
-      if (!gleicherOrdner) {
-        // Die Datei liegt in Downloads - dann kann das Skript sie
-        // trotzdem kopieren.
-      }
+      const alt = portableExe();
       tauschePortable(d.pfad, alt, process.pid);
     } else {
       return { ok: false, fehler: 'manuell' };
@@ -300,6 +321,6 @@ module.exports = {
   oeffneReleaseSeite,
   planeUpdatePruefungen,
   istUpdateFaehig,
+  istPortableInstallation,
   vergleicheVersionen,
-  waehleAsset,
 };
