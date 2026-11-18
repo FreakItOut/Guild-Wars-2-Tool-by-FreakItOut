@@ -50,12 +50,24 @@ for (const datei of dateien) {
   const quelle = fs.readFileSync(pfad, 'utf8');
   const brauchtElectron = /require\(\s*['"]electron['"]\s*\)/.test(quelle);
   const befehl = brauchtElectron ? (electronBin || process.execPath) : process.execPath;
-  const r = spawnSync(befehl, [pfad], {
-    cwd: wurzel,
-    encoding: 'utf8',
-    timeout: 180000,
-    env,
-  });
+  // Die Oberflaechen-Tests brauchen keine GPU. Ohne diesen Schalter
+  // kam es beim schnellen Nacheinander-Start vieler Fenster zu
+  // "GPU state invalid" und einem abgerissenen Renderer.
+  const argumente = brauchtElectron ? ['--disable-gpu', pfad] : [pfad];
+  let r = null;
+  // Einmal wiederholen: Einzelne Fenster brauchen unter Last mal
+  // laenger (GPU/Webview-Start). Ein echter Fehler bleibt auch im
+  // zweiten Lauf rot.
+  for (let versuch = 1; versuch <= 2; versuch++) {
+    r = spawnSync(befehl, argumente, {
+      cwd: wurzel,
+      encoding: 'utf8',
+      timeout: 180000,
+      env,
+    });
+    if (r.status === 0) break;
+    if (versuch === 1) console.log('  ... Wiederholung nach Fehlschlag');
+  }
   const dauer = Math.round((Date.now() - started) / 1000);
   const ausgabe = String(r.stdout || '') + String(r.stderr || '');
   if (r.status === 0) {

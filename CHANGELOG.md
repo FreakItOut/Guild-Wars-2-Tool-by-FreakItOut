@@ -54,6 +54,11 @@
   `gw2-tool-update.log` statt in einem unsichtbaren `pause`.
 
 ### Oberfläche
+- **Neues Erscheinungsbild**: Graphitflächen, Stahlgrau und das Falkenrot
+  aus dem Logo als einzige Akzentfarbe. Bahnschrift für Überschriften,
+  kompaktere Karten mit Statuskante, ruhigere Knopfhierarchie (nur die
+  Hauptaktion ist rot gefüllt), einreihige Reiterleiste, dezentes
+  Hex-Muster in der Kopfleiste und ein aufgeräumter Heller Modus.
 - **Tagesübersicht** in der Seitenleiste: Vault, Gold und Status aller
   Konten auf einen Blick - mit Häkchen für „Vault erledigt".
 - **Event-Timer als kleines, immer sichtbares Fenster** (`Immer im

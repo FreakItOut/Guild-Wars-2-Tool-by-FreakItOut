@@ -4,7 +4,7 @@
 // Das Local.dat-Verzeichnis liegt immer neben der EXE und wird vom Hauptprozess gesetzt.
 
 // ---- Farben (Theme) ----
-const DEFAULT_THEME = { accent: '#c41e1e', surface: '#0a0a0a' };
+const DEFAULT_THEME = { accent: '#d81f26', surface: '#0b0c0e' };
 
 // Mischt eine Farbe mit einem hellen Rot. Aus #c41e1e wird so #e04040 -
 // genau der zweite Akzentton aus dem Stylesheet.
@@ -24,11 +24,11 @@ function hellereVariante(hex, anteil) {
 }
 
 // Das aktuelle Theme. Wird beim Start aus der theme.json geladen.
-let _theme = { accent: '#c41e1e', surface: '#0a0a0a' };
+let _theme = { accent: '#d81f26', surface: '#0b0c0e' };
 
 // Die Grundfarbe des hellen Modus. Die uebrigen hellen Farben stehen
 // in styles.css unter "body.light-mode".
-const LIGHT_SURFACE = '#f4f1ee';
+const LIGHT_SURFACE = '#eef1f4';
 
 // Laeuft die Oberflaeche im hellen Modus?
 function istHellModus() {
@@ -73,8 +73,8 @@ function applyTheme(theme){
   const hell = istHellModus();
   root.style.setProperty('--bg', hell ? LIGHT_SURFACE : t.surface);
   // daraus eine leicht hellere Flaeche ableiten
-  root.style.setProperty('--panel', hell ? '#ffffff' : shade(t.surface, 1.22));
-  root.style.setProperty('--card', hell ? '#ffffff' : shade(t.surface, 1.45));
+  root.style.setProperty('--panel', hell ? '#ffffff' : shade(t.surface, 1.55));
+  root.style.setProperty('--card', hell ? '#ffffff' : shade(t.surface, 1.95));
 }
 
 function shade(hex, factor){
