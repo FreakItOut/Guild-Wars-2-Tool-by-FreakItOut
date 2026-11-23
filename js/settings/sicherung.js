@@ -80,7 +80,7 @@ if (btnRestoreBackup) {
       const auswahl = document.getElementById('setBackupListe');
       const gewaehlt = auswahl ? auswahl.value : '';
       if (!gewaehlt) { if (info) info.textContent = t('set.noBackup'); return; }
-      const treffer = sicherungen.find(s => s.name === gewaehlt);
+      const treffer = sicherungen.find(s => s.ordner === gewaehlt);
       if (!treffer) { if (info) info.textContent = t('set.noBackup'); return; }
       const ordner = treffer.ordner;
       // Wichtig: das ersetzt den aktuellen Stand - deshalb vorher

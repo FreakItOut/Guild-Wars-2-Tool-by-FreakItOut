@@ -28,7 +28,7 @@
     "test:built": "node tools/start-built.js",
     "test:manuell": "node tools/manuell-tests.js",
     "check:module": "node tools/check-module.js",
-    "check": "npm run check:types && npm run check:i18n && npm run lint && npm run check:module && npm test && npm run test:ui",
+    "check": "npm run check:types && npm run check:js && npm run check:i18n && npm run lint && npm run check:module && npm test && npm run test:ui",
     "clean": "node tools/clean.js",
     "publish:release": "node tools/veroeffentliche.js",
     "publish:github": "node tools/veroeffentliche-github.js --hochladen",

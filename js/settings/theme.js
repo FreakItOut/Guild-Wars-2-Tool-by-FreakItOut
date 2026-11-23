@@ -42,11 +42,12 @@ function setzeThemeModus(modus) {
     document.body.classList.toggle('light-mode', hell);
     document.body.classList.toggle('dark-mode', !hell);
   }
+  try { localStorage.setItem('gw2-theme-mode', hell ? 'light' : 'dark'); } catch (e) { /* gesperrt */ }
   const knopf = document.getElementById('btnThemeToggle');
   if (knopf) {
-    // Das Emoji zeigt die andere Richtung an: im dunklen Modus
-    // steht die Sonne (die den hellen Modus einschaltet).
-    knopf.textContent = hell ? '🌙' : '☀️';
+    // Das Symbol selbst schaltet CSS (Sonne/Mond) - der Knopf darf
+    // nicht per textContent ersetzt werden, sonst verschwinden die
+    // beiden SVGs.
     knopf.title = hell ? t('set.themeToDark') : t('set.themeToLight');
   }
   // Und die Farben neu setzen - die Flaeche haengt am Modus.
@@ -126,6 +127,22 @@ if (themeResetBtn) themeResetBtn.addEventListener('click', async () => {
   } catch (e) {
     logError('settings.dialog', e);
   }
+});
+
+// Farbvorgaben aus dem Logo.
+document.querySelectorAll('.theme-preset').forEach((knopf) => {
+  knopf.addEventListener('click', async () => {
+    const theme = {
+      accent: knopf.dataset.accent || DEFAULT_THEME.accent,
+      surface: knopf.dataset.surface || DEFAULT_THEME.surface,
+    };
+    applyTheme(theme);
+    applyThemeToInputs();
+    try {
+      await window.api.saveTheme({ ...theme, mode: istHellModus() ? 'light' : 'dark' });
+      appendLog(t('set.themeSaved'));
+    } catch (e) { logError('settings.dialog', e); }
+  });
 });
 
 

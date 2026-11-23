@@ -92,6 +92,7 @@ async function ladeTagesuebersicht(erzwingen) {
   }
   box.innerHTML = '<span class="muted small">' + esc(t('dash.loading')) + '</span>';
   const zeilen = [];
+  let ohneKey = 0;
   const heute = new Date().toISOString().slice(0, 10);
   const erledigt = (config && config.vaultDone && typeof config.vaultDone === 'object') ? config.vaultDone : {};
   // Nacheinander statt parallel: die GW2-API erlaubt 300 Anfragen je
@@ -113,6 +114,7 @@ async function ladeTagesuebersicht(erzwingen) {
           + '<span class="muted small">' + esc(teile.join(' · ') || '–') + '</span></div>');
       } else {
         const grund = (r && r.code === 'kein-key') ? t('dash.noKey') : t('dash.error');
+        if (r && r.code === 'kein-key') ohneKey++;
         zeilen.push('<div class="daily-row"><button type="button" class="daily-done" data-id="' + esc(acc.id || '') + '"'
           + ' aria-label="' + esc(t('dash.markDone')) + '">' + (haken ? '☑' : '☐') + '</button>'
           + '<strong>' + esc(name) + '</strong>'
@@ -123,6 +125,17 @@ async function ladeTagesuebersicht(erzwingen) {
         + '<span class="muted small">' + esc(t('dash.error')) + '</span></div>');
       logError('uebersicht.laden', e);
     }
+  }
+  if (ohneKey === konten.length) {
+    const text = konten.length === 1
+      ? t('dash.noKeyOne')
+      : t('dash.noKeyMany').replace('{count}', konten.length);
+    box.innerHTML = '<div class="daily-row daily-hint"><span>' + esc(text)
+      + '</span><button type="button" class="btn btn-sm" id="dailySettings">' + esc(t('dash.openSettings')) + '</button></div>';
+    _dailyZeit = Date.now();
+    _dailyLaeuft = false;
+    if (knopf) knopf.disabled = false;
+    return;
   }
   box.innerHTML = zeilen.join('');
   _dailyZeit = Date.now();
@@ -146,6 +159,10 @@ function initUebersicht() {
   if (dailyBox && !dailyBox.dataset.gebunden) {
     dailyBox.dataset.gebunden = '1';
     dailyBox.addEventListener('click', async (e) => {
+      if (e.target.closest('#dailySettings')) {
+        try { if (typeof openSettings === 'function') openSettings(); } catch (err) { logError('uebersicht.laden', err); }
+        return;
+      }
       const knopf = e.target.closest('.daily-done');
       if (!knopf) return;
       const id = knopf.dataset.id;

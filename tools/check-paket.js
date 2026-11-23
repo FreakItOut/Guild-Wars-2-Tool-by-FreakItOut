@@ -43,6 +43,9 @@ const PFLICHT = [
   [/\/lang\/de\.json$/, 'lang/de.json'],
   [/\/lang\/en\.json$/, 'lang/en.json'],
   [/\/js\/app\.js$/, 'js/app.js'],
+  [/\/js\/tabbar\.js$/, 'js/tabbar.js'],
+  [/\/js\/boot-theme\.js$/, 'js/boot-theme.js'],
+  [/\/js\/settings\/sicherung\.js$/, 'js/settings/sicherung.js'],
 ];
 for (const [muster, name] of PFLICHT) {
   if (!hat(muster)) fehler.push('fehlt im Paket: ' + name);

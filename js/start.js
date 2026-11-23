@@ -421,6 +421,21 @@ async function startTheme() {
   try {
     const t = await window.api.loadTheme();
     if (t && t.theme) {
+      // Alte Standardfarben auf die neue Logo-Palette heben. Eigene
+      // Akzentfarben bleiben unangetastet.
+      const altAccent = String(t.theme.accent || '').toLowerCase();
+      const altSurface = String(t.theme.surface || '').toLowerCase();
+      if (altAccent === '#c41e1e' && altSurface === '#0a0a0a') {
+        t.theme.accent = '#d81f26';
+        t.theme.surface = '#0b0c0e';
+        try {
+          await window.api.saveTheme({
+            accent: t.theme.accent,
+            surface: t.theme.surface,
+            mode: t.theme.mode === 'light' ? 'light' : 'dark',
+          });
+        } catch (e) { logError('app.start.theme', e); }
+      }
       // Wichtig: erst den Modus setzen, dann die Farben.
       // applyTheme() richtet sich nach dem Modus (im hellen Modus
       // waere die dunkle Grundfarbe ein schwarzer Fleck).

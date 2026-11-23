@@ -120,7 +120,11 @@ for (const m of c.matchAll(/const\s+([A-Za-z_$][\w$]*)\s*=\s*_\w+\.(\w+)\s*;/g))
 
 // Welche exportierten Namen werden nicht geholt?
 let fehler = 0;
+// Module, deren Rueckgabe nur intern benutzt wird (Fenster registrieren
+// ihre IPC-Handler selbst).
+const NUR_INTERN = new Set(['palette', 'mini']);
 for (const [modul, namen] of modulNamen) {
+  if (NUR_INTERN.has(modul)) continue;
   const imModul = new Set();
   const text = fs.readFileSync(path.join(ordner, modul + '.js'), 'utf8');
   for (const m of text.matchAll(/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/g)) imModul.add(m[1]);

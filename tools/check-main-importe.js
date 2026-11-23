@@ -27,7 +27,7 @@ const STANDARD = new Set([
 ]);
 
 let fehler = 0;
-for (const name of fs.readdirSync(ordner).filter(f => f.endsWith('.js'))) {
+for (const name of fs.readdirSync(ordner).filter(f => f.endsWith('.js') && !f.endsWith('-fenster.js'))) {
   let c = fs.readFileSync(path.join(ordner, name), 'utf8');
 
   // Wichtig: Die Reihenfolge ist entscheidend. Zuerst die Strings

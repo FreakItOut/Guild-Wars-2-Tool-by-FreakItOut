@@ -395,19 +395,19 @@ function htmlKarte(acc, isRunning, st) {
         <div class="card-actions">
           <button class="btn btn-primary btn-sm" data-action="start" ${isRunning?'disabled':''}>${esc(t('acc.start'))}</button>
           ${(!isRunning && laeuftAnderesKonto(acc)) ? `<button class="btn btn-sm" data-action="switch" title="${esc(t('acc.switchTitle'))}">${esc(t('acc.switch'))}</button>` : ''}
-          <button class="btn btn-sm" data-action="setup" ${isRunning?'disabled':''}>${esc(t('acc.setup'))}</button>
           <button class="btn btn-danger btn-sm" data-action="stop" ${isRunning?'':'disabled'}>${esc(t('acc.stop'))}</button>
-          <!-- Und der harte Notausgang: ein haengendes GW2
-               beenden. Sonst muss der Nutzer den Task-Manager
-               nehmen - das Tool verweigert sonst jeden Start. -->
-          <button class="btn btn-sm btn-danger" data-action="kill" title="${esc(t('acc.killTitle'))}">${esc(t('acc.kill'))}</button>
-          <!-- Wichtig: der Neustart. Nach einem Absturz muss man
-               nicht erst stoppen und dann wieder starten. -->
-          ${isRunning ? `<button class="btn btn-sm" data-action="restart" title="${esc(t('acc.restartTitle'))}">${esc(t('acc.restart'))}</button>` : ''}
-          <button class="btn btn-sm" data-action="health" title="${esc(t('acc.healthTitle'))}">${esc(t('acc.health'))}</button>
-          ${acc.passwordEnc ? `<button class="btn btn-sm" data-action="copypw" title="${esc(t('acc.pwCopyTitle'))}">🔑</button>` : ''}
-          <button class="btn btn-sm" data-action="edit">${esc(t('acc.edit'))}</button>
-          <button class="btn btn-sm" data-action="del">${esc(t('acc.delete'))}</button>
+          <details class="acc-more">
+            <summary class="btn btn-sm" title="${esc(t('acc.more'))}" aria-label="${esc(t('acc.more'))}">…</summary>
+            <div class="acc-more-menu">
+              <button class="btn btn-sm" data-action="setup" ${isRunning?'disabled':''}>${esc(t('acc.setup'))}</button>
+              <button class="btn btn-sm btn-danger" data-action="kill" title="${esc(t('acc.killTitle'))}">${esc(t('acc.kill'))}</button>
+              ${isRunning ? `<button class="btn btn-sm" data-action="restart" title="${esc(t('acc.restartTitle'))}">${esc(t('acc.restart'))}</button>` : ''}
+              <button class="btn btn-sm" data-action="health" title="${esc(t('acc.healthTitle'))}">${esc(t('acc.health'))}</button>
+              ${acc.passwordEnc ? `<button class="btn btn-sm" data-action="copypw" title="${esc(t('acc.pwCopyTitle'))}">${esc(t('acc.copyPw'))}</button>` : ''}
+              <button class="btn btn-sm" data-action="edit">${esc(t('acc.edit'))}</button>
+              <button class="btn btn-sm" data-action="del">${esc(t('acc.delete'))}</button>
+            </div>
+          </details>
         </div>
       </div>`;
 }
@@ -519,7 +519,12 @@ function renderAccounts(){
   }
 
   if (!all.length) {
-    accountListEl.innerHTML = t('acc.empty');
+    accountListEl.innerHTML = '<div class="acc-empty">'
+      + '<div class="acc-empty-mark" aria-hidden="true">⬡</div>'
+      + '<h3>' + esc(t('acc.emptyTitle')) + '</h3>'
+      + '<p class="muted">' + esc(t('acc.empty')) + '</p>'
+      + '<button type="button" class="btn btn-primary" id="btnEmptyAdd">' + esc(t('acc.emptyAdd')) + '</button>'
+      + '</div>';
     accountListEl.dataset.leer = '1';
     return;
   }
@@ -634,6 +639,10 @@ function renderAccounts(){
   if (!accountListEl.dataset.gebunden) {
     accountListEl.dataset.gebunden = '1';
     accountListEl.addEventListener('click', (e) => {
+      if (e.target.closest('#btnEmptyAdd')) {
+        openAccountModal(null);
+        return;
+      }
       const btn = e.target.closest('button[data-action]');
       if (!btn || btn.disabled) return;
       const card = btn.closest('.account-card');

@@ -59,6 +59,21 @@
   kompaktere Karten mit Statuskante, ruhigere Knopfhierarchie (nur die
   Hauptaktion ist rot gefüllt), einreihige Reiterleiste, dezentes
   Hex-Muster in der Kopfleiste und ein aufgeräumter Heller Modus.
+- **Reiterleiste mit Pfeilen und Mausrad**: Die hinteren Reiter sind
+  jetzt sichtbar erreichbar.
+- **Kontokarten aufgeräumt**: Start/Stopp/Wechseln bleiben sichtbar,
+  alles andere liegt im „…“-Menü.
+- **Leerzustand mit Aktion**: Ohne Konten gibt es ein gestaltetes Feld
+  mit direktem „+ Konto“-Knopf.
+- **Inline-SVG-Icons** statt Emojis in der Kopfleiste.
+- **Theme-Vorgaben** (Falkenrot, Tiefrot, Glutrot) und Migration der
+  alten Standardfarben auf die neue Palette.
+- **Heller Modus ohne Aufblitzen**: Der Modus wird vor dem ersten
+  Zeichnen aus `localStorage` gesetzt; `color-scheme` passt native
+  Steuerelemente an.
+- **Responsive**: Eventzeilen stapeln unter 900/600 px, Einstellungen
+  werden unter 760 px einspaltig; ein eigener Layout-Test prüft das.
+- **Kleine Schriftgrößen** angehoben (Badges, Metazeilen).
 - **Tagesübersicht** in der Seitenleiste: Vault, Gold und Status aller
   Konten auf einen Blick - mit Häkchen für „Vault erledigt".
 - **Event-Timer als kleines, immer sichtbares Fenster** (`Immer im
@@ -75,6 +90,10 @@
   Profile, Sicherungen und Caches nach zwei Rückfragen.
 - Ein Preisalarm lässt sich **einzeln** entfernen, auch wenn für denselben
   Artikel ein Alarm in beide Richtungen existiert.
+- Gleichnamige Sicherungen aus zwei Ordnern sind jetzt unterscheidbar
+  (der volle Pfad ist der Wert; der Ordnername steht in der Anzeige).
+- Manifest-Dateien verschlüsselter Sicherungen werden bei der
+  Aufbewahrung mit gelöscht; verwaiste Sidecars räumt der Start auf.
 - Der Sammelbericht öffnet den Ordner wieder (der Pfad liegt in
   Dokumente und war von der Allowlist ausgeschlossen).
 - Die Befehlspalette ist jetzt auch auf Englisch (Titel, Suche,
@@ -102,7 +121,9 @@
   `electron-updater` wäre damit sofort aufgefallen.
 - `npm run publish:github` sammelt alle Artefakte und lädt sie hoch.
 - Neue Tests: streamendes ZIP, verschlüsselte Sicherung mit einzelnem
-  Profil, Mini-Fenster des Event-Timers.
+  Profil, Mini-Fenster des Event-Timers, Layout bei 1280/900/600 px.
+- `check:js` läuft jetzt auch in `npm run check`.
+- Ein Tag-Release-Workflow baut und veröffentlicht über GitHub Actions.
 
 ### API
 - Antworten werden über **ETag** zwischengespeichert; bei 429 und

@@ -8,7 +8,7 @@
 // normalen Symbolen zu unterscheiden. Ohne sie wuerde er jedes
 // Symbol als "unbekannt" melden.
 //
-// Erzeugt aus 31 Dateien.
+// Erzeugt aus 33 Dateien.
 window.__gw2Symbole = {
   // gemeinsam.js
   'groesseText': true, 'neueId': true, 'profilName': true,
@@ -71,6 +71,8 @@ window.__gw2Symbole = {
   'startWebTabs': true, 'startZwischenablage': true, 'starten': true,
   // app.js
   'init': true, 'initSafe': true,
+  // tabbar.js
+  'initTabbar': true,
   // core/logging.js
   'ERROR_LOG_KEY': true, 'MAX_LOG_ENTRIES': true, '_logErrorTiefe': true, 'logError': true,
   // core/modals.js

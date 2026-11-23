@@ -26,7 +26,7 @@ const DATEIEN = [
   'gemeinsam.js', 'i18n.js', 'core.js', 'accounts.js', 'setup.js',
   'settings.js', 'browsers.js', 'uebersicht.js', 'alerts.js', 'addons.js',
   'befehlspalette.js', 'eventtimer-logik.js', 'eventtimer.js',
-  'shortcuts.js', 'start.js', 'app.js',
+  'shortcuts.js', 'start.js', 'app.js', 'tabbar.js', 'boot-theme.js',
   'core/logging.js', 'core/modals.js', 'core/webviews.js',
   'core/farm.js', 'core/protokoll.js', 'core/konto.js',
   'settings/dialog.js', 'settings/suche.js', 'settings/update.js', 'settings/daten.js',

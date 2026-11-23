@@ -44,7 +44,9 @@ const alt = new Date(Date.now() - 40 * 24 * 3600 * 1000);
 const p2 = (n) => String(n).padStart(2, '0');
 const altName = `automationsprotokoll-${alt.getFullYear()}-${p2(alt.getMonth() + 1)}-${p2(alt.getDate())}.txt`;
 fs.writeFileSync(path.join(datenDir, altName), 'alt', 'utf8');
-fs.writeFileSync(path.join(datenDir, 'automationsprotokoll-2026-10-20.txt'), 'heute', 'utf8');
+const heuteDatum = new Date();
+const heuteName = `automationsprotokoll-${heuteDatum.getFullYear()}-${p2(heuteDatum.getMonth() + 1)}-${p2(heuteDatum.getDate())}.txt`;
+fs.writeFileSync(path.join(datenDir, heuteName), 'heute', 'utf8');
 fs.writeFileSync(path.join(datenDir, 'wichtig.txt'), 'nicht anfassen', 'utf8');
 
 require(path.join(wurzel, 'electron', 'main.js'));
@@ -56,7 +58,7 @@ app.whenReady().then(async () => {
   pruef('die alte Protokolldatei ist weg', !fs.existsSync(path.join(datenDir, altName)),
     altName);
   pruef('die aktuelle Protokolldatei bleibt',
-    fs.existsSync(path.join(datenDir, 'automationsprotokoll-2026-10-20.txt')));
+    fs.existsSync(path.join(datenDir, heuteName)));
   pruef('fremde Dateien bleiben unangetastet',
     fs.existsSync(path.join(datenDir, 'wichtig.txt')));
 

@@ -258,7 +258,16 @@ function raeumeTempAuf() {
     try { namen = fs.readdirSync(basis); } catch (e) { continue; }
     for (const name of namen) {
       if (!/\.(teil-.*|deflate|klar.*|probe|bau.*)$/i.test(name)
-        && !/^\.restore-\d+$/i.test(name)) continue;
+        && !/^\.restore-\d+$/i.test(name)) {
+        // Verwaiste Sidecar-Dateien (die ZIP wurde geloescht).
+        if (/\.manifest\.json$/i.test(name)) {
+          const zipName = name.replace(/\.manifest\.json$/i, '');
+          if (!fs.existsSync(path.join(basis, zipName))) {
+            try { fs.unlinkSync(path.join(basis, name)); entfernt++; } catch (e) { /* egal */ }
+          }
+        }
+        continue;
+      }
       try { fs.rmSync(path.join(basis, name), { recursive: true, force: true }); entfernt++; }
       catch (e) { /* gesperrt - beim naechsten Start */ }
     }
@@ -530,6 +539,7 @@ async function automatischeSicherung() {
     const autos = liste().filter(s => s.name.indexOf('auto-') === 0);
     for (let i = 0; i < autos.length - max; i++) {
       try { fs.unlinkSync(autos[i].ordner); } catch (e) { /* nicht erreichbar */ }
+      try { fs.unlinkSync(autos[i].ordner + '.manifest.json'); } catch (e) { /* Sidecar */ }
     }
     return r;
   } catch (e) {

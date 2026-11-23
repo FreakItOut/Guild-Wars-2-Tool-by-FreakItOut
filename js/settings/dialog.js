@@ -18,7 +18,7 @@ async function fuelleRestoreProfile() {
   const liste = document.getElementById('setBackupListe');
   const ziel = document.getElementById('setRestoreProfil');
   if (!liste || !ziel) return;
-  const treffer = _sicherungen.find(s => s.name === liste.value);
+  const treffer = _sicherungen.find(s => s.ordner === liste.value);
   const alles = '<option value="">' + esc(t('set.restoreAll')) + '</option>';
   if (!treffer) { ziel.innerHTML = alles; return; }
   if (treffer.verschluesselt) {
@@ -47,7 +47,12 @@ function fuelleAuswahllisten(){
         // "2026-10-22T13-05-00"). Der volle Name war so lang, dass
         // das Auswahlfeld die Spalte sprengte und die Knoepfe daneben
         // ueber den Rahmen schoben.
-        ? sicherungen.map(s => `<option value="${esc(s.name)}">${esc(kurzSicherungsname(s.name))}</option>`).join('')
+        ? sicherungen.map(s => {
+            const teile = String(s.ordner || '').split(/[\\/]/).filter(Boolean);
+            const ordnerName = teile.length > 1 ? teile[teile.length - 2] : '';
+            const label = kurzSicherungsname(s.name) + (ordnerName ? ' · ' + ordnerName : '');
+            return `<option value="${esc(s.ordner)}">${esc(label)}</option>`;
+          }).join('')
         : `<option value="">${esc(t('set.noBackup'))}</option>`;
       fuelleRestoreProfile();
     }).catch((e) => {
