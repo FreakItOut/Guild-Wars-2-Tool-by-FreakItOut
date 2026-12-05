@@ -39,6 +39,15 @@ function fehler(text) {
   process.exit(1);
 }
 
+// GitHub ersetzt beim Asset-Upload Leerzeichen durch Punkte. Im
+// publish-Ordner und in SHA256SUMS.txt muss deshalb derselbe Name
+// stehen, den die Release-Seite spaeter zeigt - sonst findet
+// electron/update-logik.js summeFuer() keinen Eintrag und die
+// Pruefsummenpruefung wird still uebersprungen.
+function githubName(name) {
+  return String(name || '').replace(/ /g, '.');
+}
+
 // Die Artefakte, die zu einem Release gehoeren.
 // Bewusst ueber die Endung gesucht: electron-builder aendert die
 // Schreibweise je nach Target ("Setup" gross, ZIP klein).
@@ -51,7 +60,7 @@ function sammleArtefakte() {
     try { st = fs.statSync(voll); } catch (e) { continue; }
     if (!st.isFile()) continue;
     if (/\.(exe|zip|blockmap)$/i.test(name) && !/builder-(debug|effective-config)/i.test(name)) {
-      out.push({ name, voll, groesse: st.size });
+      out.push({ name, releaseName: githubName(name), voll, groesse: st.size });
     }
   }
   // Die portable EXE steckt bei electron-builder je nach Target direkt
@@ -122,20 +131,40 @@ async function main() {
   if (!artefakte.length) fehler('keine Artefakte fuer Version ' + version + ' in dist/ gefunden.');
   if (trocken) {
     console.log('Trockenlauf - gefunden:');
-    for (const a of artefakte) console.log('  ' + a.name + '  ' + a.groesse + ' Bytes');
+    for (const a of artefakte) {
+      const name = a.releaseName || githubName(a.name);
+      const hinweis = name === a.name ? '' : '  (Release-Name)';
+      console.log('  ' + name + '  ' + a.groesse + ' Bytes' + hinweis);
+    }
     return;
   }
+
+  // Zwei lokale Namen duerfen nicht auf denselben Release-Namen
+  // fallen - sonst wuerde eine Datei die andere ueberschreiben.
+  const namen = new Set();
+  for (const a of artefakte) {
+    const name = a.releaseName || githubName(a.name);
+    if (namen.has(name)) fehler('zwei Artefakte ergeben denselben Release-Namen: ' + name);
+    namen.add(name);
+  }
+
   fs.mkdirSync(zielOrdner, { recursive: true });
   const zeilen = [];
+  const dateien = [];
   for (const a of artefakte) {
-    const ziel = path.join(zielOrdner, a.name);
+    // Die lokale dist-Datei bleibt unveraendert; nur die Kopie im
+    // publish-Ordner bekommt den Namen, den GitHub speichert.
+    const name = a.releaseName || githubName(a.name);
+    const ziel = path.join(zielOrdner, name);
     fs.copyFileSync(a.voll, ziel);
     const summe = await sha256(ziel);
-    zeilen.push(summe + '  ' + a.name);
-    console.log('  ' + a.name + '  ' + summe.slice(0, 16) + ' …');
+    zeilen.push(summe + '  ' + name);
+    dateien.push(ziel);
+    console.log('  ' + name + '  ' + summe.slice(0, 16) + ' …');
   }
   const summenDatei = path.join(zielOrdner, 'SHA256SUMS.txt');
   fs.writeFileSync(summenDatei, zeilen.join('\r\n') + '\r\n', 'utf8');
+  dateien.push(summenDatei);
   console.log('\nGesammelt in ' + zielOrdner);
 
   if (!hochladen) {
@@ -170,12 +199,9 @@ async function main() {
   if (p.status !== 0) fehler('git push ' + tag + ' ist fehlgeschlagen: ' + String(p.stderr || ''));
 
   const vorhanden = spawnSync('gh', ['release', 'view', tag], { encoding: 'utf8' });
-  const dateien = fs.readdirSync(zielOrdner)
-    .filter(n => n !== 'RELEASE_NOTES.md')
-    .map(n => path.join(zielOrdner, n));
   // Release-Notes nur fuer die aktuelle Version - nicht das ganze
   // Changelog. Die Datei liegt neben den Artefakten, wird aber nicht
-  // mit hochgeladen (deshalb erst nach "dateien" schreiben).
+  // mit hochgeladen ("dateien" enthaelt nur Artefakte und Summen).
   const notesDatei = path.join(zielOrdner, 'RELEASE_NOTES.md');
   fs.writeFileSync(notesDatei, notesFuerVersion() + '\n', 'utf8');
   const gemeinsam = ['--repo', repo];
@@ -198,4 +224,10 @@ async function main() {
   console.log('\nFertig: ' + repoUrl + '/releases/tag/' + tag);
 }
 
-main().catch(e => fehler(e.message));
+// Beim direkten Aufruf starten; beim Import aus einem Test (z. B. fuer
+// githubName) bleibt das Modul ohne Nebenwirkungen.
+if (require.main === module) {
+  main().catch(e => fehler(e.message));
+}
+
+module.exports = { githubName };

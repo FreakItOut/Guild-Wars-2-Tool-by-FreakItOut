@@ -24,6 +24,11 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
+      # ev-daten.js und item-index.json werden nicht eingecheckt.
+      # "npm run check" und die Tests brauchen beide Dateien.
+      - name: Erzeugte Dateien vorbereiten
+        run: node tools/start-vorbereiten.js
+
       - name: Prüfen
         run: npm run check
         env:

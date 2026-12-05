@@ -173,7 +173,7 @@ On top of that:
 
 ### Installation
 
-1. Download `Guild Wars 2 Tool by FreakItOut 1.2.0.exe`.
+1. Download `Guild.Wars.2.Tool.by.FreakItOut.1.2.0.exe`.
 2. **Extract it somewhere** (e.g. `C:\Programs\GuildWars2Tool`).
 3. Double-click the EXE.
 
@@ -182,7 +182,7 @@ everything next to itself: `config.json`, the profiles, the logs and
 the backups. If you copy the folder to another computer, everything
 comes along.
 
-> **Alternative:** `Guild Wars 2 Tool by FreakItOut Setup 1.2.0.exe` installs
+> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.2.0.exe` installs
 > the tool with an installer. That version can update itself.
 
 ### First steps

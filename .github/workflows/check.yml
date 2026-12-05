@@ -21,6 +21,12 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
+      # ev-daten.js und item-index.json stehen nicht im Repository.
+      # Ohne diesen Schritt fehlen sie im frischen Clone und Tests
+      # brechen mit ENOENT ab.
+      - name: Erzeugte Dateien vorbereiten
+        run: node tools/start-vorbereiten.js
+
       - name: Typprüfung
         run: npm run check:types
 
