@@ -42,13 +42,25 @@ app.whenReady().then(async () => {
     const warte = (ms) => new Promise(x => setTimeout(x, ms));
 
     // Ist das Element wirklich sichtbar (nicht nur im DOM)?
-    const sichtbar = (el) => {
+    //
+    // Wichtig: zuerst hinscrollen - so wie ein Nutzer es auch tun
+    // wuerde. Auf dem CI-Runner ist das Fenster kleiner (Taskleiste),
+    // dadurch lag z.B. die Uebersicht unterhalb des sichtbaren
+    // Bereichs. Geprueft wird danach die Schnittmenge mit dem
+    // Viewport, nicht ob das Element vollstaendig hineinpasst: ein
+    // grosses Element ist am Rand angeschnitten trotzdem bedienbar.
+    const sichtbar = async (el) => {
       if (!el) return false;
+      try { el.scrollIntoView({ block: 'center', inline: 'nearest' }); } catch (e) { /* egal */ }
+      await warte(250);
       const b = el.getBoundingClientRect();
       if (b.width <= 0 || b.height <= 0) return false;
-      if (b.top < 0 || b.bottom > window.innerHeight + 1) return false;
-      if (b.left < 0 || b.right > window.innerWidth + 1) return false;
-      const p = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      const links = Math.max(0, b.left);
+      const rechts = Math.min(window.innerWidth, b.right);
+      const oben = Math.max(0, b.top);
+      const unten = Math.min(window.innerHeight, b.bottom);
+      if (rechts <= links || unten <= oben) return false;
+      const p = document.elementFromPoint((links + rechts) / 2, (oben + unten) / 2);
       return !!p && (p === el || el.contains(p) || p.contains(el));
     };
 
@@ -61,7 +73,7 @@ app.whenReady().then(async () => {
     //    Hinweis erscheinen (nicht dauerhaft "Wird geladen ...").
     const dash = document.getElementById('dashBox');
     r.dashDa = !!dash;
-    r.dashSichtbar = sichtbar(dash);
+    r.dashSichtbar = await sichtbar(dash);
     for (let i = 0; i < 30; i++) {
       if (dash && dash.textContent.indexOf('API') >= 0) break;
       await warte(200);
@@ -74,7 +86,7 @@ app.whenReady().then(async () => {
     await warte(900);
     const alarmKarte = document.getElementById('alertListe');
     r.alarmKarteDa = !!alarmKarte;
-    r.alarmKarteSichtbar = sichtbar(alarmKarte);
+    r.alarmKarteSichtbar = await sichtbar(alarmKarte);
     for (let i = 0; i < 15; i++) {
       if (alarmKarte && alarmKarte.textContent.trim()) break;
       await warte(200);
@@ -96,7 +108,7 @@ app.whenReady().then(async () => {
     const addonBtn = document.getElementById('btnAddonCheck');
     r.addonKarteDa = !!addonKarte && !!addonKarte.closest('.feature-card');
     // Die Liste ist anfangs leer (kein Netzwerk) - sichtbar ist der Knopf.
-    r.addonKarteSichtbar = sichtbar(addonBtn);
+    r.addonKarteSichtbar = await sichtbar(addonBtn);
     r.addonBtnDa = !!addonBtn;
     r.addonText = addonKarte ? addonKarte.textContent.trim() : 'fehlt';
 
@@ -147,7 +159,7 @@ app.whenReady().then(async () => {
     // pruefen, ob das Feld wirklich bedienbar ist.
     if (abschnitt) abschnitt.scrollIntoView({ block: 'center' });
     await warte(250);
-    r.setDiscordSichtbar = sichtbar(abschnitt);
+    r.setDiscordSichtbar = await sichtbar(abschnitt);
     // Dialog wieder schliessen (ohne Speichern).
     const abbrechen = document.getElementById('setCancel');
     if (abbrechen) abbrechen.click();
@@ -176,39 +188,46 @@ app.whenReady().then(async () => {
   console.log('\n=== Ergebnis ===');
   console.log(JSON.stringify(out, null, 2));
 
-  const ok = out.dashDa === true
-    && out.dashSichtbar === true
-    && out.dashText.indexOf('API') >= 0
-    && out.alarmKarteDa === true
-    && out.alarmKarteSichtbar === true
-    && out.alarmText.indexOf('Noch kein Alarm') >= 0
-    && out.alarmInfo.length > 0
-    && out.alarmConfig === '[]'
-    && out.addonKarteDa === true
-    && out.addonKarteSichtbar === true
-    && out.addonBtnDa === true
-    && out.zoomTrade === 1.5
-    && out.zoomAddonUnveraendert === true
-    && out.zoomSchluessel === '1.5'
-    && out.zoomBuilds === 1.25
-    && out.zoomGlobal === null
-    && out.grenzeStandard === 3
-    && out.grenzeFuenf === 5
-    && out.grenzeOben === 6
-    && out.grenzeUnten === 1
-    && out.getUrlFehler === ''
-    && out.getUrlLeer === ''
-    && out.settingFelder.length === 0
-    && out.setKeepAlive === '3'
-    && out.setUnload === '0'
-    && out.keinUpdate === true
-    && out.setDiscordSichtbar === true
-    && out.settingsZu === true
-    && out.paletteOffen === true;
+  // Jede Bedingung einzeln - damit im CI-Log sofort steht, WELCHE
+  // Pruefung gescheitert ist und nicht nur "irgendetwas".
+  const bedingungen = {
+    dashDa: out.dashDa === true,
+    dashSichtbar: out.dashSichtbar === true,
+    dashTextApi: out.dashText.indexOf('API') >= 0,
+    alarmKarteDa: out.alarmKarteDa === true,
+    alarmKarteSichtbar: out.alarmKarteSichtbar === true,
+    alarmText: out.alarmText.indexOf('Noch kein Alarm') >= 0,
+    alarmInfo: out.alarmInfo.length > 0,
+    alarmConfigLeer: out.alarmConfig === '[]',
+    addonKarteDa: out.addonKarteDa === true,
+    addonKarteSichtbar: out.addonKarteSichtbar === true,
+    addonBtnDa: out.addonBtnDa === true,
+    zoomTrade: out.zoomTrade === 1.5,
+    zoomAddonUnveraendert: out.zoomAddonUnveraendert === true,
+    zoomSchluessel: out.zoomSchluessel === '1.5',
+    zoomBuilds: out.zoomBuilds === 1.25,
+    zoomGlobal: out.zoomGlobal === null,
+    grenzeStandard: out.grenzeStandard === 3,
+    grenzeFuenf: out.grenzeFuenf === 5,
+    grenzeOben: out.grenzeOben === 6,
+    grenzeUnten: out.grenzeUnten === 1,
+    getUrlFehler: out.getUrlFehler === '',
+    getUrlLeer: out.getUrlLeer === '',
+    settingFelder: out.settingFelder.length === 0,
+    setKeepAlive: out.setKeepAlive === '3',
+    setUnload: out.setUnload === '0',
+    keinUpdate: out.keinUpdate === true,
+    setDiscordSichtbar: out.setDiscordSichtbar === true,
+    settingsZu: out.settingsZu === true,
+    paletteOffen: out.paletteOffen === true,
+  };
+  const verfehlt = Object.keys(bedingungen).filter(k => !bedingungen[k]);
+  const ok = verfehlt.length === 0;
 
   console.log('\n' + (ok
     ? 'BESTANDEN: Uebersicht, Preisalarme, AddOns, Palette und Discord funktionieren'
-    : 'FEHLGESCHLAGEN: mindestens ein neuer Bereich reagiert nicht wie erwartet'));
+    : 'FEHLGESCHLAGEN: mindestens ein neuer Bereich reagiert nicht wie erwartet'
+      + ' - false: ' + verfehlt.join(', ')));
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
   app.exit(ok ? 0 : 1);
 });

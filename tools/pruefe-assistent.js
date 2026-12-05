@@ -17,10 +17,22 @@ const path = require('path');
 
 const wurzel = path.join(__dirname, '..');
 const fehler = [];
+// Fuer die Frage "ist GW2 auf diesem Rechner ueberhaupt installiert?".
+// Auf dem CI-Runner ist es das nicht - dort darf der Test nicht daran
+// scheitern, sondern muss den Rest des Assistenten mit der Attrappe
+// weiterpruefen (siehe unten).
+const setup = require(path.join(wurzel, 'electron', 'setup.js'));
 
 function pruef(was, ok, extra) {
   console.log((ok ? '  OK   ' : '  FEHL ') + was + (extra ? '  [' + extra + ']' : ''));
   if (!ok) fehler.push(was + (extra ? ' [' + extra + ']' : ''));
+}
+
+// Eine Pruefung, die auf diesem Rechner nicht sinnvoll ist (keine
+// Installation vorhanden). Sie zaehlt nicht als Fehler, wird aber
+// sichtbar als uebersprungen protokolliert.
+function uebersprungen(was, grund) {
+  console.log('  OK   (uebersprungen) ' + was + ': ' + grund);
 }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gw2setup-'));
@@ -109,8 +121,27 @@ app.whenReady().then(async () => {
     exe: (document.getElementById('setupExe')||{}).value || '',
     info: (document.getElementById('setupExeInfo')||{}).textContent || '',
   })`));
-  pruef('ein Pfad wurde gefunden', z.exe.length > 0, z.exe);
-  pruef('der Fund wird gemeldet', z.info.length > 0, z.info.slice(0, 80));
+  // Auf dem CI-Runner ist Guild Wars 2 nicht installiert. Dann findet
+  // die Suche nichts - das ist kein Fehler des Assistenten. Der Test
+  // prueft das gegen die Hauptprozess-Suche und setzt den Pfad sonst
+  // manuell auf die Attrappe, damit der restliche Ablauf (Schritte 2-5)
+  // weiter geprueft wird. Ist GW2 installiert, bleibt alles wie vorher.
+  let gw2Installiert = z.exe.length > 0;
+  if (!gw2Installiert) {
+    try {
+      const r = await setup.findeGw2Exe('');
+      gw2Installiert = !!(r && r.pfad);
+    } catch (e) { gw2Installiert = false; }
+  }
+  if (!gw2Installiert) {
+    uebersprungen('ein Pfad wurde gefunden', 'kein GW2 installiert - Pfad manuell gesetzt');
+    uebersprungen('der Fund wird gemeldet', 'kein GW2 installiert - Pfad manuell gesetzt');
+    await auswerten(`document.getElementById('setupExe').value = ${JSON.stringify(attrappe)};
+      document.getElementById('setupExe').dispatchEvent(new Event('input', { bubbles: true })); 'ok'`);
+  } else {
+    pruef('ein Pfad wurde gefunden', z.exe.length > 0, z.exe);
+    pruef('der Fund wird gemeldet', z.info.length > 0, z.info.slice(0, 80));
+  }
 
   console.log('--- Weiter zu Schritt 2 (Blish HUD) ---');
   await auswerten(`document.getElementById('setupNext').click(); 'ok'`);
@@ -130,8 +161,25 @@ app.whenReady().then(async () => {
     blish: (document.getElementById('setupBlish')||{}).value || '',
     info: (document.getElementById('setupBlishInfo')||{}).textContent || '',
   })`));
-  pruef('Blish HUD wurde gefunden', z.blish.length > 0, z.blish);
-  pruef('der Fund wird gemeldet', z.info.length > 0, z.info.slice(0, 80));
+  // Blish HUD ist optional und auf dem CI-Runner ebenfalls nicht
+  // installiert. Dann wird der Pfad wie bei GW2 manuell auf die
+  // Attrappe gesetzt - der Assistent muss trotzdem weiterlaufen.
+  let blishInstalliert = z.blish.length > 0;
+  if (!blishInstalliert) {
+    try {
+      const r = await setup.findeBlishExe('');
+      blishInstalliert = !!(r && r.pfad);
+    } catch (e) { blishInstalliert = false; }
+  }
+  if (!blishInstalliert) {
+    uebersprungen('Blish HUD wurde gefunden', 'kein Blish HUD installiert - Pfad manuell gesetzt');
+    uebersprungen('der Fund wird gemeldet', 'kein Blish HUD installiert - Pfad manuell gesetzt');
+    await auswerten(`document.getElementById('setupBlish').value = ${JSON.stringify(attrappe)};
+      document.getElementById('setupBlish').dispatchEvent(new Event('input', { bubbles: true })); 'ok'`);
+  } else {
+    pruef('Blish HUD wurde gefunden', z.blish.length > 0, z.blish);
+    pruef('der Fund wird gemeldet', z.info.length > 0, z.info.slice(0, 80));
+  }
 
   console.log('--- Weiter zu Schritt 3 (Konto) ---');
   await auswerten(`document.getElementById('setupNext').click(); 'ok'`);
