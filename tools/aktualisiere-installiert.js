@@ -11,11 +11,14 @@
 //
 // Aufruf:  node tools/aktualisiere-installiert.js
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
 const wurzel = path.join(__dirname, '..');
-const ziel = 'C:\\Users\\FreakItOut\\Documents\\GW2 Tool\\frakitouts-gw2-tool';
+// Die installierte Kopie liegt bei diesem Projekt unter Documents.
+const ziel = path.join(os.homedir(), 'Documents', 'Guild Wars 2 Tool by FreakItOut',
+  'guild-wars-2-tool-by-freakitout');
 const quelle = path.join(wurzel, 'dist', 'win-unpacked');
 
 if (!fs.existsSync(ziel)) {
@@ -45,7 +48,7 @@ console.log('Aktualisiere: ' + ziel);
 
 // 1: Der Hauptprozess darf nicht laufen.
 const anzahl = execFileSync('powershell', ['-NoProfile', '-Command',
-  "(Get-Process -Name 'FreakItOut*' -ErrorAction SilentlyContinue | Measure-Object).Count"],
+  "(Get-Process -Name 'Guild Wars 2 Tool by FreakItOut*' -ErrorAction SilentlyContinue | Measure-Object).Count"],
   { encoding: 'utf8' }).trim();
 if (Number(anzahl) > 0) {
   // Wichtig: Das Programm laeuft noch. Das ist kein Fehler - der

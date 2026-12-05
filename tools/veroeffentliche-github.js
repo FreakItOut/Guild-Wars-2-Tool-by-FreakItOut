@@ -23,6 +23,12 @@ const { spawnSync } = require('child_process');
 const wurzel = path.join(__dirname, '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(wurzel, 'package.json'), 'utf8'));
 const version = String(pkg.version || '').trim();
+const anzeigename = String((pkg.build && pkg.build.productName) || 'Guild Wars 2 Tool by FreakItOut');
+// Das Repository steht in package.json - so gibt es nur eine Quelle.
+const repo = String((pkg.repository && pkg.repository.url) || '')
+  .replace(/^https:\/\/github\.com\//i, '')
+  .replace(/\.git$/i, '');
+const repoUrl = 'https://github.com/' + repo;
 const dist = path.join(wurzel, 'dist');
 const zielOrdner = path.join(wurzel, 'publish', 'v' + version);
 const hochladen = process.argv.includes('--hochladen');
@@ -157,7 +163,7 @@ async function main() {
     const tagCommit = String(spawnSync('git', ['rev-list', '-n', '1', tag], { encoding: 'utf8' }).stdout || '').trim();
     if (tagCommit !== head) fehler('der Tag ' + tag + ' zeigt nicht auf HEAD.');
   } else {
-    const t = spawnSync('git', ['tag', '-a', tag, '-m', 'FreakItOut\'s GW2 Tool ' + version], { encoding: 'utf8' });
+    const t = spawnSync('git', ['tag', '-a', tag, '-m', anzeigename + ' ' + version], { encoding: 'utf8' });
     if (t.status !== 0) fehler('git tag ist fehlgeschlagen: ' + String(t.stderr || ''));
   }
   const p = spawnSync('git', ['push', 'origin', tag], { encoding: 'utf8' });
@@ -172,7 +178,7 @@ async function main() {
   // mit hochgeladen (deshalb erst nach "dateien" schreiben).
   const notesDatei = path.join(zielOrdner, 'RELEASE_NOTES.md');
   fs.writeFileSync(notesDatei, notesFuerVersion() + '\n', 'utf8');
-  const gemeinsam = ['--repo', 'FreakItOut/GW2-Tool'];
+  const gemeinsam = ['--repo', repo];
   if (vorhanden.status === 0) {
     console.log('\nRelease ' + tag + ' gibt es schon - Dateien werden ergaenzt.');
     const r = spawnSync('gh', ['release', 'upload', tag, ...dateien, '--clobber', ...gemeinsam], { stdio: 'inherit' });
@@ -183,13 +189,13 @@ async function main() {
     console.log('\nRelease ' + tag + ' wird angelegt.');
     const r = spawnSync('gh', [
       'release', 'create', tag, ...dateien,
-      '--title', 'FreakItOut\'s GW2 Tool ' + version,
+      '--title', anzeigename + ' ' + version,
       '--notes-file', notesDatei,
       ...gemeinsam,
     ], { stdio: 'inherit' });
     if (r.status !== 0) fehler('gh release create ist fehlgeschlagen.');
   }
-  console.log('\nFertig: https://github.com/FreakItOut/GW2-Tool/releases/tag/' + tag);
+  console.log('\nFertig: ' + repoUrl + '/releases/tag/' + tag);
 }
 
 main().catch(e => fehler(e.message));

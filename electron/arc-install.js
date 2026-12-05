@@ -25,7 +25,7 @@ function ladeDatei(url, ziel, versuche) {
     let req = null;
     try {
       req = https.get(url, {
-        headers: { 'User-Agent': 'FreakItOuts GW2 Tool' },
+        headers: { 'User-Agent': 'Guild-Wars-2-Tool-by-FreakItOut' },
         timeout: 30000,
       }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {

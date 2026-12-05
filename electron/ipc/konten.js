@@ -59,7 +59,7 @@ function registriere(ctx) {
       lastLogin: a.lastLogin || null,
     }));
     const payload = {
-      app: 'FreakItOut GW2 Tool',
+      app: 'Guild Wars 2 Tool by FreakItOut',
       version: 2,
       exportedAt: nowIso(),
       // Der Hinweis ist wichtig: die Profil-Dateien selbst sind NICHT

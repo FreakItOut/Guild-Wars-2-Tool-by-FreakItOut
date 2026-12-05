@@ -39,6 +39,7 @@ const PFLICHT = [
   [/\/electron\/main\/mini-fenster\.js$/, 'electron/main/mini-fenster.js'],
   [/\/index\.html$/, 'index.html'],
   [/\/styles\.css$/, 'styles.css'],
+  [/\/logo\.ico$/, 'logo.ico'],
   [/\/item-index\.json\.gz$/, 'item-index.json.gz'],
   [/\/lang\/de\.json$/, 'lang/de.json'],
   [/\/lang\/en\.json$/, 'lang/en.json'],

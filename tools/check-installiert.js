@@ -1,8 +1,8 @@
 // Prueft, ob eine installierte Kopie den Schliessen-Knopf hat.
 //
 // Wichtig: Der Nutzer startet die INSTALLIERTE Version
-// (C:\Users\...\Documents\GW2 Tool\). Die kann aelter sein als
-// der letzte Build - und dann fehlt der Knopf.
+// (im Installationsordner der installierten Kopie). Die kann aelter sein
+// als der letzte Build - und dann fehlt der Knopf.
 //
 // Aufruf:  node tools/check-installiert.js "<Pfad zum app.asar>"
 const fs = require('fs');

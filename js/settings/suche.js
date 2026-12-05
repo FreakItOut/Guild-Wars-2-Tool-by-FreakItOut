@@ -42,7 +42,7 @@ async function ladeDiagnose() {
       window.api.configBackups ? window.api.configBackups() : Promise.resolve({ ok: true, liste: [] }),
     ]);
     const z = [];
-    z.push("FreakItOut's GW2 Tool " + ((ai && ai.version) || '?'));
+    z.push("Guild Wars 2 Tool by FreakItOut " + ((ai && ai.version) || '?'));
     z.push(t('set.diagVersion') + ': ' + ((ai && ai.version) || '?'));
     z.push(t('set.diagRuntime') + ': ' + [ai && ai.electron, ai && ai.chrome, ai && ai.node].filter(Boolean).join(' / '));
     z.push(t('set.diagSystem') + ': ' + [ai && ai.platform, ai && ai.arch, ai && (ai.packaged ? 'portable' : 'dev')].filter(Boolean).join(' / '));

@@ -1,4 +1,8 @@
-# FreakItOut's GW2 Tool
+# Guild Wars 2 Tool by FreakItOut
+
+**Deutsch** · [English](README.en.md)
+
+[Öffentliches Repository](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut) · Lizenz: [MIT](LICENSE)
 
 Ein Windows-Werkzeug für **Guild Wars 2**, das mehrere Konten verwaltet,
 startet und überwacht — mit eingebauten Webseiten, Benachrichtigungen
@@ -186,8 +190,8 @@ Dazu:
 
 ### Installation
 
-1. `FreakItOut's GW2 Tool 1.1.0.exe` herunterladen.
-2. Die Datei **irgendwohin entpacken** (z. B. `C:\Programme\GW2Tool`).
+1. `Guild Wars 2 Tool by FreakItOut 1.2.0.exe` herunterladen.
+2. Die Datei **irgendwohin entpacken** (z. B. `C:\Programme\GuildWars2Tool`).
 3. Doppelklick auf die EXE.
 
 Das Tool ist **portabel** — es braucht keine Installation. Es legt
@@ -195,7 +199,7 @@ alles neben sich ab: `config.json`, die Profile, die Protokolle und
 die Sicherungen. Wenn du den Ordner auf einen anderen Rechner
 kopierst, ist alles mit dabei.
 
-> **Alternative:** `FreakItOut's GW2 Tool Setup 1.1.0.exe` installiert
+> **Alternative:** `Guild Wars 2 Tool by FreakItOut Setup 1.2.0.exe` installiert
 > das Tool mit einem Installer. Diese Version kann sich selbst
 > aktualisieren.
 
@@ -739,8 +743,8 @@ eine SmartScreen-Warnung. Die Prüfsummen stehen nach
 ### Nach dem Build
 
 `npm run build` erzeugt die EXE-Dateien **und aktualisiert die
-installierte Version** unter
-`C:\Users\<Name>\Documents\GW2 Tool\`.
+installierte Version** im Installationsordner der bereits installierten
+Kopie (siehe `tools/aktualisiere-installiert.js`).
 
 Das ist wichtig: Die installierte Version läuft nach einem Build
 weiter. Ohne die Aktualisierung testet man die alte Kopie und wundert
@@ -801,10 +805,17 @@ Repository.
 
 ## Impressum
 
-FreakItOut's GW2 Tool ist ein Werkzeug für Guild Wars 2.
+Guild Wars 2 Tool by FreakItOut ist ein Werkzeug für Guild Wars 2.
 Guild Wars 2 ist ein Produkt von ArenaNet / NCsoft. Dieses Tool steht
 in keiner Verbindung zu beiden.
 
 ---
 
-*Version 1.1.2*
+## Lizenz
+
+Dieses Projekt steht unter der **MIT-Lizenz**. Der vollständige Text
+liegt in [LICENSE](LICENSE).
+
+---
+
+*Version 1.2.0*

@@ -1,4 +1,8 @@
-# FreakItOut's GW2 Tool
+# Guild Wars 2 Tool by FreakItOut
+
+[Deutsch](README.md) · **English**
+
+[Public repository](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut) · License: [MIT](LICENSE)
 
 A Windows utility for **Guild Wars 2** that manages, starts and
 monitors multiple accounts — with built-in websites, notifications and
@@ -169,8 +173,8 @@ On top of that:
 
 ### Installation
 
-1. Download `FreakItOut's GW2 Tool 1.1.0.exe`.
-2. **Extract it somewhere** (e.g. `C:\Programs\GW2Tool`).
+1. Download `Guild Wars 2 Tool by FreakItOut 1.2.0.exe`.
+2. **Extract it somewhere** (e.g. `C:\Programs\GuildWars2Tool`).
 3. Double-click the EXE.
 
 The tool is **portable** — it needs no installation. It puts
@@ -178,7 +182,7 @@ everything next to itself: `config.json`, the profiles, the logs and
 the backups. If you copy the folder to another computer, everything
 comes along.
 
-> **Alternative:** `FreakItOut's GW2 Tool Setup 1.1.0.exe` installs
+> **Alternative:** `Guild Wars 2 Tool by FreakItOut Setup 1.2.0.exe` installs
 > the tool with an installer. That version can update itself.
 
 ### First steps
@@ -637,8 +641,8 @@ node tools/baue.js  # produce the build
 ### After the build
 
 `node tools/baue.js` creates the EXE files **and updates the installed
-version** under
-`C:\Users\<name>\Documents\GW2 Tool\`.
+version** in the folder of the already installed copy (see
+`tools/aktualisiere-installiert.js`).
 
 That matters: the installed version keeps running after a build.
 Without the update you test the old copy and wonder why a new
@@ -697,10 +701,17 @@ The key does **not** belong in the repository.
 
 ## Imprint
 
-FreakItOut's GW2 Tool is a utility for Guild Wars 2.
+Guild Wars 2 Tool by FreakItOut is a utility for Guild Wars 2.
 Guild Wars 2 is a product of ArenaNet / NCsoft. This tool is in no
 way affiliated with either of them.
 
 ---
 
-*Version 1.1.2*
+## License
+
+This project is released under the **MIT license**. The full text is
+in [LICENSE](LICENSE).
+
+---
+
+*Version 1.2.0*

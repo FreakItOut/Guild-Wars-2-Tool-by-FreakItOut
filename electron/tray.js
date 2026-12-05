@@ -79,7 +79,7 @@ function createTray(getWindow, aktionen, ctx) {
     const trayIcon = nativeImage.createFromPath(path.join(__dirname, '..', 'logo-16.png'))
       .resize({ width: 16, height: 16 });
     appTray = new Tray(trayIcon);
-    appTray.setToolTip("FreakItOut's GW2 Tool");
+    appTray.setToolTip("Guild Wars 2 Tool by FreakItOut");
 
     // Fenster holen und anzeigen. Ohne diese Pruefung wuerde ein
     // Klick auf "Fenster anzeigen" nach dem Schliessen des Fensters

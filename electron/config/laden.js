@@ -120,7 +120,7 @@ function registriere(g) {
     // Bestehende Config aus dem alten userData-Ordner uebernehmen
     //
     // Wichtig: der alte Ordner muss der sein, den Electron VOR dem
-    // Umsetzen benutzt hat (%APPDATA%\FreakItOut's GW2 Tool). Nach dem
+    // Umsetzen benutzt hat (%APPDATA%\<alter Anwendungsname>). Nach dem
     // Umsetzen zeigt app.getPath('userData') auf den neuen Ordner - die
     // Migration waere dann ein Kopieren auf sich selbst.
     try {

@@ -67,7 +67,7 @@ function holeJson(url, headers, optionen) {
       if (t.unref) t.unref();
     };
     const zwischen = _etagCache.get(url);
-    const kopf = Object.assign({ 'User-Agent': 'FreakItOuts GW2 Tool' }, headers || {});
+    const kopf = Object.assign({ 'User-Agent': 'Guild-Wars-2-Tool-by-FreakItOut' }, headers || {});
     if (zwischen && zwischen.etag) kopf['If-None-Match'] = zwischen.etag;
     let req = null;
     try {

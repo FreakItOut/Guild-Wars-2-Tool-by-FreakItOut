@@ -31,7 +31,7 @@ function sende(text, override, versuch) {
     const fertig = (wert) => { if (!erledigt) { erledigt = true; resolve(wert); } };
     const daten = JSON.stringify({
       content: inhalt,
-      username: 'GW2 Tool',
+      username: 'Guild Wars 2 Tool by FreakItOut',
       // Wichtig: keine @everyone/@here aus Meldungen ausloesen.
       allowed_mentions: { parse: [] },
     });
@@ -42,7 +42,7 @@ function sende(text, override, versuch) {
         headers: {
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(daten),
-          'User-Agent': 'FreakItOuts GW2 Tool',
+          'User-Agent': 'Guild-Wars-2-Tool-by-FreakItOut',
         },
         timeout: 10000,
       }, (res) => {

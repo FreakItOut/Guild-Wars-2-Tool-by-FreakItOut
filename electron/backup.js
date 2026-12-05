@@ -138,7 +138,7 @@ async function erstelleZip(mitProfilen, automatisch, passwort) {
       {
         manifest: (liste) => {
           manifest = {
-            werkzeug: "FreakItOut's GW2 Tool",
+            werkzeug: "Guild Wars 2 Tool by FreakItOut",
             version: werkzeugVersion(),
             erstellt: new Date().toISOString(),
             mitProfilen: !!mitProfilen,

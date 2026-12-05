@@ -27,7 +27,7 @@ function zaehleFenster() {
     const out = execSync(
       'powershell -NoProfile -Command '
       + '"@(Get-Process electron -ErrorAction SilentlyContinue | '
-      + 'Where-Object { $_.MainWindowTitle -like \'*GW2 Tool*\' }).Count"',
+      + 'Where-Object { $_.MainWindowTitle -like \'*Guild Wars 2 Tool by FreakItOut*\' }).Count"',
       { encoding: 'utf8' });
     return parseInt(String(out).trim(), 10) || 0;
   } catch (e) { return -1; }

@@ -27,7 +27,7 @@ const { loadConfig, saveConfig } = require('./config');
 const { tMain } = require('./i18n');
 const { vergleicheVersionen, waehleFuerInstallation, summeFuer } = require('./update-logik');
 
-const REPO = 'FreakItOut/GW2-Tool';
+const REPO = 'FreakItOut/Guild-Wars-2-Tool-by-FreakItOut';
 const API_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
 const RELEASES_URL = 'https://github.com/' + REPO + '/releases';
 
@@ -90,7 +90,7 @@ async function holeJson(url, timeoutMs) {
   const antwort = await fetch(url, {
     headers: {
       'Accept': 'application/vnd.github+json',
-      'User-Agent': "FreakItOuts-GW2-Tool/" + app.getVersion(),
+      'User-Agent': "Guild-Wars-2-Tool-by-FreakItOut/" + app.getVersion(),
     },
     signal: AbortSignal.timeout(timeoutMs || 15000),
   });
@@ -184,7 +184,7 @@ function meldeUpdate() {
 // Speicher bleibt klein, weil blockweise geschrieben wird.
 async function ladeDatei(url, ziel, signal) {
   const antwort = await fetch(url, {
-    headers: { 'User-Agent': "FreakItOuts-GW2-Tool/" + app.getVersion() },
+    headers: { 'User-Agent': "Guild-Wars-2-Tool-by-FreakItOut/" + app.getVersion() },
     signal,
   });
   if (!antwort.ok || !antwort.body) throw new Error('HTTP ' + antwort.status);
@@ -247,7 +247,7 @@ async function pruefeSumme(info, assetName, datei) {
   if (!summenAsset) return { ok: true, erwartet: '', berechnet: eigen };
   try {
     const text = await (await fetch(summenAsset.url, {
-      headers: { 'User-Agent': "FreakItOuts-GW2-Tool/" + app.getVersion() },
+      headers: { 'User-Agent': "Guild-Wars-2-Tool-by-FreakItOut/" + app.getVersion() },
       signal: AbortSignal.timeout(20000),
     })).text();
     const erwartet = summeFuer(text, assetName);
@@ -356,7 +356,7 @@ function tauschePortable(neu, alt, pid) {
     'if not errorlevel 1 (',
     '  set /a versuche+=1',
     '  if %versuche% GEQ 120 (',
-    '    echo FEHLER: GW2-Tool wurde nach 120 s nicht beendet. > "' + logDatei + '"',
+    '    echo FEHLER: Guild Wars 2 Tool by FreakItOut wurde nach 120 s nicht beendet. > "' + logDatei + '"',
     '    del "%~f0"',
     '    exit /b 1',
     '  )',

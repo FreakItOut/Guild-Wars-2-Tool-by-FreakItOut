@@ -2,6 +2,9 @@
 
 ## 1.2.0 – 2026-11-17
 
+### Veröffentlichung
+- Veröffentlichung unter dem Namen **Guild Wars 2 Tool by FreakItOut**.
+
 ### Sicherung
 - Jede ZIP enthält ein **Manifest** mit Größe und SHA256 je Datei.
   Beim Wiederherstellen wird zuerst geprüft – erst danach wird

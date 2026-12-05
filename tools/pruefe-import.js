@@ -45,7 +45,7 @@ app.whenReady().then(async () => {
   let fehlerText = '';
   try {
     r = await handler(null, {
-      app: 'FreakItOut GW2 Tool',
+      app: 'Guild Wars 2 Tool by FreakItOut',
       accounts: [
         { name: 'Main', email: 'main@example.com', profileFile: 'Local - Main.dat', notes: 'ein Konto' },
         { name: 'Zweites', email: 'zwei@example.com', profileFile: 'Local - Zweites.dat' },

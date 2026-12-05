@@ -89,7 +89,7 @@
     "icsEmpty": "Keine Termine zum Exportieren gefunden.",
     "icsSaved": "Kalender gespeichert: {path}",
     "icsFailed": "Kalender konnte nicht gespeichert werden: {error}",
-    "icsDescription": "Termin aus FreakItOut's GW2 Tool",
+    "icsDescription": "Termin aus Guild Wars 2 Tool by FreakItOut",
     "icsSaveTitle": "GW2-Termine speichern",
     "updated": "Aktualisiert",
     "planFailed": "Zeitplan nicht abrufbar: {error}",
@@ -1084,6 +1084,6 @@
     "noGw2": "Kein GW2-Pfad in den Einstellungen hinterlegt."
   },
   "discord": {
-    "testText": "Testnachricht von FreakItOut's GW2 Tool."
+    "testText": "Testnachricht von Guild Wars 2 Tool by FreakItOut."
   }
 }

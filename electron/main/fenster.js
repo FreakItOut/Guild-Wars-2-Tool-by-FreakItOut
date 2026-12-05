@@ -269,8 +269,8 @@ function registriere(ctx) {
       // zweispaltig.
       minWidth: 420,
       minHeight: 380,
-      title: "FreakItOut's GW2 Tool",
-      icon: path.join(__dirname, '..', '..', 'logo.png'),
+      title: "Guild Wars 2 Tool by FreakItOut",
+      icon: path.join(__dirname, '..', '..', 'logo.ico'),
       backgroundColor: '#0f1218',
       webPreferences: {
         preload: path.join(__dirname, '..', 'preload.js'),

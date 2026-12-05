@@ -235,7 +235,7 @@ function holeJson(url) {
       if (timer) clearTimeout(timer);
       fn(wert);
     };
-    const req = https.get(url, { headers: { 'User-Agent': 'FreakItOuts GW2 Tool' }, timeout: 15000 }, (res) => {
+    const req = https.get(url, { headers: { 'User-Agent': 'Guild-Wars-2-Tool-by-FreakItOut' }, timeout: 15000 }, (res) => {
       if (res.statusCode !== 200) {
         res.resume();
         return fertig(reject, new Error('HTTP ' + res.statusCode));

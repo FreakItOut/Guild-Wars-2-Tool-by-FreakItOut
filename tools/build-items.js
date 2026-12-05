@@ -37,7 +37,7 @@ function hole(url) {
     let erledigt = false;
     const fertig = (fn, wert) => { if (!erledigt) { erledigt = true; fn(wert); } };
     try {
-      req = https.get(url, { headers: { 'User-Agent': 'FreakItOuts GW2 Tool' }, timeout: 30000 }, (res) => {
+      req = https.get(url, { headers: { 'User-Agent': 'Guild-Wars-2-Tool-by-FreakItOut' }, timeout: 30000 }, (res) => {
         if (res.statusCode === 429) {
           res.resume();
           fertig(reject, new Error('429'));

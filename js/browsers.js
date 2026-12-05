@@ -1048,7 +1048,7 @@ function setupBrowser(prefix, sites) {
 // Aktualisiert den Fenstertitel mit dem naechsten Event. Damit sieht man
 // ohne Klick in die App, wann der naechste Meta-Event startet.
 function aktualisiereTitel() {
-  const basis = "FreakItOut's GW2 Tool";
+  const basis = "Guild Wars 2 Tool by FreakItOut";
   try {
     const daten = uebernimmPlan(_evPlan);
     const kommende = daten

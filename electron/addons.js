@@ -33,7 +33,7 @@ function kopf(url) {
     try {
       req = https.request(url, {
         method: 'GET',
-        headers: { 'User-Agent': 'FreakItOuts GW2 Tool', Accept: 'application/json' },
+        headers: { 'User-Agent': 'Guild-Wars-2-Tool-by-FreakItOut', Accept: 'application/json' },
         timeout: 8000,
       }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
@@ -71,7 +71,7 @@ function kopfdaten(url) {
     try {
       req = https.request(url, {
         method: 'HEAD',
-        headers: { 'User-Agent': 'FreakItOuts GW2 Tool' },
+        headers: { 'User-Agent': 'Guild-Wars-2-Tool-by-FreakItOut' },
         timeout: 8000,
       }, (res) => {
         res.resume();

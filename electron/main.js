@@ -81,6 +81,16 @@ const { neueId } = require('../js/gemeinsam.js');
 app.commandLine.appendSwitch('disable-features', 'WebRTC,WebRtcHideLocalIpsWithMdns');
 app.commandLine.appendSwitch('disable-quic');
 
+// Windows: eigene AppUserModelID setzen.
+//
+// Wichtig: ohne diese ID gruppiert Windows das Fenster unter einer
+// Standard-Identitaet. Taskleiste, Sprungliste und Benachrichtigungen
+// zeigen dann nicht zuverlaessig das eigene Icon. Der Wert MUSS mit
+// build.appId in package.json uebereinstimmen.
+if (process.platform === 'win32') {
+  app.setAppUserModelId('com.freakitout.gw2launcher');
+}
+
 
 let mainWindow = null;
 let appTray = null;
@@ -556,7 +566,7 @@ app.on('window-all-closed', () => {
 
 // Icon für alle Fenster/Popups setzen
 app.on('browser-window-created', (_, win) => {
-  if (win && win.setIcon) win.setIcon(path.join(__dirname, '..', 'logo.png'));
+  if (win && win.setIcon) win.setIcon(path.join(__dirname, '..', 'logo.ico'));
 });
 
 // Sprache fuer den Hauptprozess melden, wenn der Renderer wechselt

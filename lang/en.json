@@ -89,7 +89,7 @@
     "icsEmpty": "No events found to export.",
     "icsSaved": "Calendar saved: {path}",
     "icsFailed": "Could not save calendar: {error}",
-    "icsDescription": "Event from FreakItOut's GW2 Tool",
+    "icsDescription": "Event from Guild Wars 2 Tool by FreakItOut",
     "icsSaveTitle": "Save GW2 events",
     "updated": "Updated",
     "planFailed": "Schedule could not be fetched: {error}",
@@ -1084,6 +1084,6 @@
     "noGw2": "No GW2 path configured in settings."
   },
   "discord": {
-    "testText": "Test message from FreakItOut's GW2 Tool."
+    "testText": "Test message from Guild Wars 2 Tool by FreakItOut."
   }
 }

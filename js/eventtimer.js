@@ -263,7 +263,7 @@ async function exportiereIcs() {
     const zeilen = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//FreakItOut//GW2 Tool//DE',
+      'PRODID:-//FreakItOut//Guild Wars 2 Tool by FreakItOut//DE',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
     ];

@@ -51,7 +51,7 @@ test('3: laeuft das Programm, wird uebersprungen', () => {
   const skript = lies('tools', 'aktualisiere-installiert.js');
   // Wichtig: Wuerde das Skript bei laufendem Programm abbrechen,
   // wuerde auch der Build abbrechen. Das darf nicht passieren.
-  assert.ok(/FreakItOut\*/.test(skript), 'es prueft, ob das Programm laeuft');
+  assert.ok(/Guild Wars 2 Tool by FreakItOut\*/.test(skript), 'es prueft, ob das Programm laeuft');
   assert.ok(/uebersprungen/.test(skript),
     'es springt dann ueber die Aktualisierung');
   // Und: es darf nicht den Exit-Code 1 geben - sonst bricht der
@@ -65,8 +65,8 @@ test('3: laeuft das Programm, wird uebersprungen', () => {
 
 test('4: der Installationsordner stimmt', () => {
   const skript = lies('tools', 'aktualisiere-installiert.js');
-  assert.ok(/GW2 Tool/.test(skript), 'der Ordner "GW2 Tool" steht drin');
-  assert.ok(/frakitouts-gw2-tool/.test(skript), 'der Unterordner stimmt');
+  assert.ok(/Guild Wars 2 Tool by FreakItOut/.test(skript), 'der Ordner "Guild Wars 2 Tool by FreakItOut" steht drin');
+  assert.ok(/guild-wars-2-tool-by-freakitout/.test(skript), 'der Unterordner stimmt');
   // Wichtig: Die Quelle muss der aktuelle Build sein.
   assert.ok(/dist.*win-unpacked/.test(skript),
     'die Quelle ist der aktuelle Build');

@@ -1,5 +1,5 @@
 // ============================================================
-// Gemeinsame Typen fuer das GW2 Tool
+// Gemeinsame Typen fuer das Guild Wars 2 Tool
 // ============================================================
 // Diese Datei beschreibt die Datenformen, die zwischen Hauptprozess
 // und Renderer fliessen. Sie wird von tsconfig.json erfasst.

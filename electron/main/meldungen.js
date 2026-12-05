@@ -199,7 +199,7 @@ function registriere(ctx) {
     // wenn die Konsole nicht verfuegbar ist). Deshalb wird der
     // Aufruf abgesichert - sonst wuerde der catch-Block den echten
     // Fehler mit einem neuen ueberdecken.
-    try { console.error('[GW2 Tool] ' + art + ': ' + text); } catch (e) { /* Konsole nicht verfuegbar */ }
+    try { console.error('[Guild Wars 2 Tool by FreakItOut] ' + art + ': ' + text); } catch (e) { /* Konsole nicht verfuegbar */ }
     // Wichtig: Der volle Stack gehoert in die Fehlerdatei. Auf der
     // Konsole wird er von Electron gekappt - dort stand nur noch
     // "Cannot read properties of undefined (reading 'trim')" ohne
