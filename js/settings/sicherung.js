@@ -123,7 +123,132 @@ if (btnRestoreBackup) {
   });
 }
 
+// ============================================================
+// Daten/Sicherung: Plane, Selbsttest, Komplett-Export/Import
+// ============================================================
+function ladeSicherungFelder() {
+  const cfg = (typeof config !== 'undefined' && config) ? config : {};
+  const aktiv = document.getElementById('setBackupScheduleEnabled');
+  if (aktiv) aktiv.checked = !!cfg.backupScheduleEnabled;
+  const tage = document.getElementById('setBackupScheduleDays');
+  if (tage) {
+    const n = Number(cfg.backupScheduleDays);
+    tage.value = String((Number.isInteger(n) && n >= 1 && n <= 14) ? n : 1);
+  }
+}
+
+function sammleSicherungFelder() {
+  const aktiv = document.getElementById('setBackupScheduleEnabled');
+  const tageFeld = document.getElementById('setBackupScheduleDays');
+  const n = Number(tageFeld ? tageFeld.value : 1);
+  return {
+    backupScheduleEnabled: !!(aktiv && aktiv.checked),
+    backupScheduleDays: (Number.isInteger(n) && n >= 1 && n <= 14) ? n : 1,
+  };
+}
+
+async function starteBackupSelftest() {
+  const info = document.getElementById('setBackupSelftestInfo');
+  const knopf = document.getElementById('btnBackupSelftest');
+  if (info) info.textContent = t('set.backupSelftestRunning');
+  if (knopf) knopf.disabled = true;
+  try {
+    if (!window.api || typeof window.api.backupSelftest !== 'function') {
+      if (info) info.textContent = t('set.backupSelftestFailed').replace('{error}', '?');
+      return;
+    }
+    const r = await window.api.backupSelftest();
+    if (r && r.ok === false && r.fehler) {
+      if (info) info.textContent = t('set.backupSelftestFailed').replace('{error}', r.fehler);
+      return;
+    }
+    const ok = Number(r && r.ok) || 0;
+    const gesamt = Number(r && r.gesamt) || 0;
+    if (!info) return;
+    let text = t('set.backupSelftestResult').replace('{ok}', ok).replace('{gesamt}', gesamt);
+    if (r && Array.isArray(r.fehler) && r.fehler.length) {
+      const liste = r.fehler.slice(0, 3)
+        .map(f => ((f && f.name) || '?') + ': ' + ((f && f.grund) || '?'))
+        .join('; ');
+      const rest = r.fehler.length > 3 ? ' (+' + (r.fehler.length - 3) + ')' : '';
+      text += ' - ' + t('set.backupSelftestErrors').replace('{list}', liste + rest).slice(0, 220);
+    }
+    if (r && r.uebersprungen) {
+      text += ' - ' + t('set.backupSelftestSkipped').replace('{count}', r.uebersprungen);
+    }
+    info.textContent = text;
+  } catch (e) {
+    logError('settings.sicherung', e);
+    if (info) info.textContent = t('set.backupSelftestFailed').replace('{error}', (e && e.message) || String(e));
+  } finally {
+    if (knopf) knopf.disabled = false;
+  }
+}
+
+async function starteVollExport() {
+  const info = document.getElementById('setVollInfo');
+  if (info) info.textContent = '';
+  const r = await passwortDialog({
+    titel: t('pass.titleSave'),
+    text: t('pass.exportText'),
+    modus: 'zwei',
+    onSubmit: async (w) => {
+      if (!window.api || typeof window.api.vollExport !== 'function') return { ok: false, fehler: 'unbekannt' };
+      if (info) info.textContent = t('set.vollExportRunning');
+      const res = await window.api.vollExport(w.passwort);
+      if (info) info.textContent = '';
+      if (res && res.abgebrochen) return { ok: false, abgebrochen: true };
+      if (res && res.ok) return { ok: true, wert: res };
+      return { ok: false, fehler: (res && res.fehler) || 'unbekannt' };
+    },
+  });
+  if (r && r.ok && r.wert) {
+    const text = t('set.vollExportDone').replace('{path}', r.wert.pfad || '');
+    if (info) info.textContent = text;
+    appendLog(text);
+  }
+}
+
+async function starteVollImport() {
+  const info = document.getElementById('setVollInfo');
+  if (info) info.textContent = '';
+  const r = await passwortDialog({
+    titel: t('pass.titleImport'),
+    text: t('pass.importText'),
+    modus: 'eins',
+    onSubmit: async (w) => {
+      if (!window.api || typeof window.api.vollImport !== 'function') return { ok: false, fehler: 'unbekannt' };
+      const res = await window.api.vollImport(w.passwort);
+      if (res && res.abgebrochen) return { ok: false, abgebrochen: true };
+      if (res && res.ok) return { ok: true, wert: res };
+      return { ok: false, fehler: (res && res.fehler) || 'unbekannt' };
+    },
+  });
+  if (r && r.ok && r.wert) {
+    const anzahl = r.wert.anzahlKonten;
+    const text = t('set.vollImportDone').replace('{count}', anzahl === undefined ? '?' : anzahl);
+    if (info) info.textContent = text;
+    appendLog(text);
+    try {
+      config = await window.api.getConfig();
+      renderAccounts();
+    } catch (e) { logError('settings.sicherung', e); }
+  }
+}
+
+const btnBackupSelftest = document.getElementById('btnBackupSelftest');
+if (btnBackupSelftest) btnBackupSelftest.addEventListener('click', starteBackupSelftest);
+const btnVollExport = document.getElementById('btnVollExport');
+if (btnVollExport) btnVollExport.addEventListener('click', starteVollExport);
+const btnVollImport = document.getElementById('btnVollImport');
+if (btnVollImport) btnVollImport.addEventListener('click', starteVollImport);
+
 // Nach window legen, damit die anderen Dateien die Funktionen finden.
 if (typeof window !== 'undefined') {
   /* __exportiert */
+  window.ladeSicherungFelder = ladeSicherungFelder;
+  window.sammleSicherungFelder = sammleSicherungFelder;
+  window.starteBackupSelftest = starteBackupSelftest;
+  window.starteVollExport = starteVollExport;
+  window.starteVollImport = starteVollImport;
 }

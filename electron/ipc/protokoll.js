@@ -13,6 +13,7 @@ const { fehlerlogPfad, rotiereFehlerlog } = require('./fehlerlog');
 const { loadConfig, saveConfig, dataDirPath, configPath, pruefeArgumente, profileDirPath, gw2LocalDir, apiKeyFuer, exeDir } = require('../config');
 const { tMain } = require('../i18n');
 const log = require('../logging');
+const { redigiere } = require('../redaktion');
 
 /**
  * Die IPC-Handler registrieren.
@@ -42,8 +43,8 @@ function registriere(ctx) {
     try {
       const d = daten || {};
       const zeit = new Date().toISOString();
-      const zeile = zeit + '  [' + String(d.context || '-') + ']  ' + String(d.message || '')
-        + (d.stack ? '\n' + String(d.stack) : '') + '\n';
+      const zeile = redigiere(zeit + '  [' + String(d.context || '-') + ']  ' + String(d.message || '')
+        + (d.stack ? '\n' + String(d.stack) : '')) + '\n';
       const datei = fehlerlogPfad();
       rotiereFehlerlog(datei);
       fs.appendFileSync(datei, zeile, 'utf8');
@@ -262,11 +263,11 @@ function registriere(ctx) {
       const stempel = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       const ziel = path.join(app.getPath('documents'), 'gw2-tool-bericht-' + stempel + '.zip');
       zip.schreibeZip([
-        { name: 'bericht.txt', inhalt: Buffer.from(String(text || ''), 'utf8') },
-        { name: 'umgebung.json', inhalt: Buffer.from(JSON.stringify(umgebung, null, 2), 'utf8') },
-        { name: 'einstellungen.json', inhalt: Buffer.from(JSON.stringify(kopie, null, 2), 'utf8') },
-        { name: 'sicherungen.json', inhalt: Buffer.from(JSON.stringify(sicherungen, null, 2), 'utf8') },
-        { name: 'protokoll.log', inhalt: Buffer.from(protokoll, 'utf8') },
+        { name: 'bericht.txt', inhalt: Buffer.from(redigiere(String(text || '')), 'utf8') },
+        { name: 'umgebung.json', inhalt: Buffer.from(redigiere(JSON.stringify(umgebung, null, 2)), 'utf8') },
+        { name: 'einstellungen.json', inhalt: Buffer.from(redigiere(JSON.stringify(kopie, null, 2)), 'utf8') },
+        { name: 'sicherungen.json', inhalt: Buffer.from(redigiere(JSON.stringify(sicherungen, null, 2)), 'utf8') },
+        { name: 'protokoll.log', inhalt: Buffer.from(redigiere(protokoll), 'utf8') },
       ], ziel);
       // Wichtig: den Ordner hier oeffnen. Der Renderer darf das nicht
       // ueber "path:show" tun - der Pfad liegt in Dokumente und ist
@@ -363,7 +364,7 @@ function registriere(ctx) {
       };
       const ziel = w ? dialog.showSaveDialogSync(w, opt) : dialog.showSaveDialogSync(opt);
       if (!ziel) return { ok: false, abgebrochen: true };
-      fs.writeFileSync(ziel, String(text || ''), 'utf8');
+      fs.writeFileSync(ziel, redigiere(String(text || '')), 'utf8');
       return { ok: true, pfad: ziel };
     } catch (e) {
       return { ok: false, fehler: e.message };

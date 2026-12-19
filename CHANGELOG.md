@@ -1,6 +1,61 @@
 # Changelog
 
-## 1.2.0 – 2026-11-17
+## Unveröffentlicht
+
+### Start & System
+- **Autostart**: Das Tool lässt sich beim Windows-Start automatisch starten
+  und dabei minimiert öffnen.
+- **Globale Hotkeys**: `Strg+Alt+1` bis `Strg+Alt+9` starten die Konten 1–9
+  auch dann, wenn das Tool nicht im Vordergrund ist. Die Kürzel sind in den
+  Einstellungen abschaltbar.
+- **Kommandozeile und Jump-List**: `--start-konto` startet ein Konto über die
+  Kommandozeile; Aufgaben in der Jump-List der Taskleiste ergänzen den
+  Schnellstart.
+- **Tray-Tooltip** zeigt die laufenden Konten an.
+- **Benachrichtigungen**: Ein Klick auf eine Benachrichtigung holt das Fenster
+  in den Vordergrund.
+
+### Updates
+- **Fortsetzbarer Download**: Ein unterbrochener Update-Download kann
+  fortgesetzt werden, statt von vorn zu beginnen.
+- **Aufräumen**: Alte Update-Dateien werden automatisch entfernt.
+- **Update-Kanal**: Umschalten zwischen **Stabil** und **Beta**.
+- **Version überspringen** und **Rollback** auf die vorherige EXE.
+- **Taskleisten-Fortschritt** zeigt den Fortschritt beim Update an.
+
+### Sicherung
+- **Verschlüsselter Komplett-Export und -Import**: Die gesamten Daten lassen
+  sich mit einem Passwort sichern und wieder einlesen (AES-256-GCM, Schlüssel
+  über scrypt). Die Geheimnisse werden über `safeStorage` mitgeführt.
+- **Automatische Sicherung** vor jedem Update und vor jeder Wiederherstellung.
+- **Tägliche Sicherung** zusätzlich zu den bisherigen Sicherungen.
+- **Integritäts-Selbsttest** prüft die Sicherung auf Unversehrtheit.
+
+### Oberfläche
+- **Web-Reiter**: eigene Navigationsleiste, automatisches Neuladen nach einem
+  Absturz und Wiederherstellen der Sitzung.
+- **Eventtimer**: Vorwarnzeit pro Event einstellbar; Filter nach **Alle**,
+  **Favoriten** und **Eigene**.
+- **Preisalarme**: mehrere Schwellen pro Alarm, Stummschaltung und eine
+  Verlaufssparkline.
+- **Barrierefreiheit**: Fokusfallen in Dialogen, weitere `aria`-Attribute,
+  verbesserter Kontrast und Beachtung von `prefers-reduced-motion`.
+- **Lizenz- und Drittanbieter-Dialog** in der App.
+
+### Sicherheit
+- **Master-Passwort/PIN-Sperre** für die Oberfläche mit automatischer Sperre
+  nach einem Inaktivitäts-Timeout.
+- **Redaktion von Geheimnissen** in Protokoll und Diagnosebericht.
+
+### Prüfungen
+- **Dependabot** hält npm-Abhängigkeiten und GitHub Actions wöchentlich aktuell.
+- **Wöchentlicher npm-Audit-Workflow** meldet Sicherheitslücken, ohne
+  automatisch zu ändern oder zu pushen.
+- **Smoke-Test der gebauten EXE** in der CI.
+- `npm run test:coverage` prüft angehobene Mindestwerte für die Abdeckung.
+- `THIRD_PARTY_NOTICES.md` liegt dem Paket bei.
+
+## 1.2.0 – 2026-12-05
 
 ### Veröffentlichung
 - Veröffentlichung unter dem Namen **Guild Wars 2 Tool by FreakItOut**.

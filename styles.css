@@ -211,6 +211,7 @@ main { height: calc(100vh - 68px); display: flex; flex-direction: column; }
    in .sec-checks (mehrspaltig, damit lange Texte nicht die Breite sprengen). */
 .sec { border:1px solid var(--border); border-radius:10px; padding:12px 14px; background:var(--bg); }
 .sec + .sec { margin-top:10px; }
+.sec.hidden { display: none; }
 .sec-title {
   font-weight:600; font-size:12px; text-transform:uppercase;
   letter-spacing:.06em; color:var(--muted); margin-bottom:10px;
@@ -1134,4 +1135,137 @@ body.light-mode .ico-sun { display: none; }
 body.light-mode .sec-checks .check { background: #fff; border-color: #e0e5ea; }
 @media (max-width: 760px) {
   .sec-checks { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   Runde: Navigation, Sperre, Passwort, Alarme, Barrierefreiheit
+   ============================================================ */
+:root { --muted: #98a2ac; }
+body.light-mode { --muted: #56606c; }
+.ev-e-exp { opacity: 1; }
+
+/* Schmale Navigationsleiste des aktiven Web-Reiters */
+.web-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+  flex-shrink: 0;
+}
+.web-nav.hidden { display: none; }
+.web-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+}
+.web-nav-btn .icon-svg { width: 15px; height: 15px; }
+.web-nav-btn:disabled { opacity: .35; cursor: not-allowed; }
+body.light-mode .web-nav { background: #f4f6f8; }
+
+/* Fehlermeldungen in Dialogen */
+.form-error { color: var(--danger); font-size: 12px; min-height: 16px; }
+
+/* Lizenzhinweise */
+.license-text {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 55vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+body.light-mode .license-text { background: #f8f9fb; }
+
+/* Sperrbildschirm ueber der ganzen App */
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(600px 400px at 50% 20%, rgba(216,31,38,.16), transparent 60%),
+    var(--bg);
+}
+.lock-screen.hidden { display: none; }
+.lock-card {
+  width: min(380px, 92vw);
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--accent);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #181b20, #121418);
+  box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+body.light-mode .lock-card { background: #fff; box-shadow: 0 24px 60px rgba(20,30,45,.18); }
+.lock-logo { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; align-self: center; }
+.lock-card h2 { text-align: center; margin: 0; }
+.lock-card p { margin: 0; text-align: center; }
+.lock-card label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
+.lock-card input {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font-family: inherit;
+}
+body.light-mode .lock-card input { background: #fff; border-color: #d4dae1; }
+body.lock-aktiv { overflow: hidden; }
+
+/* Preisalarme: Stufen, Sparkline, Stumm */
+.alert-row { flex-wrap: wrap; }
+.alert-stufen { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.alert-spark-wrap { display: inline-flex; align-items: center; }
+.alert-spark { color: var(--accent); flex: 0 0 auto; }
+.alert-spark-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.alert-snoozed { color: var(--muted); }
+
+/* Eventtimer: Vorwarnzeit-Auswahl */
+.ev-lead-select {
+  margin-top: 4px;
+  max-width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 5px;
+  font-family: inherit;
+  font-size: 11px;
+}
+body.light-mode .ev-lead-select { background: #fff; border-color: #d4dae1; }
+
+/* Sichtbarer Fokusring in der Theme-Farbe fuer alle Bedienelemente */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-2) !important;
+  outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .account-card:hover { transform: none !important; }
 }

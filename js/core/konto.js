@@ -356,6 +356,7 @@ function sitzungsVerlauf(acc) {
 function htmlKarte(acc, isRunning, st) {
   const ext = externalStates && externalStates[acc.id];
   const last = acc.lastPlayed ? datumText(acc.lastPlayed) : t('acc.never');
+  const moreId = 'accMore-' + String(acc.id || '').replace(/[^a-zA-Z0-9_-]/g, '_');
   const extHint = (ext && ext.running && ext.pid && !ext.managed)
     ? `<div class="meta">${esc(t('acc.outsideTool'))} (PID ${esc(ext.pid)})</div>` : '';
   return `
@@ -397,8 +398,8 @@ function htmlKarte(acc, isRunning, st) {
           ${(!isRunning && laeuftAnderesKonto(acc)) ? `<button class="btn btn-sm" data-action="switch" title="${esc(t('acc.switchTitle'))}">${esc(t('acc.switch'))}</button>` : ''}
           <button class="btn btn-danger btn-sm" data-action="stop" ${isRunning?'':'disabled'}>${esc(t('acc.stop'))}</button>
           <details class="acc-more">
-            <summary class="btn btn-sm" title="${esc(t('acc.more'))}" aria-label="${esc(t('acc.more'))}">…</summary>
-            <div class="acc-more-menu">
+            <summary class="btn btn-sm" title="${esc(t('acc.more'))}" aria-label="${esc(t('acc.more'))}" aria-expanded="false" aria-controls="${esc(moreId)}">…</summary>
+            <div class="acc-more-menu" id="${esc(moreId)}">
               <button class="btn btn-sm" data-action="setup" ${isRunning?'disabled':''}>${esc(t('acc.setup'))}</button>
               <button class="btn btn-sm btn-danger" data-action="kill" title="${esc(t('acc.killTitle'))}">${esc(t('acc.kill'))}</button>
               ${isRunning ? `<button class="btn btn-sm" data-action="restart" title="${esc(t('acc.restartTitle'))}">${esc(t('acc.restart'))}</button>` : ''}
@@ -638,6 +639,13 @@ function renderAccounts(){
   // Handler fuer alle Karten.
   if (!accountListEl.dataset.gebunden) {
     accountListEl.dataset.gebunden = '1';
+    // Aufklappbares Kontomenue: aria-expanded mit dem Zustand fuehren.
+    accountListEl.addEventListener('toggle', (e) => {
+      const d = e.target;
+      if (!d || !d.matches || !d.matches('details.acc-more')) return;
+      const s = d.querySelector('summary');
+      if (s) s.setAttribute('aria-expanded', d.open ? 'true' : 'false');
+    }, true);
     accountListEl.addEventListener('click', (e) => {
       if (e.target.closest('#btnEmptyAdd')) {
         openAccountModal(null);

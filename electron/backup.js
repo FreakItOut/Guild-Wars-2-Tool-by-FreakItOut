@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const { loadConfig, dataDirPath, profileDirPath } = require('./config');
 const zip = require('./zip');
 const krypto = require('./backup-krypto');
+const log = require('./logging');
 
 // Die Version des Programms fuer das Manifest.
 function werkzeugVersion() {
@@ -393,6 +394,10 @@ async function wiederherstellen(quelle, passwort, nurProfil) {
   }
   if (!fs.existsSync(ziel)) return { ok: false, fehler: 'die Sicherung gibt es nicht mehr' };
 
+  // Vor jeder Wiederherstellung eine Sicherung anlegen (hoechstens
+  // eine pro Stunde; Fehler blockieren die Wiederherstellung nicht).
+  await sichereFallsNoetig(true, 'wiederherstellen');
+
   // Die aktuelle Config noch sichern - falls die Wiederherstellung
   // das Falsche war.
   const jetzt = path.join(dataDirPath(), 'config.json');
@@ -547,6 +552,142 @@ async function automatischeSicherung() {
   }
 }
 
+// ============================================================
+// Ausbau 1.3: Sicherung vor Aenderungen, Zeitplan, Selbsttest
+// ============================================================
+
+// Hoechstens eine Sicherung pro Stunde vor Update/Wiederherstellung.
+async function sichereFallsNoetig(mitProfilen, grund) {
+  try {
+    const jetzt = Date.now();
+    let letzte = 0;
+    try {
+      for (const s of liste()) letzte = Math.max(letzte, Number(s.zeit) || 0);
+    } catch (e) { letzte = 0; }
+    if (letzte && (jetzt - letzte) < 60 * 60 * 1000) {
+      return { ok: true, uebersprungen: true, grund: 'vorhanden' };
+    }
+    const r = await erstelleZip(!!mitProfilen, false);
+    if (r && r.ok) {
+      log.logHinweis('backup', 'Sicherung vor ' + String(grund || 'Aenderung')
+        + ' angelegt: ' + path.basename(r.ordner || ''));
+    }
+    return r;
+  } catch (e) {
+    log.trotz(e, 'backup.vorher');
+    return { ok: false, fehler: e.message };
+  }
+}
+
+// Taegliche geplante Sicherung (mit Profilen) - nur wenn eingeschaltet.
+async function geplanteSicherung(cfgArg) {
+  try {
+    let cfg = cfgArg;
+    if (!cfg) cfg = loadConfig();
+    if (!cfg || !cfg.backupScheduleEnabled) return { ok: true, uebersprungen: true, grund: 'aus' };
+    const tage = Math.max(1, Math.min(365, Math.round(Number(cfg.backupScheduleDays) || 1)));
+    const autos = liste().filter(s => /^auto-/i.test(String(s.name || '')));
+    const heute = new Date().toISOString().slice(0, 10);
+    if (autos.some(s => String(s.name || '').indexOf(heute) >= 0)) {
+      return { ok: true, uebersprungen: true, grund: 'heute' };
+    }
+    const letzte = autos.reduce((m, s) => Math.max(m, Number(s.zeit) || 0), 0);
+    if (letzte && (Date.now() - letzte) < tage * 24 * 3600 * 1000) {
+      return { ok: true, uebersprungen: true, grund: 'zu-frueh' };
+    }
+    const r = await erstelleZip(true, true);
+    let max = MAX_AUTOSICHERUNGEN;
+    try {
+      const n = Number(loadConfig().backupAutoKeep);
+      if (Number.isFinite(n) && n >= 1 && n <= 30) max = Math.round(n);
+    } catch (e) { /* Standard */ }
+    const autos2 = liste().filter(s => /^auto-/i.test(String(s.name || '')));
+    for (let i = 0; i < autos2.length - max; i++) {
+      try { fs.unlinkSync(autos2[i].ordner); } catch (e) { /* nicht erreichbar */ }
+      try { fs.unlinkSync(autos2[i].ordner + '.manifest.json'); } catch (e) { /* Sidecar */ }
+    }
+    return r;
+  } catch (e) {
+    log.trotz(e, 'backup.plan');
+    return { ok: false, fehler: e.message };
+  }
+}
+
+let _planStart = null;
+let _planTimer = null;
+
+// Beim Start und danach stuendlich pruefen, ob eine geplante Sicherung faellig ist.
+function starteZeitplan() {
+  stoppeZeitplan();
+  const pruefen = () => { geplanteSicherung().catch(e => log.trotz(e, 'backup.plan')); };
+  _planStart = setTimeout(() => {
+    _planStart = null;
+    pruefen();
+    _planTimer = setInterval(pruefen, 60 * 60 * 1000);
+    if (_planTimer.unref) _planTimer.unref();
+  }, 3000);
+  if (_planStart.unref) _planStart.unref();
+  return { stop: stoppeZeitplan };
+}
+
+function stoppeZeitplan() {
+  if (_planStart) { clearTimeout(_planStart); _planStart = null; }
+  if (_planTimer) { clearInterval(_planTimer); _planTimer = null; }
+}
+
+// Integritaets-Selbsttest fuer alle Sicherungen im Sicherungsordner.
+// Verschluesselte Sicherungen werden ohne Passwort uebersprungen.
+async function pruefeSicherungen(passwort) {
+  const ergebnis = { gesamt: 0, ok: 0, fehler: [], uebersprungen: 0 };
+  const eintraege = liste();
+  ergebnis.gesamt = eintraege.length;
+  for (const s of eintraege) {
+    const name = String(s.name || '');
+    try {
+      if (s.art === 'ordner') {
+        const dateien = fs.readdirSync(s.ordner);
+        if (!dateien.length) { ergebnis.fehler.push({ name, grund: 'Ordner ist leer' }); continue; }
+        for (const d of dateien) fs.accessSync(path.join(s.ordner, d), fs.constants.R_OK);
+        ergebnis.ok++;
+        continue;
+      }
+      const verschluesselt = !!s.verschluesselt || krypto.istDateiVerschluesselt(s.ordner);
+      let arbeitsDatei = s.ordner;
+      let temp = '';
+      if (verschluesselt) {
+        if (!passwort) { ergebnis.uebersprungen++; continue; }
+        temp = s.ordner + '.selftest-' + process.pid;
+        try { await krypto.entschluessleDatei(s.ordner, temp, passwort); }
+        catch (e) { ergebnis.fehler.push({ name, grund: 'Passwort falsch oder Datei beschaedigt' }); continue; }
+        arbeitsDatei = temp;
+      }
+      try {
+        const eintraegeZip = zip.listeZip(arbeitsDatei);
+        const manifestBuf = await zip.leseZipEintrag(arbeitsDatei, 'manifest.json');
+        if (!manifestBuf) { ergebnis.fehler.push({ name, grund: 'Manifest fehlt' }); continue; }
+        let manifest = null;
+        try { manifest = JSON.parse(manifestBuf.toString('utf8')); }
+        catch (e) { ergebnis.fehler.push({ name, grund: 'Manifest unlesbar' }); continue; }
+        const soll = Array.isArray(manifest && manifest.dateien) ? manifest.dateien : [];
+        const probe = await zip.pruefeZipDatei(arbeitsDatei, soll);
+        if (!probe.ok) { ergebnis.fehler.push({ name, grund: probe.fehler }); continue; }
+        const sollNamen = new Set(soll.map(d => path.basename(String(d.name || ''))));
+        const unbekannt = eintraegeZip.find(e => {
+          const bn = path.basename(String(e.name || ''));
+          return bn !== 'manifest.json' && !sollNamen.has(bn);
+        });
+        if (unbekannt) { ergebnis.fehler.push({ name, grund: 'Eintrag nicht im Manifest: ' + unbekannt.name }); continue; }
+        ergebnis.ok++;
+      } finally {
+        if (temp) { try { fs.unlinkSync(temp); } catch (e) { /* egal */ } }
+      }
+    } catch (e) {
+      ergebnis.fehler.push({ name, grund: e.message });
+    }
+  }
+  return ergebnis;
+}
+
 // Speicherplatz im Datenordner.
 //
 // Wichtig: das steht in den Einstellungen. Ohne diese Zahlen wusste
@@ -610,5 +751,7 @@ module.exports = {
   erstelleOrdner, erstelleZip, liste, profileListe, wiederherstellen,
   automatischeSicherung, speicherplatz, basisPfad, raeumeTempAuf,
   erlaube, quellErlaubt,
+  sichereFallsNoetig, geplanteSicherung, starteZeitplan, stoppeZeitplan,
+  pruefeSicherungen,
   MAX_AUTOSICHERUNGEN, KLEINE_DATEIEN,
 };

@@ -158,6 +158,13 @@ document.getElementById('setSave').addEventListener('click', async () => {
     showError(t('msg.delayTooLow'), t('msg.delayTooLowHint'));
     return;
   }
+  const backupTageFeld = document.getElementById('setBackupScheduleDays');
+  const backupTage = Number(backupTageFeld ? backupTageFeld.value : 1);
+  if (!Number.isInteger(backupTage) || backupTage < 1 || backupTage > 14) {
+    showError(t('set.backupScheduleInvalid'), t('set.backupScheduleDaysHint'));
+    if (backupTageFeld) backupTageFeld.focus();
+    return;
+  }
 
   // Startargumente pruefen. Ein Tippfehler (-windowd statt -windowed)
   // faellt sonst erst auf, wenn sich GW2 unerwartet verhaelt. Das
@@ -289,6 +296,10 @@ document.getElementById('setSave').addEventListener('click', async () => {
     // wuerde die Spielzeit dieser Sitzung wieder auf den alten Stand
     // springen. Konten aendert man ueber den Konto-Dialog.
   };
+  if (typeof sammleSystemFelder === 'function') Object.assign(payload, sammleSystemFelder());
+  if (typeof sammleSicherungFelder === 'function') Object.assign(payload, sammleSicherungFelder());
+  if (typeof sammleSicherheitsFelder === 'function') Object.assign(payload, sammleSicherheitsFelder());
+  if (typeof sammleUpdateFelder === 'function') Object.assign(payload, sammleUpdateFelder());
   const theme = {
     accent: document.getElementById('setAccent').value,
     surface: document.getElementById('setSurface').value,
@@ -306,6 +317,11 @@ document.getElementById('setSave').addEventListener('click', async () => {
     logError('settings.dialog', e);
     showError(t('set.saveFailed'), t('set.saveFailedHint') + ' ' + e.message);
     return;
+  }
+  if (typeof speichereWebRestoreEinstellung === 'function') speichereWebRestoreEinstellung();
+  if (typeof systemRefreshAufrufen === 'function') await systemRefreshAufrufen();
+  if (typeof lockStatusAktualisieren === 'function') {
+    try { await lockStatusAktualisieren(); } catch (e) { logError('settings.dialog', e); }
   }
   modalSchliessen(document.getElementById('settingsModal'));
   appendLog(t('set.saved'));

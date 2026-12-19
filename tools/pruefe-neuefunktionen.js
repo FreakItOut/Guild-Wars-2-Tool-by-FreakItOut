@@ -166,6 +166,58 @@ app.whenReady().then(async () => {
     await warte(400);
     r.settingsZu = document.getElementById('settingsModal').classList.contains('hidden');
 
+    // 7b. Neue Oberflaeche: Web-Navigationsleiste, Passwort-Dialog, Sperre.
+    r.webNavDa = !!document.getElementById('webNav');
+    r.webNavSichtbar = !!(document.getElementById('webNav')
+      && !document.getElementById('webNav').classList.contains('hidden'));
+    const ausloeser = document.getElementById('btnShortcuts');
+    if (ausloeser) ausloeser.focus();
+    const pDialog = passwortDialog({
+      titel: 'Test', text: 'Test', modus: 'zwei',
+      onSubmit: async () => ({ ok: false, fehler: 'passwort-kurz' }),
+    });
+    await warte(150);
+    const pModal = document.getElementById('passModal');
+    r.passOffen = !pModal.classList.contains('hidden');
+    r.passFokus = pModal.contains(document.activeElement);
+    document.getElementById('passInput').value = 'eins';
+    document.getElementById('passInput2').value = 'zwei';
+    document.getElementById('passOk').click();
+    await warte(80);
+    r.passMismatch = (document.getElementById('passFehler').textContent || '').length > 0;
+    document.getElementById('passInput').value = 'geheim123';
+    document.getElementById('passInput2').value = 'geheim123';
+    document.getElementById('passOk').click();
+    await warte(120);
+    r.passFehlerText = document.getElementById('passFehler').textContent || '';
+    r.passBleibtOffen = !pModal.classList.contains('hidden');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await warte(120);
+    r.passEscZu = pModal.classList.contains('hidden');
+    const pErg = await pDialog;
+    r.passAbgebrochen = !!(pErg && pErg.abgebrochen === true);
+    r.passFokusZurueck = document.activeElement === ausloeser;
+    // Sperrbildschirm mit echtem Schloss im Test-Datenordner.
+    await window.api.lockEinrichten('geheim123');
+    await lockStatusAktualisieren();
+    jetztSperren(15);
+    await warte(150);
+    const lock = document.getElementById('lockScreen');
+    r.lockSichtbar = !!(lock && !lock.classList.contains('hidden'));
+    r.lockFokus = document.activeElement === document.getElementById('lockPasswort');
+    document.getElementById('lockPasswort').value = 'falsch';
+    document.getElementById('btnLockEntsperren').click();
+    await warte(600);
+    r.lockBleibt = !!(lock && !lock.classList.contains('hidden'));
+    r.lockFehler = !!(lock && document.getElementById('lockFehler')
+      && (document.getElementById('lockFehler').textContent || '').length > 0);
+    document.getElementById('lockPasswort').value = 'geheim123';
+    document.getElementById('btnLockEntsperren').click();
+    await warte(600);
+    r.lockFrei = !!(lock && lock.classList.contains('hidden'));
+    await window.api.lockAus('geheim123');
+    await lockStatusAktualisieren();
+
     // 8. Befehlspalette.
     //
     // Wichtig: Die Palette ist ein eigenes Fenster. Sie wird in
@@ -219,6 +271,21 @@ app.whenReady().then(async () => {
     keinUpdate: out.keinUpdate === true,
     setDiscordSichtbar: out.setDiscordSichtbar === true,
     settingsZu: out.settingsZu === true,
+    webNavDa: out.webNavDa === true,
+    webNavSichtbar: out.webNavSichtbar === true,
+    passOffen: out.passOffen === true,
+    passFokus: out.passFokus === true,
+    passMismatch: out.passMismatch === true,
+    passFehlerText: typeof out.passFehlerText === 'string' && out.passFehlerText.length > 0,
+    passBleibtOffen: out.passBleibtOffen === true,
+    passEscZu: out.passEscZu === true,
+    passAbgebrochen: out.passAbgebrochen === true,
+    passFokusZurueck: out.passFokusZurueck === true,
+    lockSichtbar: out.lockSichtbar === true,
+    lockFokus: out.lockFokus === true,
+    lockBleibt: out.lockBleibt === true,
+    lockFehler: out.lockFehler === true,
+    lockFrei: out.lockFrei === true,
     paletteOffen: out.paletteOffen === true,
   };
   const verfehlt = Object.keys(bedingungen).filter(k => !bedingungen[k]);

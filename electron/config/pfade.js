@@ -156,6 +156,20 @@ const DEFAULT_CONFIG = {
   // Ein heruntergeladenes, aber noch nicht installiertes Update.
   // { pfad, art, version, sha256, geladen }
   updateDownloaded: null,
+  // Ausbau 1.3: Autostart, Update-Kanal, Sicherungsplan, Schloss,
+  // Mini-Fenster und Event-Vorwarnzeiten.
+  autostart: false,
+  startMinimized: false,
+  globalHotkeys: true,
+  updateChannel: 'stable',
+  skipUpdateVersion: '',
+  backupScheduleEnabled: false,
+  backupScheduleDays: 1,
+  lockEnabled: false,
+  lockHash: '',
+  lockTimeoutMinutes: 15,
+  miniBounds: null,
+  eventLeads: {},
 };
 
 // Das Modul registrieren.

@@ -60,7 +60,8 @@ app.whenReady().then(async () => {
     // installieren", "Release-Seite oeffnen") sind erst sichtbar,
     // wenn ein Update gefunden wurde. Das ist gewollt - vorher
     // wuerden sie den Nutzer zu Klicks auf nichts verleiten.
-    const bedingtSichtbar = ['btnUpdateDownload', 'btnUpdateInstall', 'btnUpdateReleases'];
+    const bedingtSichtbar = ['btnUpdateDownload', 'btnUpdateInstall', 'btnUpdateReleases',
+      'btnUpdateSkip', 'btnUpdateRollback', 'btnLockAus', 'btnLockJetzt'];
     const unsichtbar = [];
     for (const el of modal.querySelectorAll('input, select, button')) {
       const b = el.getBoundingClientRect();
@@ -102,7 +103,12 @@ app.whenReady().then(async () => {
       'btnExportAccountsCsv', 'btnSetupWizard', 'setSave', 'setCancel',
       'setSearch', 'setDiagText', 'btnDiagRefresh', 'btnDiagCopy', 'btnDiagSave',
       'btnUpdateCheck', 'setUpdateInfo', 'setUpdateAktionen',
-      'btnUpdateDownload', 'btnUpdateInstall', 'btnUpdateReleases'];
+      'btnUpdateDownload', 'btnUpdateInstall', 'btnUpdateReleases',
+      'setAutostart', 'setStartMinimized', 'setGlobalHotkeys', 'setWebRestoreTabs',
+      'setUpdateChannel', 'btnUpdateSkip', 'btnUpdateRollback',
+      'setBackupScheduleEnabled', 'setBackupScheduleDays', 'btnBackupSelftest',
+      'btnVollExport', 'btnVollImport', 'setLockStatus', 'setLockTimeout',
+      'btnLockSetzen', 'btnLockAus', 'btnLockJetzt', 'btnLizenz'];
     r.fehlend = noetig.filter(id => !document.getElementById(id));
 
     // 5. Die Abschnitte: die wichtigen Dinge muessen im richtigen
@@ -127,6 +133,9 @@ app.whenReady().then(async () => {
       sicherung: abschnittVon('btnCreateBackup'),
       discord: abschnittVon('setDiscordWebhook'),
       update: abschnittVon('btnUpdateCheck'),
+      system: abschnittVon('setAutostart'),
+      sicherheit: abschnittVon('setLockStatus'),
+      lizenz: abschnittVon('btnLizenz'),
       diag: abschnittVon('setDiagText'),
     };
 
@@ -170,11 +179,12 @@ app.whenReady().then(async () => {
     && out.doppelt.length === 0
     && out.fehlend.length === 0
     && out.ueberragend.length === 0
-    && out.abschnittAnzahl === 12
+    && out.abschnittAnzahl === 15
     && out.wo.gw2 === 'Guild Wars 2'
     && out.wo.anmeldung === 'Anmeldung'
     && out.wo.argumente === 'Zusätzliche Startargumente'
     && out.wo.fenster === 'Fenster & Darstellung'
+    && out.wo.system === 'Start & System'
     && out.wo.blish === 'Blish HUD'
     && out.wo.meldungen === 'Benachrichtigungen'
     && out.wo.webseiten === 'Webseiten'
@@ -182,6 +192,8 @@ app.whenReady().then(async () => {
     && out.wo.sicherung === 'Sicherung, Papierkorb & Protokoll'
     && out.wo.discord === 'Discord & Meldungen'
     && out.wo.update === 'Updates'
+    && out.wo.sicherheit === 'Sicherheit'
+    && out.wo.lizenz === 'Lizenzhinweise'
     && out.wo.diag === 'Info & Diagnose';
 
   console.log('\n' + (ok

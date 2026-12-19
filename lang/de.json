@@ -6,7 +6,26 @@
     "ok": "OK",
     "cancel": "Abbrechen",
     "missing": "Bitte ein Passwort eingeben.",
-    "mismatch": "Die beiden Passwörter stimmen nicht überein."
+    "mismatch": "Die beiden Passwörter stimmen nicht überein.",
+    "old": "Aktuelles Passwort",
+    "new": "Neues Passwort",
+    "titleSave": "Passwort für den Export",
+    "titleImport": "Passwort für den Import",
+    "titleSetup": "Passwort für die Sperre",
+    "titleChange": "Passwort ändern",
+    "titleDisable": "Sperre deaktivieren",
+    "exportText": "Dieses Passwort verschlüsselt den Komplett-Export. Es wird nirgends gespeichert.",
+    "importText": "Gib das Passwort des Komplett-Exports ein.",
+    "setupText": "Mit diesem Passwort wird die App gesperrt. Es wird sicher gespeichert.",
+    "changeText": "Gib das aktuelle und das neue Passwort ein.",
+    "disableText": "Gib das aktuelle Passwort ein, um die Sperre zu deaktivieren.",
+    "tooShort": "Das Passwort ist zu kurz.",
+    "wrong": "Das Passwort ist falsch.",
+    "noSafeStorage": "Die sichere Speicherung ist auf diesem System nicht verfügbar.",
+    "badFormat": "Die Datei hat ein ungültiges Format.",
+    "notConfigured": "Es ist keine Sperre eingerichtet.",
+    "unknownError": "Fehler: {error}",
+    "same": "Das neue Passwort muss sich vom aktuellen unterscheiden."
   },
   "app": {
     "tagline": "Mehrere Konten · Auto-Login · Blish HUD · Webseiten",
@@ -64,7 +83,8 @@
     "fashionHint": "Outfits, Farben und Stoffe",
     "homesteadHint": "Werkzeuge für die Ranch",
     "magicfindHint": "Magic Find Tracker",
-    "eventsHint": "Zeiten aus dem deutschsprachigen GW2-Wiki · Resetzeiten berechnet"
+    "eventsHint": "Zeiten aus dem deutschsprachigen GW2-Wiki · Resetzeiten berechnet",
+    "barLabel": "Bereiche"
   },
   "ev": {
     "refresh": "⟳ Aktualisieren",
@@ -100,7 +120,17 @@
     "calculated": "berechnet",
     "ownRemindTitle": "Eigenes Ereignis",
     "ownRemindText": "{name} beginnt um {zeit}.",
-    "ownReminded": "Erinnerung: „{name}“ beginnt gleich."
+    "ownReminded": "Erinnerung: „{name}“ beginnt gleich.",
+    "groupLabel": "Ereignisgruppe",
+    "groupAll": "Alle",
+    "groupFav": "Favoriten",
+    "groupOwn": "Eigene",
+    "leadLabel": "Vorwarnzeit",
+    "leadOff": "Aus",
+    "lead5": "5 Min.",
+    "lead10": "10 Min.",
+    "lead15": "15 Min.",
+    "lead30": "30 Min."
   },
   "acc": {
     "search": "Konto suchen …",
@@ -555,7 +585,63 @@
     "updateInstalled": "Das Update wird installiert. Die App startet neu.",
     "updateManual": "Für diesen Build gibt es nur die ZIP-Datei. Bitte die Release-Seite öffnen.",
     "updateFailed": "Das Update konnte nicht geladen werden: {error}",
-    "updateNotSupported": "Dieser Build kann sich nicht selbst aktualisieren."
+    "updateNotSupported": "Dieser Build kann sich nicht selbst aktualisieren.",
+    "startSystemTitle": "Start & System",
+    "autostart": "Automatisch mit Windows starten",
+    "startMinimized": "Minimiert im Tray starten",
+    "globalHotkeys": "Globale Hotkeys aktivieren",
+    "globalHotkeysHint": "Strg+Alt+1 … 9 startet oder stoppt Konto 1–9.",
+    "webRestoreTabs": "Web-Reiter nach Neustart wiederherstellen",
+    "webRestoreTabsHint": "Zuletzt geöffnete Web-Reiter werden im Hintergrund wiederhergestellt und erst beim Öffnen geladen.",
+    "backupSchedule": "Tägliche automatische Sicherung",
+    "backupScheduleDays": "Alle X Tage",
+    "backupScheduleDaysHint": "Abstand zwischen 1 und 14 Tagen.",
+    "backupScheduleInvalid": "Bitte für die automatische Sicherung eine Zahl zwischen 1 und 14 Tagen angeben.",
+    "backupSelftest": "Sicherungen prüfen",
+    "backupSelftestRunning": "Sicherungen werden geprüft …",
+    "backupSelftestResult": "{ok} von {gesamt} in Ordnung",
+    "backupSelftestErrors": "Fehler: {list}",
+    "backupSelftestSkipped": "{count} übersprungen",
+    "backupSelftestFailed": "Prüfung fehlgeschlagen: {error}",
+    "vollExport": "Verschlüsselter Komplett-Export",
+    "vollImport": "Verschlüsselter Komplett-Import",
+    "vollExportRunning": "Komplett-Export wird erstellt …",
+    "vollExportDone": "Komplett-Export gespeichert: {path}",
+    "vollImportDone": "Komplett-Import abgeschlossen: {count} Konten.",
+    "updateChannel": "Update-Kanal",
+    "updateChannelStable": "Stabil",
+    "updateChannelBeta": "Beta",
+    "updateBetaHint": "Beta-Versionen können Fehler enthalten und erscheinen früher als stabile Updates.",
+    "updateSkip": "Diese Version überspringen",
+    "updateSkipped": "Version {version} wird übersprungen.",
+    "updateRollback": "Vorherige Version wiederherstellen",
+    "updateRollbackConfirm": "Die vorherige Version wiederherstellen? Die App startet danach neu.",
+    "updateRollbackRunning": "Vorherige Version wird wiederhergestellt …",
+    "updateRollbackFailed": "Wiederherstellen fehlgeschlagen: {error}",
+    "updateRollbackAvailable": "Vorherige Version verfügbar: {version}",
+    "securityTitle": "Sicherheit",
+    "lockLabel": "App-Sperre",
+    "lockStatusOn": "aktiv (Sperre nach {min} Minuten)",
+    "lockStatusOff": "aus",
+    "lockTimeout": "Automatisch sperren nach",
+    "lockMin5": "5 Minuten",
+    "lockMin15": "15 Minuten",
+    "lockMin30": "30 Minuten",
+    "lockMin60": "60 Minuten",
+    "lockMin120": "120 Minuten",
+    "lockSet": "Passwort setzen",
+    "lockChange": "Passwort ändern",
+    "lockDisable": "Sperre deaktivieren",
+    "lockNow": "Jetzt sperren",
+    "lockHint": "Bei Inaktivität oder beim Start wird die Oberfläche gesperrt. Das Passwort wird sicher auf diesem Rechner gespeichert.",
+    "lockSaved": "Sperre aktualisiert.",
+    "lockDisabled": "Sperre deaktiviert.",
+    "licenseTitle": "Lizenzhinweise",
+    "licenseOpen": "Lizenz & Drittanbieter-Hinweise",
+    "licenseHint": "Lizenztext und Hinweise zu verwendeten Bibliotheken und Inhalten.",
+    "licenseLoading": "Lizenzhinweise werden geladen …",
+    "licenseFailed": "Lizenzhinweise konnten nicht geladen werden: {error}",
+    "dialogDescription": "Alle Einstellungen des Tools. Mit der Suche lassen sich Abschnitte filtern."
   },
   "btn": {
     "back": "Zurück",
@@ -845,7 +931,8 @@
     "exeNotFound": "Die Datei gibt es unter diesem Pfad nicht. Bitte den Pfad prüfen oder „Suchen“ benutzen.",
     "foundList": "Gefundene Installationen",
     "prevFailed": "Die Local.dat konnte nicht gesichert werden (sie ist gesperrt). GW2 wurde nicht gestartet, damit kein Konto sein Profil verliert.",
-    "notSaved": "Das Konto wurde nicht gespeichert - die Einrichtung ist noch nicht abgeschlossen."
+    "notSaved": "Das Konto wurde nicht gespeichert - die Einrichtung ist noch nicht abgeschlossen.",
+    "description": "Der Assistent richtet das Spiel, Blish HUD und dein erstes Konto ein."
   },
   "loginTriggered": "Anmeldung ausgelöst ({step}).",
   "clickedAt": "Geklickt bei {step} – {button}.",
@@ -880,7 +967,8 @@
     "crashed": "Die Seite „{name}“ ist abgestürzt.",
     "crashedLog": "Webseite abgestürzt: {grund}",
     "crashedReload": "Die Seite „{name}“ ist erneut abgestürzt.",
-    "reload": "Neu laden"
+    "reload": "Neu laden",
+    "crashedTitle": "Seite ist abgestürzt"
   },
   "clip": {
     "title": "Zwischenablage",
@@ -898,7 +986,9 @@
     "notificationsOn": "Benachrichtigungen einschalten",
     "notificationsOff": "Benachrichtigungen ausschalten",
     "dataFolder": "Datenordner öffnen",
-    "updateAvailable": "Update verfügbar: {version}"
+    "updateAvailable": "Update verfügbar: {version}",
+    "tooltipRunning": "Guild Wars 2 Tool by FreakItOut – laufend: {konten}",
+    "tooltipNone": "Guild Wars 2 Tool by FreakItOut – kein Konto läuft"
   },
   "update": {
     "availableTitle": "Update verfügbar",
@@ -1038,7 +1128,15 @@
     "hitTitle": "Preisalarm: {name}",
     "hitBelow": "{preis} oder weniger (Ziel {ziel})",
     "hitAbove": "{preis} oder mehr (Ziel {ziel})",
-    "unknownItem": "Artikel {id}"
+    "unknownItem": "Artikel {id}",
+    "secondLabel": "Zweite Schwelle (optional)",
+    "secondTargetPlaceholder": "Zweiter Zielpreis in Gold (optional)",
+    "snooze": "1 h stumm",
+    "snoozeTitle": "Diesen Alarm eine Stunde stumm schalten",
+    "snoozed": "Alarm für eine Stunde stummgeschaltet.",
+    "snoozedUntil": "stumm bis {time}",
+    "history": "Verlauf: {text}",
+    "historyNone": "kein Verlauf"
   },
   "items": {
     "title": "Artikel suchen",
@@ -1085,5 +1183,24 @@
   },
   "discord": {
     "testText": "Testnachricht von Guild Wars 2 Tool by FreakItOut."
+  },
+  "webnav": {
+    "label": "Navigation des Web-Reiters",
+    "home": "Startseite öffnen"
+  },
+  "confirm": {
+    "title": "Bestätigen",
+    "ok": "Bestätigen",
+    "cancel": "Abbrechen"
+  },
+  "lock": {
+    "title": "App gesperrt",
+    "text": "Gib dein Passwort ein, um das Tool zu entsperren.",
+    "passwordLabel": "Passwort",
+    "unlock": "Entsperren",
+    "wrong": "Falsches Passwort. Bitte erneut versuchen.",
+    "empty": "Bitte ein Passwort eingeben.",
+    "tooShort": "Das Passwort ist zu kurz.",
+    "noSafeStorage": "Die sichere Speicherung ist nicht verfügbar."
   }
 }

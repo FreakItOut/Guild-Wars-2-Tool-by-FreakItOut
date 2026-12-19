@@ -194,7 +194,13 @@ async function startBlishStatus() {
 // 7. Die Karten und Bereiche einrichten.
 //
 // Wichtig: erst hier - die Karten brauchen die geladene Config.
-function startKarten() {
+async function startKarten() {
+  // Die App-Sperre zuerst: ist ein Schloss eingerichtet, liegt das
+  // Overlay sofort ueber der Oberflaeche, bevor weitere Schritte
+  // sichtbare Elemente aufbauen.
+  try {
+    if (typeof startSperre === 'function') await startSperre();
+  } catch (e) { logError('app.start.karten', e); }
   // Die Tastenkuerzel brauchen die Config (z. B. fuer die
   // Benachrichtigungen).
   try { initTastenkuerzel(); } catch (e) { logError('app.start.karten', e); }
@@ -239,7 +245,12 @@ function startReiter() {
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const view = btn.dataset.view;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const aktiv = b === btn;
+        b.classList.toggle('active', aktiv);
+        if (aktiv) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
       sections.forEach(s => s.classList.toggle('hidden', s.dataset.view !== view));
       // Wichtig: der Hauptprozess muss wissen, welcher Reiter
       // sichtbar ist. Sonst entfaellt die Desktop-Meldung eines
@@ -261,6 +272,10 @@ function startReiter() {
         if (tab) setupBrowser(tab.prefix, tab.sites);
         const wv = sichtbareSection.querySelector('webview');
         if (wv) setzeAktivenWebview(wv);
+        if (typeof webNavAktualisieren === 'function') webNavAktualisieren();
+        if (typeof webSitzungAktualisieren === 'function') {
+          webSitzungAktualisieren(tab ? tab.prefix : '', tab ? tab.prefix : '');
+        }
       }
       if (view === 'events') startEventTimer();
       else stopEventTimer();
@@ -278,6 +293,12 @@ function startReiter() {
       try { localStorage.setItem('gw2-view', view); } catch (e) { /* egal */ }
     });
   });
+  // Zuletzt offene Web-Reiter im Hintergrund vorbereiten (Lazy Load
+  // bleibt: geladen wird erst beim Aktivieren des Reiters).
+  try { if (typeof stelleWebSitzungWiederherstellen === 'function') stelleWebSitzungWiederherstellen(); }
+  catch (e) { logError('app.start.reiter', e); }
+  try { if (typeof webNavAktualisieren === 'function') webNavAktualisieren(); }
+  catch (e) { logError('app.start.reiter', e); }
 }
 
 // 9. Die Auswahllisten der Web-Reiter fuellen.
@@ -292,6 +313,8 @@ function startReiter() {
 // keinen Webview).
 function startWebAuswahl() {
   for (const tab of WEB_TABS) fuelleWebAuswahl(tab.prefix, tab.sites);
+  try { if (typeof initWebNavigation === 'function') initWebNavigation(); }
+  catch (e) { logError('app.start.webAuswahl', e); }
 }
 
 // 10. Die Kopfleiste: Sprach-Dropdown.
@@ -336,13 +359,18 @@ function startEventtimer() {
 // 13. Die Eventliste bedienbar machen.
 function startEventliste() {
   // Filter
-  for (const id of ['evSuche', 'evTyp', 'evExp', 'evNurLaufend']) {
+  for (const id of ['evSuche', 'evTyp', 'evExp', 'evNurLaufend', 'evGruppe']) {
     const el = document.getElementById(id);
     if (!el) continue;
     el.addEventListener(id === 'evSuche' ? 'input' : 'change', () => zeichneEventliste());
   }
-  // Wegpunkt kopieren
+  // Wegpunkt kopieren und Vorwarnzeit je Ereignis speichern
   const evListe = document.getElementById('evListe');
+  if (evListe) evListe.addEventListener('change', (e) => {
+    const sel = e.target && e.target.closest ? e.target.closest('[data-ev-lead]') : null;
+    if (!sel) return;
+    if (typeof speichereEventLead === 'function') speichereEventLead(sel.dataset.evLead, Number(sel.value));
+  });
   if (evListe) evListe.addEventListener('click', async (e) => {
     const knopf = e.target.closest('[data-wp]');
     if (!knopf) return;

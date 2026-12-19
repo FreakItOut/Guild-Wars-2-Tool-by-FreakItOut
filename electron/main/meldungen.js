@@ -6,6 +6,7 @@ const gw2window = require('../gw2window');
 const gw2proc = require('../processes');
 const { loadConfig, inQuietHours, dataDirPath } = require('../config');
 const { tMain } = require('../i18n');
+const { redigiere } = require('../redaktion');
 
 /**
  * Das Modul registrieren.
@@ -16,6 +17,17 @@ const { tMain } = require('../i18n');
 function registriere(ctx) {
   const launches = ctx.launches;
   const getMainWindow = ctx.mainWindow;
+
+  // Fenster holen und in den Vordergrund stellen (Klick auf Meldung).
+  function fensterHolen() {
+    try {
+      const w = ctx.holeFenster ? ctx.holeFenster() : (getMainWindow ? getMainWindow() : null);
+      if (!w || w.isDestroyed()) return;
+      if (w.isMinimized()) w.restore();
+      w.show();
+      w.focus();
+    } catch (e) { log.trotz(e, 'main.meldungKlick'); }
+  }
   // ============================================================
   const PROTOKOLL_AUFBEWAHRUNG_TAGE = 30;
   const PROTOKOLL_MAX_BYTES = 5 * 1024 * 1024;
@@ -33,12 +45,14 @@ function registriere(ctx) {
       try { if (inQuietHours(loadConfig())) return false; } catch (e) { /* dann melden */ }
       const { Notification } = require('electron');
       if (!Notification.isSupported()) return false;
-      new Notification({
+      const meldung = new Notification({
         title: String(titel || ''),
         body: String(text || ''),
         silent: !mitTon,
         icon: path.join(__dirname, '..', '..', 'logo.png'),
-      }).show();
+      });
+      meldung.on('click', () => { fensterHolen(); });
+      meldung.show();
       return true;
     } catch (e) {
       return false;
@@ -259,7 +273,7 @@ function registriere(ctx) {
         }
       } catch (e) { /* Datei gibt es noch nicht - das ist normal */ }
       fs.appendFileSync(pfad,
-        `${stamp}  [${accountId || '-'}]  ${msg}\n`, 'utf8');
+        `${stamp}  [${accountId || '-'}]  ${redigiere(msg)}\n`, 'utf8');
     } catch (e) { /* Protokolldatei ist reine Diagnose, darf nichts blockieren */ }
   }
 

@@ -196,17 +196,47 @@ function zeitAnzeige(wann) {
 
 // ---------------------------------------------------------------- Filter
 
+// Vorwarnzeit je Ereignis (config.eventLeads[eventKey], 0 = aus).
+const EV_LEAD_MINUTEN = [0, 5, 10, 15, 30];
+const EV_LEAD_TEXTE = {
+  0: 'ev.leadOff',
+  5: 'ev.lead5',
+  10: 'ev.lead10',
+  15: 'ev.lead15',
+  30: 'ev.lead30',
+};
+function eventLead(key) {
+  const leads = (config && config.eventLeads && typeof config.eventLeads === 'object') ? config.eventLeads : {};
+  const wert = Number(leads[String(key || '')]);
+  return EV_LEAD_MINUTEN.includes(wert) ? wert : 0;
+}
+async function speichereEventLead(key, minuten) {
+  const k = String(key || '');
+  if (!k) return;
+  const wert = EV_LEAD_MINUTEN.includes(Number(minuten)) ? Number(minuten) : 0;
+  const alt = (config && config.eventLeads && typeof config.eventLeads === 'object')
+    ? Object.assign({}, config.eventLeads) : {};
+  alt[k] = wert;
+  try {
+    const neu = await window.api.setConfig({ eventLeads: alt });
+    config = Object.assign({}, (config || {}), neu || {}, { eventLeads: alt });
+  } catch (e) { logError('eventtimer.filter', e); }
+}
+
 function evFilterwerte() {
   const daten = uebernimmPlan(_evPlan);
   const suche = (document.getElementById('evSuche') || {}).value || '';
   const typ = (document.getElementById('evTyp') || {}).value || '';
   const exp = (document.getElementById('evExp') || {}).value || '';
+  const gruppe = (document.getElementById('evGruppe') || {}).value || 'all';
   const nurLaufend = (document.getElementById('evNurLaufend') || {}).checked;
 
   const s = suche.trim().toLowerCase();
   return daten.filter(e => {
     if (typ && e.typ !== typ) return false;
     if (exp && e.exp !== exp) return false;
+    if (gruppe === 'fav' && !istEvFavorit(e.key)) return false;
+    if (gruppe === 'own' && !String(e.key || '').startsWith('eigen:')) return false;
     if (nurLaufend && !laeuftGerade(e)) return false;
     if (s && !(`${e.de} ${e.zone} ${e.en || ''} ${e.zoneEn || ''}`.toLowerCase().includes(s))) return false;
     return true;
@@ -307,7 +337,8 @@ function zeichneEventliste() {
   const scrollTop = ziel.scrollTop;
   const aktives = document.activeElement;
   const fokusKey = (aktives && ziel.contains(aktives) && aktives.dataset)
-    ? (aktives.dataset.wp || aktives.dataset.key || '') : '';
+    ? (aktives.dataset.wp || aktives.dataset.key
+      || (aktives.dataset.evLead ? 'lead:' + aktives.dataset.evLead : '') || '') : '';
 
   const liste = evFilterwerte().sort((a, b) => {
     const la = laeuftGerade(a) ? 0 : 1, lb = laeuftGerade(b) ? 0 : 1;
@@ -344,6 +375,9 @@ function zeichneEventliste() {
     const ende = (aktiv && beginn && e.dauer)
       ? new Date(beginn.getTime() + e.dauer * 60000) : null;
     const kurz = e.dauer ? ' · ' + e.dauer + ' ' + t('acc.minutes') : '';
+    const lead = eventLead(e.key);
+    const leadOptionen = EV_LEAD_MINUTEN.map(m =>
+      `<option value="${m}"${lead === m ? ' selected' : ''}>${esc(t(EV_LEAD_TEXTE[m] || 'ev.leadOff'))}</option>`).join('');
     return `<div class="ev-eintrag ${aktiv ? 'ev-eintrag-aktiv' : ''}" data-key="${esc(e.key)}">
       <div class="ev-e-staat"><button type="button" class="ev-e-fav" data-fav="${esc(e.key)}"
           title="${esc(istEvFavorit(e.key) ? t('ev.favRemove') : t('ev.favAdd'))}"
@@ -353,6 +387,8 @@ function zeichneEventliste() {
       <div class="ev-e-haupt">
         <div class="ev-e-name">${esc(evName(e))}</div>
         <div class="ev-e-zone">${esc(evZone(e))}${kurz}</div>
+        <select class="ev-lead-select" data-ev-lead="${esc(e.key)}"
+          aria-label="${esc(t('ev.leadLabel'))}" title="${esc(t('ev.leadLabel'))}">${leadOptionen}</select>
       </div>
       <div class="ev-e-wp">
         ${e.wp ? `<button type="button" class="btn btn-sm ev-e-kopieren"
@@ -375,7 +411,9 @@ function zeichneEventliste() {
   // Und jetzt die Scrollposition und den Fokus wiederherstellen.
   ziel.scrollTop = scrollTop;
   if (fokusKey) {
-    const sel = '[data-wp="' + String(fokusKey).replace(/"/g, '\\"') + '"]';
+    const sel = String(fokusKey).startsWith('lead:')
+      ? '[data-ev-lead="' + String(fokusKey.slice(5)).replace(/"/g, '\\"') + '"]'
+      : '[data-wp="' + String(fokusKey).replace(/"/g, '\\"') + '"]';
     const el = ziel.querySelector(sel);
     if (el && el.focus) { try { el.focus(); } catch (e) { /* egal */ } }
   }

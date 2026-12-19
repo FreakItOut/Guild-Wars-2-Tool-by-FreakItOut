@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('api', {
   clearWebCache: (partitionen) => ipcRenderer.invoke('web:clearCache', partitionen),
   setWebDark: (id, an) => ipcRenderer.invoke('web:darkMode', { id, an }),
   createBackup: (opts) => ipcRenderer.invoke('backup:create', opts),
+  backupSelftest: () => ipcRenderer.invoke('backup:selftest'),
   saveLocalData: (daten) => ipcRenderer.invoke('local:save', daten),
   exportStatsCsv: () => ipcRenderer.invoke('stats:exportCsv'),
   exportAccountsCsv: () => ipcRenderer.invoke('stats:exportAccountsCsv'),
@@ -42,7 +43,9 @@ contextBridge.exposeInMainWorld('api', {
   logError: (context, message, stack) => ipcRenderer.invoke('log:error', { context, message, stack }),
   restoreBlishProfile: () => ipcRenderer.invoke('blish:restoreProfile'),
   // Update: pruefen, herunterladen, installieren.
-  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  checkUpdate: (opts) => ipcRenderer.invoke('update:check', opts),
+  updateRollbackInfo: () => ipcRenderer.invoke('update:rollbackInfo'),
+  updateRollback: () => ipcRenderer.invoke('update:rollback'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   cancelUpdate: () => ipcRenderer.invoke('update:cancel'),
   onUpdateProgress: (cb) => ipcRenderer.on('update:progress', (_e, data) => cb(data)),
@@ -94,6 +97,7 @@ contextBridge.exposeInMainWorld('api', {
   alertsAdd: (daten) => ipcRenderer.invoke('alerts:add', daten),
   alertsRemove: (id, richtung) => ipcRenderer.invoke('alerts:remove', id, richtung),
   alertsCheck: () => ipcRenderer.invoke('alerts:check'),
+  alertsSnooze: (id, stunden) => ipcRenderer.invoke('alerts:snooze', id, stunden),
   exportSettings: () => ipcRenderer.invoke('config:export'),
   importSettings: () => ipcRenderer.invoke('config:import'),
   findGw2Exe: () => ipcRenderer.invoke('setup:findExe'),
@@ -129,5 +133,15 @@ contextBridge.exposeInMainWorld('api', {
   onPaletteWahl: (cb) => ipcRenderer.on('palette:wahl', (_e, data) => cb(data)),
   // Der Host bekommt den Auftrag, die Treffer zu berechnen.
   onPaletteBerechne: (cb) => ipcRenderer.on('palette:berechne', (_e, data) => cb(data)),
-  setLang: (lang) => ipcRenderer.invoke('i18n:setLang', lang)
+  setLang: (lang) => ipcRenderer.invoke('i18n:setLang', lang),
+  // Ausbau 1.3: System, Schloss, Komplett-Transfer, Lizenzen.
+  systemRefresh: () => ipcRenderer.invoke('system:refresh'),
+  lockStatus: () => ipcRenderer.invoke('lock:status'),
+  lockEinrichten: (p) => ipcRenderer.invoke('lock:einrichten', p),
+  lockAendern: (alt, neu) => ipcRenderer.invoke('lock:aendern', alt, neu),
+  lockAus: (p) => ipcRenderer.invoke('lock:aus', p),
+  lockPruefen: (p) => ipcRenderer.invoke('lock:pruefen', p),
+  vollExport: (passwort) => ipcRenderer.invoke('vollExport:speichern', passwort),
+  vollImport: (passwort) => ipcRenderer.invoke('vollImport:laden', passwort),
+  lizenzen: () => ipcRenderer.invoke('app:lizenzen')
 });

@@ -37,6 +37,7 @@ const konten = require('./ipc/konten');
 const protokoll = require('./ipc/protokoll');
 const erweiterungen = require('./ipc/erweiterungen');
 const einstellungen = require('./ipc/einstellungen');
+const systemIpc = require('./ipc/system');
 
 // Registriert alle einfachen IPC-Handler.
 // ctx liefert die Hilfsfunktionen aus dem Hauptprozess.
@@ -58,17 +59,20 @@ function registerIpc(ctx) {
   protokoll.registriere(ctxMitReiter);
   erweiterungen.registriere(ctxMitReiter);
   einstellungen.registriere(ctxMitReiter);
+  systemIpc.registriere(ctxMitReiter);
 
   // ============================================================
   // Update
   // ============================================================
   // Die Update-Pruefung laeuft im Hauptprozess. Der Renderer fragt
   // nur den Status ab und gibt den Startpunkt vor.
-  ipcMain.handle('update:check', () => update.pruefeUpdate());
+  ipcMain.handle('update:check', (_, opts) => update.pruefeUpdate(opts || {}));
   ipcMain.handle('update:download', () => update.ladeUpdateHerunter());
   ipcMain.handle('update:install', () => update.starteUpdateInstallation());
   ipcMain.handle('update:cancel', () => { update.brichDownloadAb(); return { ok: true }; });
   ipcMain.handle('update:releases', () => update.oeffneReleaseSeite());
+  ipcMain.handle('update:rollbackInfo', () => update.rollbackInfo());
+  ipcMain.handle('update:rollback', () => update.rolleUpdateZurueck());
 }
 
 module.exports = { registerIpc, aktiverReiter: () => aktiverReiter };

@@ -65,6 +65,29 @@ function trayKonten(ctx) {
   return out;
 }
 
+// Tooltip-Text fuer das Tray-Icon.
+// tMain wird benutzt, wenn die Schluessel existieren; sonst gilt der
+// deutsche Fallback.
+function tooltipText(konten, t) {
+  const tfn = typeof t === 'function' ? t : tMain;
+  const basis = 'Guild Wars 2 Tool by FreakItOut';
+  const laufend = (Array.isArray(konten) ? konten : [])
+    .filter(k => k && k.running && k.name)
+    .map(k => String(k.name));
+  const hole = (key) => {
+    try {
+      const wert = tfn(key);
+      return wert && wert !== key ? String(wert) : '';
+    } catch (e) { return ''; }
+  };
+  if (laufend.length) {
+    const vorlage = hole('tray.tooltipRunning')
+      || (basis + ' \u2013 laufend: {konten}');
+    return vorlage.replace('{konten}', laufend.join(', '));
+  }
+  return hole('tray.tooltipNone') || (basis + ' \u2013 kein Konto laeuft');
+}
+
 // Erstellt das Tray-Icon. Gibt das Tray-Objekt zurueck (oder null,
 // wenn die Erstellung fehlschlaegt).
 //
@@ -196,6 +219,18 @@ function createTray(getWindow, aktionen, ctx) {
       return Menu.buildFromTemplate(eintraege);
     };
 
+    // Tooltip alle ~10 Sekunden aktualisieren.
+    const tooltipSetzen = () => {
+      try {
+        const a = aktionen && typeof aktionen === 'function' ? aktionen() : null;
+        appTray.setToolTip(tooltipText(a && a.konten));
+      } catch (e) { log.trotz(e, 'tray.tooltip'); }
+    };
+    tooltipSetzen();
+    const tooltipTimer = setInterval(tooltipSetzen, 10 * 1000);
+    if (tooltipTimer.unref) tooltipTimer.unref();
+    appTray.on('destroy', () => { try { clearInterval(tooltipTimer); } catch (e) { /* egal */ } });
+
     appTray.setContextMenu(menueBauen());
     // Wichtig: das Menue wird NICHT alle 20 Sekunden neu gebaut.
     //
@@ -224,4 +259,4 @@ function hatTray() {
   return !!appTray;
 }
 
-module.exports = { createTray, hatTray, frischeGw2Pids, trayKonten };
+module.exports = { createTray, hatTray, frischeGw2Pids, trayKonten, tooltipText };

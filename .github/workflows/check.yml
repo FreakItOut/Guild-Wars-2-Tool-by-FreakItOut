@@ -70,6 +70,19 @@ jobs:
       - name: Paket prüfen
         run: npm run check:paket
 
+      # Startet die gebaute EXE aus dem entpackten Build, laesst sie 15 s
+      # laufen und beendet dann den Prozessbaum. Ein vorzeitiger Exit oder
+      # eine Fehlermeldung im Log laesst den Schritt fehlschlagen; das
+      # Zeitlimit begrenzt den Lauf zusaetzlich auch in der CI.
+      - name: Smoke-Test der gebauten EXE
+        timeout-minutes: 3
+        shell: pwsh
+        env:
+          ELECTRON_DISABLE_SECURITY_WARNINGS: "1"
+        run: |
+          $exe = (Resolve-Path "dist/win-unpacked/Guild Wars 2 Tool by FreakItOut.exe").Path
+          npm run test:built -- "$exe"
+
       # Der Build erzeugt js/symbole.js neu. Weicht das Ergebnis vom
       # eingecheckten Stand ab, ist die Datei veraltet - dann soll die
       # CI rot werden, nicht der nächste Nutzer.

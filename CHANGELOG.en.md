@@ -1,0 +1,233 @@
+# Changelog
+
+> Older releases before 1.2.0 are summarized briefly. The detailed
+> German changelog is in [CHANGELOG.md](CHANGELOG.md).
+
+## Unreleased
+
+### Startup & system
+- **Autostart**: The tool can start automatically with Windows and open
+  minimized.
+- **Global hotkeys**: `Ctrl+Alt+1` to `Ctrl+Alt+9` start accounts 1–9 even
+  when the tool is not in the foreground. The shortcuts can be disabled in
+  the settings.
+- **Command line and jump list**: `--start-konto` starts an account from the
+  command line; jump list tasks on the taskbar add another quick-start route.
+- **Tray tooltip** shows the running accounts.
+- **Notifications**: Clicking a notification brings the window to the front.
+
+### Updates
+- **Resumable download**: An interrupted update download can be resumed
+  instead of starting over.
+- **Cleanup**: Old update files are removed automatically.
+- **Update channel**: Switch between **Stable** and **Beta**.
+- **Skip version** and **rollback** to the previous EXE.
+- **Taskbar progress** shows update progress.
+
+### Backup
+- **Encrypted full export and import**: All data can be exported and
+  imported with a password (AES-256-GCM, key derived via scrypt). Secrets are
+  included via `safeStorage`.
+- **Automatic backup** before every update and before every restore.
+- **Daily backup** in addition to the existing backups.
+- **Integrity self-test** verifies that a backup is intact.
+
+### Interface
+- **Web tabs**: own navigation bar, automatic reload after a crash and
+  session restore.
+- **Event timer**: configurable advance warning per event; filters for
+  **All**, **Favorites** and **Own**.
+- **Price alerts**: multiple thresholds per alert, mute and a history
+  sparkline.
+- **Accessibility**: focus traps in dialogs, additional `aria` attributes,
+  improved contrast and respect for `prefers-reduced-motion`.
+- **License and third-party dialog** inside the app.
+
+### Security
+- **Master password/PIN lock** for the interface, with automatic locking
+  after an inactivity timeout.
+- **Secret redaction** in the log and diagnostic report.
+
+### Checks
+- **Dependabot** keeps npm dependencies and GitHub Actions up to date weekly.
+- **Weekly npm audit workflow** reports vulnerabilities without changing
+  anything or pushing automatically.
+- **Smoke test of the built EXE** in CI.
+- `npm run test:coverage` checks raised minimum coverage values.
+- `THIRD_PARTY_NOTICES.md` is included in the package.
+
+## 1.2.0 – 2026-12-05
+
+### Publication
+- Published under the name **Guild Wars 2 Tool by FreakItOut**.
+
+### Backup
+- Every ZIP contains a **manifest** with size and SHA256 per file. On
+  restore it is verified first — only then is anything written. A damaged
+  `Local.dat` can no longer overwrite an account.
+- Backups can be **encrypted with a password** (AES-256-GCM, key via
+  scrypt). The password is not stored anywhere.
+- How many automatic backups are kept is now in the config
+  (`backupAutoKeep`, 1–30).
+- **Custom backup folder** (e.g. OneDrive) and restoring a **single
+  profile** without touching accounts or settings.
+- **Backing up and restoring are locked while GW2 is running** — otherwise
+  the file could be read mid-write or a restore could be overwritten on
+  exit.
+- Large backups are written and verified **as a stream** (no UI freeze, no
+  300 MB memory requirement).
+- Two backups in the same millisecond no longer overwrite each other.
+- Hash and ZIP content come from **one read**; a `config.json` changed at
+  the same time no longer invalidates the backup.
+- **Restore from file** (USB stick, another folder).
+- Export/import a **single profile** in the account dialog.
+- Encrypted backups are named `.zip.enc`; the password is asked for twice.
+- Aborted backup runs no longer leave temp files behind.
+
+### Updates
+- **Update checking works again.** It ran through `electron-updater` — and
+  the library was in `devDependencies`. In the packaged app it was missing,
+  so every call failed silently. It now reads the GitHub releases API
+  directly; the app remains without `node_modules`.
+- The **portable EXE swaps itself on exit**: place the new file next to it,
+  wait, copy, restart.
+- The checksum is verified (`digest` from the API or `SHA256SUMS.txt`). If
+  it does not match, the file is deleted.
+- A **downloaded update survives a restart** and can be installed
+  afterwards.
+- A new version shows a **Windows notification** and a **tray entry**.
+- The release script takes only the changelog section of the current
+  version and verifies that all artifacts match the version number.
+- The tag is created and pushed before the release; the working tree must
+  be clean.
+- The update download shows **progress**, can be **cancelled** and checks
+  free disk space beforehand.
+- A failed portable swap is logged to `gw2-tool-update.log` instead of an
+  invisible `pause`.
+
+### Interface
+- **New look**: graphite surfaces, steel grey and the falcon red from the
+  logo as the only accent colour. Bahnschrift for headings, more compact
+  cards with a status edge, calmer button hierarchy (only the primary
+  action is filled red), single-row tab bar, subtle hex pattern in the
+  header and a tidy light mode.
+- **Tab bar with arrows and mouse wheel**: tabs further back are now
+  reachable.
+- **Tidied account cards**: start/stop/switch stay visible, everything else
+  lives in the "…" menu.
+- **Empty state with action**: without accounts there is a designed panel
+  with a direct "+ Account" button.
+- **Inline SVG icons** instead of emojis in the header.
+- **Theme presets** (falcon red, deep red, ember red) and migration of the
+  old default colours to the new palette.
+- **Light mode without flashing**: the mode is set from `localStorage`
+  before the first paint; `color-scheme` matches native controls.
+- **Responsive**: event rows stack below 900/600 px, settings become a
+  single column below 760 px; a dedicated layout test checks this.
+- **Small font sizes** raised (badges, meta lines).
+- **Daily overview** in the sidebar: vault, gold and status of all accounts
+  at a glance — with a check mark for "vault done".
+- **Event timer as a small always-visible window** (`Always on top` in the
+  event tab); events under 5 minutes are highlighted in colour, the
+  countdown keeps running.
+- **Session limit per account**: after X minutes GW2 is closed gracefully
+  and the profile saved.
+- **Profile export/import** in the account dialog.
+- The mini timer no longer disappears with the main window into the tray.
+- **Ctrl+K** opens the command palette from a web tab too.
+- Dates and times follow the **interface language**, not the Windows
+  language.
+- **Delete all data** in "Info & diagnostics" removes config, accounts,
+  profiles, backups and caches after two confirmations.
+- A price alert can be **removed individually**, even when an alert in both
+  directions exists for the same item.
+- Backups with the same name from two folders are now distinguishable (the
+  full path is the value; the folder name is shown in the display).
+- Manifest files of encrypted backups are deleted with retention; orphaned
+  sidecars are cleaned up at startup.
+- The collect report opens the folder again (the path is in Documents and
+  was excluded by the allowlist).
+- The command palette is now also in English (title, search, close button,
+  footer, empty text).
+
+### Diagnostics
+- New **collect report (ZIP)**: report, environment, settings without
+  accounts and secrets, log and backup list in one file for an issue. The
+  folder opens after writing.
+
+### Login
+- After a **GW2 update** or **two failed clicks** the login position is
+  considered outdated. The hint is shown directly at the calibration; a
+  successful start resets it.
+
+### Checks
+- `check-i18n` reads all subfolders. Previously `js/core`,
+  `js/settings`, `electron/ipc`, `electron/main`, `electron/launch` and
+  `electron/config` were missing — 317 false warnings were the result.
+- Test files are named after their topic (`test-sicherheit-downloads.js`
+  instead of `test-runde18.js`); one-off restructuring scripts are in
+  `tools/archiv/`.
+- CI checks **test coverage** and builds the package. A new `check:paket`
+  looks into `app.asar` — the missing `electron-updater` would have been
+  caught immediately.
+- `npm run publish:github` collects all artifacts and uploads them.
+- New tests: streaming ZIP, encrypted backup with a single profile, event
+  timer mini window, layout at 1280/900/600 px.
+- `check:js` now also runs in `npm run check`.
+- A tag release workflow builds and publishes via GitHub Actions.
+
+### API
+- Responses are cached via **ETag**; on 429 and 5xx the request is retried
+  once after a short pause.
+
+## 1.1.2 – 2026-11-17 (summary)
+
+- **Steam**: detect offline mode and Steam Cloud, report the actual cause
+  when Steam refuses a second instance.
+- **Backup**: new "Without profiles" button for a settings-only backup.
+- **Notifications**: Discord webhook respects rate limits (HTTP 429,
+  `retry_after`) and retries once.
+- **AddOns**: remember the ArcDPS DLL checksum and log when it changes.
+- **Convenience**: hint to recalibrate the login position after a GW2
+  update; command palette action "Unload all tabs"; clearer password field
+  label.
+
+## 1.1.1 – 2026-11-17 (summary)
+
+- **Steam launch**: start GW2 through Steam (`-applaunch`) to fix error
+  9999; start and wait for Steam, determine the GW2 PID by before/after
+  comparison, quote command-line arguments, make the Steam app ID
+  configurable (default `1284210`).
+- **Blish HUD**: start elevated when GW2 runs as administrator and show the
+  admin status on the account card.
+- **Setup wizard**: detect the login provider from the GW2 path.
+- **Session end**: save the profile for Steam accounts too, leave Blish HUD
+  running while GW2 is running, poll only process liveness instead of
+  calling `tasklist` every 5 seconds.
+- **Cleanup**: Steam and Blish start in their own tested modules, cache the
+  admin check per process, stop the Steam session watcher on stop, validate
+  the Steam app ID as digits, warn when Steam is selected but missing, and
+  use shared date helpers in tests.
+
+## 1.1.0 – 2026-10-23 (summary)
+
+- **Security and reliability**: restrict main window navigation to the app,
+  allowlist webview permissions, restrict `path:open` and `path:show` to
+  allowed folders, register downloads per session and warn on suspicious
+  file types, add global error handling and reload crashed webviews once,
+  merge config and accounts on save so playtime history is preserved.
+- **New features**: per-account API keys (encrypted), item search, ArcDPS
+  installation from the official HTTPS address with confirmation and old
+  DLL backup, command palette, trading post fee calculator, launch
+  argument presets, account tags, quiet hours, event favourites and ICS
+  export, "Info & diagnostics".
+- **Interface**: search field in settings, aria labels, `aria-live`,
+  `prefers-reduced-motion`, dark mode for web pages by default, own
+  websites only in the "Own websites" tab.
+- **Build and tests**: output to `dist/`, publication to `release/` with
+  SHA256 checksums and changelog; portable EXE, ZIP and NSIS installer;
+  Electron fuses (no `runAsNode`, no `NODE_OPTIONS`, only `app.asar`);
+  custom linter, contract tests and coverage script; GitHub Actions
+  workflow.
+- **Removed**: the built-in self-update feature; updates are deliberately
+  done manually with the new EXE.

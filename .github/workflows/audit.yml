@@ -1,0 +1,43 @@
+name: Audit
+
+on:
+  schedule:
+    # Wöchentlich, montags 06:17 UTC.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Liest nur package.json und package-lock.json; keine Installation,
+      # kein Auto-Fix, kein Push. Ein hoher/kritischer Fund lässt den Job
+      # rot werden und ist zusätzlich in der Step-Zusammenfassung sichtbar.
+      - name: npm audit (high)
+        shell: bash
+        run: |
+          set +e
+          npm audit --audit-level=high --package-lock-only > audit.txt 2>&1
+          status=$?
+          cat audit.txt
+          {
+            echo "## npm audit (high/critical)"
+            echo ""
+            echo '```'
+            cat audit.txt
+            echo '```'
+            echo ""
+            echo "Exit-Code: \`$status\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status

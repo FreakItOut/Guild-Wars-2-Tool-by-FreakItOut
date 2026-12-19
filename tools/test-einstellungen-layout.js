@@ -38,18 +38,23 @@ test('die Abschnitte stehen in der richtigen Reihenfolge', () => {
     'set.login',            // 2. Anmeldung
     'set.extraArgs',        // 3. Startargumente
     'set.window',           // 4. Fenster & Darstellung
-    'set.blish',            // 5. Blish HUD
-    'set.notificationsTitle',// 6. Benachrichtigungen
-    'set.websites',         // 7. Webseiten
-    'set.dataTitle',        // 8. Daten & Speicherplatz
-    'set.backupTitle',      // 9. Sicherung, Papierkorb & Protokoll
-    'set.discordTitle',     // 10. Discord & Meldungen
-    'set.updateTitle',      // 11. Updates
-    'set.diagTitle',        // 12. Info & Diagnose
+    'set.startSystemTitle', // 5. Start & System
+    'set.blish',            // 6. Blish HUD
+    'set.notificationsTitle',// 7. Benachrichtigungen
+    'set.websites',         // 8. Webseiten
+    'set.dataTitle',        // 9. Daten & Speicherplatz
+    'set.backupTitle',      // 10. Sicherung, Papierkorb & Protokoll
+    'set.discordTitle',     // 11. Discord & Meldungen
+    'set.updateTitle',      // 12. Updates
+    'set.securityTitle',    // 13. Sicherheit
+    'set.licenseTitle',     // 14. Lizenzhinweise
+    'set.diagTitle',        // 15. Info & Diagnose
   ]);
   // Und die Texte gibt es in beiden Sprachen.
   for (const k of ['set.notificationsTitle', 'set.websites', 'set.dataTitle',
-    'set.backupTitle', 'set.exportTitle', 'set.ownSiteTitle', 'set.bossWarnHint']) {
+    'set.backupTitle', 'set.exportTitle', 'set.ownSiteTitle', 'set.bossWarnHint',
+    'set.startSystemTitle', 'set.securityTitle', 'set.licenseTitle',
+    'set.updateChannel', 'set.backupSchedule']) {
     assert.ok(de[k], 'de.json hat ' + k);
     assert.ok(en[k], 'en.json hat ' + k);
   }
@@ -103,9 +108,32 @@ test('die Felder, die der Code braucht, sind alle da', () => {
     'setGw2VersionInfo', 'btnOpenDataFolder', 'setBackupListe', 'btnCreateBackup',
     'btnRestoreBackup', 'setTrashListe', 'btnTrash', 'btnTrashRestoreAll',
     'setLogListe', 'btnLoadLogFile', 'btnErrorLog', 'btnExportCsv',
-    'btnExportAccountsCsv', 'btnSetupWizard', 'setSave', 'setCancel'];
+    'btnExportAccountsCsv', 'btnSetupWizard', 'setSave', 'setCancel',
+    'setAutostart', 'setStartMinimized', 'setGlobalHotkeys', 'setWebRestoreTabs',
+    'setUpdateChannel', 'btnUpdateSkip', 'btnUpdateRollback',
+    'setBackupScheduleEnabled', 'setBackupScheduleDays', 'btnBackupSelftest',
+    'btnVollExport', 'btnVollImport', 'setBackupSelftestInfo', 'setVollInfo',
+    'setLockStatus', 'setLockTimeout', 'btnLockSetzen', 'btnLockAus',
+    'btnLockJetzt', 'setLockInfo', 'btnLizenz'];
   const fehlen = noetig.filter(id => dialog.indexOf('id="' + id + '"') < 0);
   assert.deepStrictEqual(fehlen, []);
+});
+
+test('die neuen Einstellungsfelder sind geladen und gespeichert', () => {
+  const settings = ladeSettings();
+  for (const feld of ['ladeSystemFelder', 'sammleSystemFelder',
+    'ladeSicherungFelder', 'sammleSicherungFelder',
+    'ladeSicherheitsStatus', 'sammleSicherheitsFelder',
+    'ladeUpdateFelder', 'sammleUpdateFelder']) {
+    assert.ok(new RegExp('function\\s+' + feld + '\\s*\\(').test(settings),
+      feld + ' fehlt');
+  }
+  for (const key of ['autostart', 'startMinimized', 'globalHotkeys',
+    'updateChannel', 'backupScheduleEnabled', 'backupScheduleDays',
+    'lockTimeoutMinutes']) {
+    assert.ok(settings.includes(key), 'Feld wird gespeichert: ' + key);
+  }
+  assert.ok(/systemRefresh/.test(settings), 'systemRefresh wird nach dem Speichern gerufen');
 });
 
 test('der zweite API-Knopf ist weg', () => {

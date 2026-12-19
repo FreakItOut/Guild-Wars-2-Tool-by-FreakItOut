@@ -168,6 +168,7 @@ function initTastenkuerzel() {
   // weiter.
   if (window.api.onShortcutKey) {
     window.api.onShortcutKey(d => {
+      if (typeof istGesperrt === 'function' && istGesperrt()) return;
       verarbeiteKuerzel({
         key: d.key,
         ctrlKey: !!d.ctrlKey,
@@ -188,6 +189,8 @@ function initTastenkuerzel() {
 async function verarbeiteKuerzel(e) {
   const inFeld = !!e.inFeld;
   const verhindern = e.verhindern || (() => {});
+  // Waehrend der Sperre sind alle Kuerzel blockiert.
+  if (typeof istGesperrt === 'function' && istGesperrt()) { verhindern(); return; }
 
     // ---- Strg+K: Befehlspalette ----
     //

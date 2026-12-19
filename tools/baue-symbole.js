@@ -27,11 +27,13 @@ const DATEIEN = [
   'settings.js', 'browsers.js', 'uebersicht.js', 'alerts.js', 'addons.js',
   'befehlspalette.js', 'eventtimer-logik.js', 'eventtimer.js',
   'shortcuts.js', 'start.js', 'app.js', 'tabbar.js', 'boot-theme.js',
+  'passwort-logik.js', 'lock-logik.js', 'lock.js', 'web-sitzung.js', 'web-navigation.js',
   'core/logging.js', 'core/modals.js', 'core/webviews.js',
   'core/farm.js', 'core/protokoll.js', 'core/konto.js',
   'settings/dialog.js', 'settings/suche.js', 'settings/update.js', 'settings/daten.js',
   'settings/sicherung.js',
   'settings/protokoll.js', 'settings/blish.js', 'settings/kalibrieren.js', 'settings/theme.js',
+  'settings/system.js', 'settings/sicherheit.js',
 ];
 
 // Alle Top-Level-Symbole einer Datei sammeln.

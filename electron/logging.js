@@ -21,6 +21,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { redigiere } = require('./redaktion');
 
 const MAX_BYTES = 1024 * 1024;      // 1 MB
 const MAX_DATEIEN = 5;               // 5 rotierte Dateien
@@ -82,7 +83,7 @@ function schreibe(text) {
   const datei = pfad();
   try {
     rotiereWennNoetig(datei);
-    fs.appendFileSync(datei, text, 'utf8');
+    fs.appendFileSync(datei, redigiere(text), 'utf8');
   } catch (e) {
     // Wenn das Log nicht schreibbar ist, bleibt zumindest die
     // Konsole. Sonst geht der Fehler vollstaendig verloren.
@@ -93,8 +94,8 @@ function schreibe(text) {
 // Ein Fehler mit Kontext protokollieren.
 function logFehler(kontext, fehler) {
   const zeit = new Date().toISOString();
-  const nachricht = fehler && fehler.message ? fehler.message : String(fehler);
-  const stack = fehler && fehler.stack ? String(fehler.stack) : '';
+  const nachricht = redigiere(fehler && fehler.message ? fehler.message : String(fehler));
+  const stack = fehler && fehler.stack ? redigiere(String(fehler.stack)) : '';
   const zeilen = [zeit + '  [' + String(kontext) + ']  ' + nachricht];
   if (stack) zeilen.push(stack);
   schreibe(zeilen.join('\n') + '\n');

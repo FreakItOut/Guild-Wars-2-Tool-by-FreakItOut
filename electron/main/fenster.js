@@ -6,6 +6,7 @@ const log = require('../logging');
 const { loadConfig, saveConfig, dataDirPath } = require('../config');
 const { tMain } = require('../i18n');
 const { webviewKuerzelWeiterleiten, webviewNavigationBremsen, gleicheDomain } = require('../webview');
+const { minimiertStarten } = require('../system');
 
 /**
  * Das Modul registrieren.
@@ -255,7 +256,12 @@ function registriere(ctx) {
   }
 
   function createWindow() {
+    // Startminimiert: bei --minimiert oder cfg.startMinimized bleibt das
+    // Hauptfenster unsichtbar (die App lebt im Tray).
+    let minimiert = false;
+    try { minimiert = minimiertStarten(process.argv, loadConfig()); } catch (e) { minimiert = false; }
     setMainWindow(new BrowserWindow({
+      show: !minimiert,
       autoHideMenuBar: true,
       // Wichtig: das Fenster passt auf den Bildschirm.
       //

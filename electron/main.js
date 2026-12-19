@@ -1,3 +1,4 @@
+try {
 const { app, BrowserWindow, ipcMain, dialog, shell, session, Menu, MenuItem } = require('electron');
 
 // Dunkelmodus fuer die eingebetteten Webseiten.
@@ -17,6 +18,7 @@ const dunkel = require('./dunkelmodus');
 // damit alles an einem Ort liegt.
 const log = require('./logging');
 const update = require('./update');
+const system = require('./system');
 
 // Beim Aufbau der Seite ggf. den Dunkelmodus einschleusen
 //
@@ -117,6 +119,7 @@ const beendeBlishHUD = _sitzung.beendeBlishHUD;
 
 const _meldungen = require('./main/meldungen').registriere({
   mainWindow: () => mainWindow,
+  holeFenster: () => ensureWindow(),
   launches,
 });
 const zeigeDesktopMeldung = _meldungen.zeigeDesktopMeldung;
@@ -226,8 +229,10 @@ const einzigeInstanz = app.requestSingleInstanceLock();
 if (!einzigeInstanz) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_e, commandLine) => {
     try {
+      // Aufruf mit --start-konto auch an die laufende Instanz weitergeben.
+      try { system.starteKontoAusArgumenten(commandLine || []); } catch (e) { log.trotz(e, 'main.system'); }
       // Wichtig: das Fenster kann zu sein. Der Nutzer hat es
       // geschlossen, die App laeuft im Tray weiter. Dann MUSS es
       // neu erzeugt werden - sonst passiert beim zweiten Start gar
@@ -339,6 +344,8 @@ if (einzigeInstanz) app.whenReady().then(() => {
       const r = sichereBeimBeenden();
       if (!r.ok) log.logHinweis('main.beenden', 'Config-Sicherung nicht moeglich: ' + (r.fehler || r.grund || '?'));
     } catch (e) { log.trotz(e, 'main.beenden'); }
+    try { system.meldeHotkeysAb(); } catch (e) { log.trotz(e, 'main.beenden'); }
+    try { require('./backup').stoppeZeitplan(); } catch (e) { log.trotz(e, 'main.beenden'); }
   });
   // Beim Beenden nachfragen, wenn GW2 noch laeuft.
   registriereBeenden({
@@ -380,9 +387,14 @@ if (einzigeInstanz) app.whenReady().then(() => {
   try {
     const backup = require('./backup');
     backup.raeumeTempAuf();
-    backup.automatischeSicherung().then(r => {
-      if (r && r.ok && !r.uebersprungen) logToRenderer('', 'Automatische Sicherung angelegt: ' + path.basename(r.ordner));
-    }).catch(() => { /* die Sicherung darf den Start nie verhindern */ });
+    let backCfg = {};
+    try { backCfg = loadConfig(); } catch (e) { backCfg = {}; }
+    if (!backCfg.backupScheduleEnabled) {
+      backup.automatischeSicherung().then(r => {
+        if (r && r.ok && !r.uebersprungen) logToRenderer('', 'Automatische Sicherung angelegt: ' + path.basename(r.ordner));
+      }).catch(() => { /* die Sicherung darf den Start nie verhindern */ });
+    }
+    backup.starteZeitplan();
   } catch (e) { /* die Sicherung darf den Start nie verhindern */ }
 
   // Den Cache des eingebetteten Browsers aufraeumen.
@@ -495,6 +507,11 @@ if (einzigeInstanz) app.whenReady().then(() => {
     });
   });
   createWindow();
+  // Update-Aufraeumen und Rollback-Marker nach 15 s stabilem Lauf entfernen.
+  try {
+    update.raeumeAlteUpdateDateienAuf();
+    setTimeout(() => { try { update.bestaetigeUpdateStart(); } catch (e) { log.trotz(e, 'main.updateStart'); } }, 15000);
+  } catch (e) { log.trotz(e, 'main.updateStart'); }
 
   // Preisalarme im Hintergrund pruefen (alle 10 Minuten).
   // Wichtig: im Hauptprozess - im Renderer waeren sie beim Schliessen
@@ -524,10 +541,27 @@ if (einzigeInstanz) app.whenReady().then(() => {
     };
   }, { loadConfig, saveConfig, dataDirPath, launches }) || appTray;
 
+  // Autostart, Jump List, globale Hotkeys und --start-konto anwenden.
+  try {
+    system.initialisiere({
+      loadConfig,
+      trayAktion,
+      kontoUmschalten: (id) => {
+        const konten = trayKonten({ loadConfig, launches });
+        const k = konten.find(x => x.id === id);
+        trayAktion(id, (k && k.running) ? 'stop' : 'start');
+      },
+    });
+    system.starteKontoAusArgumenten(process.argv);
+  } catch (e) { log.trotz(e, 'main.system'); }
+
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 }).catch((e) => {
+  // Vor dem Fehlerdialog: bei einem fehlgeschlagenen Update die alte
+  // EXE (.bak) zurueckkopieren und neu starten.
+  try { if (update.beimStartFehlgeschlagen()) return; } catch (e2) { /* egal */ }
   // Ohne diesen Fang laeuft der Rest des Starts nicht mehr - die App
   // gaebe dann ein Fenster ohne Inhalt und ohne Meldung.
   console.error('Start fehlgeschlagen:', e);
@@ -753,4 +787,9 @@ ipcMain.handle('play:testclick', async (_, pid, kind) => {
     vordergrund: /vordergrundOK/.test(steps.join(','))
   };
 });
+} catch (startFehler) {
+  // Fehler beim Laden von main.js: Rollback versuchen, sonst nur loggen.
+  try { require('./update').beimStartFehlgeschlagen(); } catch (e) { /* egal */ }
+  try { console.error('Start fehlgeschlagen:', startFehler); } catch (e) { /* egal */ }
+}
 

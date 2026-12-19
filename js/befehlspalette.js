@@ -257,12 +257,14 @@ function paletteZeichnen(text) {
 
 // Die Palette oeffnen.
 function paletteOeffnen() {
+  // Waehrend der App-Sperre bleibt die Palette zu.
+  if (typeof istGesperrt === 'function' && istGesperrt()) return;
   _paletteEintraege = paletteEintraegeBauen();
   _paletteOffen = true;
   if (!window.api || typeof window.api.paletteOeffnen !== 'function') return;
   window.api.paletteOeffnen();
   // Wichtig: Die Liste gleich mitschicken. Das Fenster fragt nicht
-  // an - es wuerste sonst leer dastehen, bis der Nutzer tippt.
+  // an - es wuerde sonst leer dastehen, bis der Nutzer tippt.
   paletteZeichnen('');
 }
 
@@ -323,6 +325,7 @@ function initBefehlspalette() {
     knopf.addEventListener('click', paletteOeffnen);
   }
   document.addEventListener('keydown', (e) => {
+    if (typeof istGesperrt === 'function' && istGesperrt()) return;
     if (!e.ctrlKey || e.altKey || e.shiftKey) return;
     if (String(e.key).toLowerCase() !== 'k') return;
     e.preventDefault();

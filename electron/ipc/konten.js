@@ -12,6 +12,7 @@ const { profilName, neueId } = require('../../js/gemeinsam.js');
 const { loadConfig, saveConfig, profilePath, profileDirPath, gw2LocalDir, dataDirPath, configPath, decryptText, encryptText, textLesbar, entschluessleKonten, apiKeyFuer, speichereKonto, setzeConfigFeld, mergeKonten, exeDir, listeSicherungen } = require('../config');
 const { tMain } = require('../i18n');
 const log = require('../logging');
+const { redigiere } = require('../redaktion');
 
 /**
  * Die IPC-Handler registrieren.
@@ -253,6 +254,9 @@ function registriere(ctx) {
       if (typeof isGw2Running === 'function' && isGw2Running()) {
         return { ok: false, fehler: 'gw2-laeuft', code: 'GW2_LAEUFT' };
       }
+      // Vor jeder Wiederherstellung eine Sicherung (hoechstens eine
+      // pro Stunde; Fehler blockieren den Vorgang nicht).
+      try { await backup.sichereFallsNoetig(true, 'wiederherstellen'); } catch (e) { /* egal */ }
       // Wichtig: nur aus dem Sicherungsordner lesen. Sonst koennte
       // ein fremder Pfad dazu fuehren, dass Dateien von irgendwoher
       // kopiert werden.
@@ -306,6 +310,17 @@ function registriere(ctx) {
       try { acc.profileSize = fs.statSync(ziel).size; } catch (e) { /* egal */ }
       saveConfig(cfg);
       return { ok: true, profileFile: name, groesse: acc.profileSize || 0 };
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
+
+  // Integritaets-Selbsttest aller Sicherungen (ohne Passwortabfrage;
+  // verschluesselte Sicherungen werden uebersprungen).
+  ipcMain.handle('backup:selftest', async () => {
+    try {
+      const backup = require('../backup');
+      return await backup.pruefeSicherungen();
     } catch (e) {
       return { ok: false, fehler: e.message };
     }
@@ -503,7 +518,7 @@ function registriere(ctx) {
       const dateiPfad = name ? path.join(dataDirPath(), name) : path.join(dataDirPath(), `automationsprotokoll-${stamp}.txt`);
       let inhalt = '';
       try { inhalt = fs.readFileSync(dateiPfad, 'utf8'); } catch (e) { /* geht es nicht */ }
-      return { ok: true, inhalt: inhalt.slice(-60000), datei: path.basename(dateiPfad) };
+      return { ok: true, inhalt: redigiere(inhalt.slice(-60000)), datei: path.basename(dateiPfad) };
     } catch (e) { return { ok: false, fehler: e.message }; }
   });
 
@@ -536,7 +551,7 @@ function registriere(ctx) {
           inhalt = alt.slice(-5000) + inhalt;
         } catch (e) { /* keine alte Datei */ }
       }
-      return { ok: true, inhalt: inhalt.slice(-20000) };
+      return { ok: true, inhalt: redigiere(inhalt.slice(-20000)) };
     } catch (e) {
       return { ok: false, fehler: e.message };
     }

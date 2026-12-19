@@ -6,7 +6,26 @@
     "ok": "OK",
     "cancel": "Cancel",
     "missing": "Please enter a password.",
-    "mismatch": "The two passwords do not match."
+    "mismatch": "The two passwords do not match.",
+    "old": "Current password",
+    "new": "New password",
+    "titleSave": "Password for export",
+    "titleImport": "Password for import",
+    "titleSetup": "Password for the lock",
+    "titleChange": "Change password",
+    "titleDisable": "Disable lock",
+    "exportText": "This password encrypts the full export. It is not stored anywhere.",
+    "importText": "Enter the password of the full export.",
+    "setupText": "This password locks the app. It is stored securely.",
+    "changeText": "Enter the current and the new password.",
+    "disableText": "Enter the current password to disable the lock.",
+    "tooShort": "The password is too short.",
+    "wrong": "The password is wrong.",
+    "noSafeStorage": "Secure storage is not available on this system.",
+    "badFormat": "The file has an invalid format.",
+    "notConfigured": "No lock is configured.",
+    "unknownError": "Error: {error}",
+    "same": "The new password must differ from the current one."
   },
   "app": {
     "tagline": "Multiple accounts · Auto-login · Blish HUD · Websites",
@@ -64,7 +83,8 @@
     "fashionHint": "Outfits, colours and fabrics",
     "homesteadHint": "Tools for the ranch",
     "magicfindHint": "Magic Find Tracker",
-    "eventsHint": "Times from the German GW2 wiki · reset times calculated"
+    "eventsHint": "Times from the German GW2 wiki · reset times calculated",
+    "barLabel": "Sections"
   },
   "ev": {
     "refresh": "⟳ Refresh",
@@ -100,7 +120,17 @@
     "calculated": "calculated",
     "ownRemindTitle": "Custom event",
     "ownRemindText": "{name} starts at {zeit}.",
-    "ownReminded": "Reminder: „{name}“ starts soon."
+    "ownReminded": "Reminder: „{name}“ starts soon.",
+    "groupLabel": "Event group",
+    "groupAll": "All",
+    "groupFav": "Favorites",
+    "groupOwn": "Own",
+    "leadLabel": "Lead time",
+    "leadOff": "Off",
+    "lead5": "5 min",
+    "lead10": "10 min",
+    "lead15": "15 min",
+    "lead30": "30 min"
   },
   "acc": {
     "search": "Search account …",
@@ -555,7 +585,63 @@
     "updateInstalled": "The update is being installed. The app will restart.",
     "updateManual": "This build only has the ZIP file. Please open the releases page.",
     "updateFailed": "The update could not be downloaded: {error}",
-    "updateNotSupported": "This build cannot update itself."
+    "updateNotSupported": "This build cannot update itself.",
+    "startSystemTitle": "Startup & system",
+    "autostart": "Start automatically with Windows",
+    "startMinimized": "Start minimized in tray",
+    "globalHotkeys": "Enable global hotkeys",
+    "globalHotkeysHint": "Ctrl+Alt+1 … 9 starts or stops account 1–9.",
+    "webRestoreTabs": "Restore web tabs after restart",
+    "webRestoreTabsHint": "Recently opened web tabs are restored in the background and loaded only when opened.",
+    "backupSchedule": "Daily automatic backup",
+    "backupScheduleDays": "Every X days",
+    "backupScheduleDaysHint": "Interval between 1 and 14 days.",
+    "backupScheduleInvalid": "Please enter a number between 1 and 14 days for the automatic backup.",
+    "backupSelftest": "Check backups",
+    "backupSelftestRunning": "Checking backups …",
+    "backupSelftestResult": "{ok} of {gesamt} OK",
+    "backupSelftestErrors": "Errors: {list}",
+    "backupSelftestSkipped": "{count} skipped",
+    "backupSelftestFailed": "Check failed: {error}",
+    "vollExport": "Encrypted full export",
+    "vollImport": "Encrypted full import",
+    "vollExportRunning": "Creating full export …",
+    "vollExportDone": "Full export saved: {path}",
+    "vollImportDone": "Full import completed: {count} accounts.",
+    "updateChannel": "Update channel",
+    "updateChannelStable": "Stable",
+    "updateChannelBeta": "Beta",
+    "updateBetaHint": "Beta versions may contain errors and appear earlier than stable updates.",
+    "updateSkip": "Skip this version",
+    "updateSkipped": "Version {version} is skipped.",
+    "updateRollback": "Restore previous version",
+    "updateRollbackConfirm": "Restore the previous version? The app will restart afterwards.",
+    "updateRollbackRunning": "Restoring previous version …",
+    "updateRollbackFailed": "Restore failed: {error}",
+    "updateRollbackAvailable": "Previous version available: {version}",
+    "securityTitle": "Security",
+    "lockLabel": "App lock",
+    "lockStatusOn": "active (locks after {min} minutes)",
+    "lockStatusOff": "off",
+    "lockTimeout": "Lock automatically after",
+    "lockMin5": "5 minutes",
+    "lockMin15": "15 minutes",
+    "lockMin30": "30 minutes",
+    "lockMin60": "60 minutes",
+    "lockMin120": "120 minutes",
+    "lockSet": "Set password",
+    "lockChange": "Change password",
+    "lockDisable": "Disable lock",
+    "lockNow": "Lock now",
+    "lockHint": "The interface locks on inactivity or at startup. The password is stored securely on this computer.",
+    "lockSaved": "Lock updated.",
+    "lockDisabled": "Lock disabled.",
+    "licenseTitle": "License notices",
+    "licenseOpen": "License & third-party notices",
+    "licenseHint": "License text and notices for used libraries and content.",
+    "licenseLoading": "Loading license notices …",
+    "licenseFailed": "Could not load license notices: {error}",
+    "dialogDescription": "All tool settings. Use the search to filter sections."
   },
   "btn": {
     "back": "Back",
@@ -845,7 +931,8 @@
     "exeNotFound": "There is no file at this path. Please check the path or use “Search”.",
     "foundList": "Found installations",
     "prevFailed": "The Local.dat could not be backed up (it is locked). GW2 was not started so that no account loses its profile.",
-    "notSaved": "The account was not saved - the setup is not complete."
+    "notSaved": "The account was not saved - the setup is not complete.",
+    "description": "The assistant sets up the game, Blish HUD and your first account."
   },
   "loginTriggered": "Login triggered ({step}).",
   "clickedAt": "Clicked at {step} – {button}.",
@@ -880,7 +967,8 @@
     "crashed": "The page “{name}” crashed.",
     "crashedLog": "Web page crashed: {grund}",
     "crashedReload": "The page “{name}” crashed again.",
-    "reload": "Reload"
+    "reload": "Reload",
+    "crashedTitle": "Page has crashed"
   },
   "clip": {
     "title": "Clipboard",
@@ -898,7 +986,9 @@
     "notificationsOn": "Turn notifications on",
     "notificationsOff": "Turn notifications off",
     "dataFolder": "Open data folder",
-    "updateAvailable": "Update available: {version}"
+    "updateAvailable": "Update available: {version}",
+    "tooltipRunning": "Guild Wars 2 Tool by FreakItOut – running: {konten}",
+    "tooltipNone": "Guild Wars 2 Tool by FreakItOut – no account running"
   },
   "update": {
     "availableTitle": "Update available",
@@ -1038,7 +1128,15 @@
     "hitTitle": "Price alert: {name}",
     "hitBelow": "{preis} or less (target {ziel})",
     "hitAbove": "{preis} or more (target {ziel})",
-    "unknownItem": "Item {id}"
+    "unknownItem": "Item {id}",
+    "secondLabel": "Second threshold (optional)",
+    "secondTargetPlaceholder": "Second target price in gold (optional)",
+    "snooze": "Mute 1 h",
+    "snoozeTitle": "Mute this alert for one hour",
+    "snoozed": "Alert muted for one hour.",
+    "snoozedUntil": "muted until {time}",
+    "history": "History: {text}",
+    "historyNone": "no history"
   },
   "items": {
     "title": "Search items",
@@ -1085,5 +1183,24 @@
   },
   "discord": {
     "testText": "Test message from Guild Wars 2 Tool by FreakItOut."
+  },
+  "webnav": {
+    "label": "Web tab navigation",
+    "home": "Open home page"
+  },
+  "confirm": {
+    "title": "Confirm",
+    "ok": "Confirm",
+    "cancel": "Cancel"
+  },
+  "lock": {
+    "title": "App locked",
+    "text": "Enter your password to unlock the tool.",
+    "passwordLabel": "Password",
+    "unlock": "Unlock",
+    "wrong": "Wrong password. Please try again.",
+    "empty": "Please enter a password.",
+    "tooShort": "The password is too short.",
+    "noSafeStorage": "Secure storage is not available."
   }
 }

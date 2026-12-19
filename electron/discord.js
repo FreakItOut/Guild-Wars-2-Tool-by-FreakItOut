@@ -9,7 +9,7 @@
 // koennte ein falsch eingetragener Wert (oder eine fremde Config)
 // beliebige Server im Namen des Nutzers ansprechen - ein offenes Tor.
 const https = require('https');
-const { loadConfig } = require('./config');
+const { loadConfig, decryptText } = require('./config');
 // Zentrales Protokoll fuer Fehler, die frueher still
 // verschluckt wurden.
 const log = require('./logging');
@@ -22,7 +22,10 @@ function sende(text, override, versuch) {
   return new Promise((resolve) => {
     let cfg = {};
     try { cfg = loadConfig(); } catch (e) { cfg = {}; }
-    const url = String(override || cfg.discordWebhook || '').trim();
+    let url = String(override || cfg.discordWebhook || '').trim();
+    if (!url && cfg.discordWebhookEnc) {
+      try { url = String(decryptText(cfg.discordWebhookEnc) || '').trim(); } catch (e) { url = ''; }
+    }
     if (!url) return resolve({ ok: false, grund: 'kein-webhook' });
     if (!ERLAUBT.test(url)) return resolve({ ok: false, grund: 'ungueltig' });
     const inhalt = String(text || '').slice(0, 1800);

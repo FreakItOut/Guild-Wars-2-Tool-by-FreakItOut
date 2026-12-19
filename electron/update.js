@@ -23,13 +23,20 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const log = require('./logging');
-const { loadConfig, saveConfig } = require('./config');
+const { loadConfig, saveConfig, dataDirPath } = require('./config');
 const { tMain } = require('./i18n');
-const { vergleicheVersionen, waehleFuerInstallation, summeFuer } = require('./update-logik');
+const {
+  vergleicheVersionen, waehleFuerInstallation, summeFuer,
+  kanalFuer, releasesApiUrl, releaseVersion, waehleNeuesteRelease,
+  istUebersprungen, teilDatei, rangeAnfrage, parseContentRange,
+  gesamtGroesse, fortschrittAnteil, portableUpdateZiel,
+  istEigeneUpdateDatei, istEigenerDownload, rollbackBakSchreiben,
+} = require('./update-logik');
 
 const REPO = 'FreakItOut/Guild-Wars-2-Tool-by-FreakItOut';
 const API_URL = 'https://api.github.com/repos/' + REPO + '/releases/latest';
 const RELEASES_URL = 'https://github.com/' + REPO + '/releases';
+const ROLLBACK_MARKER = 'update-rollback.json';
 
 // Der zuletzt heruntergeladene Stand. Ohne ihn wuerde "Installieren"
 // nach einem Neustart des Fensters nichts mehr finden.
@@ -39,6 +46,17 @@ let _download = null;
 let _verfuegbar = null;
 let _gemeldet = '';
 let _abort = null;
+let _installationLaeuft = false;
+
+function setzeTaskleistenFortschritt(anteil) {
+  try {
+    const wert = Number(anteil);
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w || w.isDestroyed()) continue;
+      if (typeof w.setProgressBar === 'function') w.setProgressBar(wert < 0 ? -1 : Math.min(1, Math.max(0, wert)));
+    }
+  } catch (e) { /* Fenster kann weg sein */ }
+}
 
 function sendeFortschritt(daten) {
   try {
@@ -46,6 +64,12 @@ function sendeFortschritt(daten) {
       if (!w.isDestroyed()) w.webContents.send('update:progress', daten);
     }
   } catch (e) { /* Fenster kann weg sein */ }
+  const d = daten || {};
+  let anteil = 0;
+  if (Number(d.gesamt) > 0) anteil = fortschrittAnteil(d.empfangen, d.gesamt);
+  else if (Number(d.prozent) > 0) anteil = Math.min(1, Math.max(0, Number(d.prozent) / 100));
+  if (d.prozent === 100) anteil = 1;
+  setzeTaskleistenFortschritt(anteil);
 }
 
 // Einen laufenden Download abbrechen.
@@ -98,27 +122,33 @@ async function holeJson(url, timeoutMs) {
   return antwort.json();
 }
 
-// Aus den Assets das passende Bild waehlen.
-//
-// Reihenfolge: Installer (Setup) vor portabler EXE vor ZIP.
-// (Die Regeln stehen in update-logik.js - dort sind sie ohne
-// Electron testbar.)
-
 // Nach einem Update suchen.
 //
-// Liefert { ok, verfuegbar, version, aktuelleVersion, releaseNotes,
-// date, art, url, seite, assets }.
-// Wichtig: Es wird nie laenger als 15 Sekunden gewartet. Ein
-// fehlendes Netz oder ein 404 ist kein Fehler, sondern der Normalfall
-// bei einer lokalen Installation.
-async function pruefeUpdate() {
+// opts.manuell === true ignoriert skipUpdateVersion.
+// Beta-Kanal liest die Release-Liste und nimmt die neueste nicht-Draft-
+// Version (auch Prerelease).
+async function pruefeUpdate(opts) {
+  const manuell = !!(opts && opts.manuell);
+  let cfg = {};
+  try { cfg = loadConfig(); } catch (e) { cfg = {}; }
   try {
-    const info = await holeJson(API_URL, 15000);
-    const version = String((info && info.tag_name) || (info && info.name) || '').replace(/^v/i, '');
+    const kanal = kanalFuer(cfg);
+    const url = kanal === 'beta' ? releasesApiUrl(REPO, 'beta') : API_URL;
+    const roh = await holeJson(url, 15000);
+    let info = roh;
+    if (kanal === 'beta') {
+      info = waehleNeuesteRelease(Array.isArray(roh) ? roh : []);
+      if (!info) return { ok: true, verfuegbar: false, grund: 'keinFeed' };
+    }
+    const version = releaseVersion(info);
     if (!version) return { ok: true, verfuegbar: false, grund: 'keinFeed' };
     if (vergleicheVersionen(version, app.getVersion()) <= 0) {
       _verfuegbar = null;
       return { ok: true, verfuegbar: false, aktuelleVersion: app.getVersion() };
+    }
+    if (istUebersprungen(version, cfg, manuell)) {
+      _verfuegbar = null;
+      return { ok: true, verfuegbar: false, grund: 'uebersprungen', version };
     }
     const assets = Array.isArray(info.assets) ? info.assets : [];
     const wahl = waehleFuerInstallation(assets, istPortableInstallation());
@@ -159,9 +189,6 @@ function verfuegbaresUpdate() {
 }
 
 // Einmal pro Version eine Windows-Meldung zeigen.
-//
-// Wichtig: Die Pruefung laeuft im Hintergrund. Ohne Meldung erfaehrt
-// der Nutzer nie davon, weil er den Einstellungsdialog nicht offen hat.
 function meldeUpdate() {
   if (!_verfuegbar || _gemeldet === _verfuegbar.version) return;
   _gemeldet = _verfuegbar.version;
@@ -177,26 +204,66 @@ function meldeUpdate() {
   } catch (e) { log.trotz(e, 'update.plan'); }
 }
 
-// i18n im Hauptprozess - separat, damit der Name nicht mit dem
-// lokalen "t" kollidiert.
+// Eine vorhandene Datei ersetzen (Windows mag kein Umbenennen ueber
+// eine bestehende Datei).
+function ersetzeDatei(von, nach) {
+  try {
+    fs.renameSync(von, nach);
+  } catch (e) {
+    try { if (fs.existsSync(nach)) fs.unlinkSync(nach); } catch (e2) { /* egal */ }
+    fs.renameSync(von, nach);
+  }
+}
 
-// Eine Datei herunterladen und dabei den Fortschritt melden. Der
-// Speicher bleibt klein, weil blockweise geschrieben wird.
+// Eine Datei herunterladen, fortsetzbar ueber "<ziel>.part".
+// Bei Abbruch bleibt die .part-Datei fuer den naechsten Versuch liegen.
 async function ladeDatei(url, ziel, signal) {
-  const antwort = await fetch(url, {
-    headers: { 'User-Agent': "Guild-Wars-2-Tool-by-FreakItOut/" + app.getVersion() },
-    signal,
-  });
+  const part = teilDatei(ziel);
+  let vorhanden = 0;
+  try {
+    const st = fs.statSync(part);
+    if (st.isFile() && st.size > 0) vorhanden = st.size;
+  } catch (e) { vorhanden = 0; }
+
+  const kopf = { 'User-Agent': "Guild-Wars-2-Tool-by-FreakItOut/" + app.getVersion() };
+  if (vorhanden > 0) Object.assign(kopf, rangeAnfrage(vorhanden));
+  let antwort = await fetch(url, { headers: kopf, signal });
+  if (antwort.status === 416 && vorhanden > 0) {
+    const cr = parseContentRange(antwort.headers.get('content-range'));
+    if (cr && Number(cr.total) === vorhanden) {
+      // Die .part-Datei ist bereits vollstaendig.
+      ersetzeDatei(part, ziel);
+      sendeFortschritt({ empfangen: vorhanden, gesamt: vorhanden, prozent: 100 });
+      return;
+    }
+    // Sonst neu beginnen.
+    try { fs.unlinkSync(part); } catch (e) { /* egal */ }
+    vorhanden = 0;
+    antwort = await fetch(url, {
+      headers: { 'User-Agent': "Guild-Wars-2-Tool-by-FreakItOut/" + app.getVersion() },
+      signal,
+    });
+  }
   if (!antwort.ok || !antwort.body) throw new Error('HTTP ' + antwort.status);
-  const gesamt = Number(antwort.headers.get('content-length')) || 0;
-  const tmp = ziel + '.teil';
-  const aus = fs.createWriteStream(tmp);
-  const reader = antwort.body.getReader();
-  let empfangen = 0;
+
+  let anhaengen = false;
+  if (vorhanden > 0 && antwort.status === 206) anhaengen = true;
+  else if (vorhanden > 0 && antwort.status === 200) {
+    // Server ignoriert den Range-Wunsch - neu schreiben.
+    vorhanden = 0;
+    anhaengen = false;
+  }
+  const cr = parseContentRange(antwort.headers.get('content-range'));
+  const gesamt = gesamtGroesse(antwort.status, antwort.headers.get('content-range'),
+    antwort.headers.get('content-length'), vorhanden) || (cr && cr.total) || 0;
+
+  const aus = fs.createWriteStream(part, { flags: anhaengen ? 'a' : 'w' });
+  const leser = antwort.body.getReader();
+  let empfangen = vorhanden;
   let letzteMeldung = 0;
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      const { done, value } = await leser.read();
       if (done) break;
       const buf = Buffer.from(value);
       empfangen += buf.length;
@@ -206,15 +273,19 @@ async function ladeDatei(url, ziel, signal) {
       const jetzt = Date.now();
       if (jetzt - letzteMeldung > 250) {
         letzteMeldung = jetzt;
-        sendeFortschritt({ empfangen, gesamt, prozent: gesamt ? Math.round(empfangen / gesamt * 100) : 0 });
+        sendeFortschritt({
+          empfangen,
+          gesamt,
+          prozent: gesamt ? Math.round(empfangen / gesamt * 100) : 0,
+        });
       }
     }
     await new Promise((res, rej) => { aus.on('finish', () => res(undefined)); aus.on('error', rej); aus.end(); });
-    sendeFortschritt({ empfangen, gesamt, prozent: 100 });
-    fs.renameSync(tmp, ziel);
+    sendeFortschritt({ empfangen, gesamt: gesamt || empfangen, prozent: 100 });
+    ersetzeDatei(part, ziel);
   } catch (e) {
     try { aus.destroy(); } catch (e2) { /* egal */ }
-    try { fs.unlinkSync(tmp); } catch (e2) { /* egal */ }
+    // Wichtig: die .part-Datei bleibt fuer das Fortsetzen liegen.
     throw e;
   }
 }
@@ -230,20 +301,16 @@ function sha256(datei) {
 }
 
 // Die Pruefsumme aus der Release-Beschreibung holen.
-//
-// GitHub liefert bei neuen Releases ein "digest"-Feld am Asset. Aeltere
-// Releases haben stattdessen eine SHA256SUMS.txt. Beides wird benutzt;
-// fehlt beides, wird die Datei trotzdem geladen (dann ohne Abgleich).
 async function pruefeSumme(info, assetName, datei) {
   const eigen = await sha256(datei);
-  const asset = (info.assets || []).find(a => a.name === assetName);
+  const asset = ((info && info.assets) || []).find(a => a.name === assetName);
   const ausDigest = asset && /^sha256:/i.test(asset.digest || '')
     ? String(asset.digest).replace(/^sha256:/i, '').toLowerCase()
     : '';
   if (ausDigest) {
     return { ok: ausDigest === eigen, erwartet: ausDigest, berechnet: eigen };
   }
-  const summenAsset = (info.assets || []).find(a => /sha256|sums/i.test(a.name));
+  const summenAsset = ((info && info.assets) || []).find(a => /sha256|sums/i.test(a.name));
   if (!summenAsset) return { ok: true, erwartet: '', berechnet: eigen };
   try {
     const text = await (await fetch(summenAsset.url, {
@@ -258,12 +325,57 @@ async function pruefeSumme(info, assetName, datei) {
   return { ok: true, erwartet: '', berechnet: eigen };
 }
 
+// Alte .part-Dateien und alte Update-Dateien entfernen - nur im
+// eigenen Ablageordner und nur Dateien, die dieses Tool angelegt hat.
+// "behalten" enthaelt Pfade, die (noch) nicht geloescht werden duerfen.
+function raeumeAlteUpdateDateienAuf(opts) {
+  const o = opts || {};
+  let behaltenListe = o.behalten;
+  if (!Array.isArray(behaltenListe)) {
+    // Ohne ausdrueckliche Liste den heruntergeladenen Stand behalten.
+    behaltenListe = [];
+    try {
+      const d = loadConfig().updateDownloaded;
+      if (d && d.pfad) { behaltenListe.push(d.pfad, teilDatei(d.pfad)); }
+    } catch (e) { /* egal */ }
+  }
+  const behalten = new Set(behaltenListe.map(p => path.resolve(String(p || ''))).filter(Boolean));
+  const entfernt = [];
+  const loesche = (p) => {
+    try {
+      const voll = path.resolve(p);
+      if (behalten.has(voll)) return;
+      if (!fs.existsSync(voll)) return;
+      fs.unlinkSync(voll);
+      entfernt.push(voll);
+    } catch (e) { /* gesperrt oder weg */ }
+  };
+  // Neben der portablen EXE: "<basis> <version>.new.exe(.part)".
+  try {
+    const exe = portableExe();
+    const ordner = path.dirname(exe);
+    if (ordner && fs.existsSync(ordner)) {
+      for (const name of fs.readdirSync(ordner)) {
+        if (istEigeneUpdateDatei(name, path.basename(exe))) loesche(path.join(ordner, name));
+      }
+    }
+  } catch (e) { log.trotz(e, 'update.aufraeumen'); }
+  // Im Downloads-Ordner nur unsere eigenen Setup-/Portable-Dateien.
+  try {
+    const dl = app.getPath('downloads');
+    if (dl && fs.existsSync(dl)) {
+      for (const name of fs.readdirSync(dl)) {
+        if (!istEigenerDownload(name)) continue;
+        loesche(path.join(dl, name));
+      }
+    }
+  } catch (e) { log.trotz(e, 'update.aufraeumen'); }
+  return { ok: true, entfernt };
+}
+
 // Ein Update herunterladen.
-//
-// Der Installer landet im Downloads-Ordner. Die portable EXE landet
-// neben der laufenden EXE (dort, wo sie getauscht werden kann).
 async function ladeUpdateHerunter() {
-  const info = await pruefeUpdate();
+  const info = await pruefeUpdate({ manuell: true });
   if (!info.verfuegbar || !info.url) {
     return { ok: false, fehler: info.grund || 'keinDownload' };
   }
@@ -274,8 +386,7 @@ async function ladeUpdateHerunter() {
     if (info.art === 'portable') {
       const exe = portableExe();
       const ordner = path.dirname(exe);
-      const basis = path.basename(exe, '.exe');
-      ziel = path.join(ordner, basis + ' ' + info.version + '.new.exe');
+      ziel = portableUpdateZiel(exe, info.version);
       // Ist der Ordner nicht beschreibbar (z. B. Program Files),
       // landet die Datei im Downloads-Ordner.
       try {
@@ -286,15 +397,24 @@ async function ladeUpdateHerunter() {
     } else {
       ziel = path.join(app.getPath('downloads'), assetName);
     }
-    // Alte .new.exe aus frueheren Versuchen entfernen.
+    // Alte Update-Dateien entfernen, die aktuelle .part aber behalten
+    // (Fortsetzen nach einem Abbruch).
     try {
-      const ordner = path.dirname(ziel);
-      for (const name of fs.readdirSync(ordner)) {
-        if (/\.new\.exe$/i.test(name)) {
-          try { fs.unlinkSync(path.join(ordner, name)); } catch (e) { /* egal */ }
+      const alt = info.art === 'portable' ? path.dirname(ziel) : app.getPath('downloads');
+      if (alt) {
+        for (const name of fs.readdirSync(alt)) {
+          if (info.art === 'portable') {
+            if (istEigeneUpdateDatei(name, path.basename(portableExe())) && name !== path.basename(ziel)
+              && name !== path.basename(teilDatei(ziel))) {
+              try { fs.unlinkSync(path.join(alt, name)); } catch (e) { /* egal */ }
+            }
+          } else if (istEigenerDownload(name) && name !== assetName && name !== assetName + '.part') {
+            try { fs.unlinkSync(path.join(alt, name)); } catch (e) { /* egal */ }
+          }
         }
       }
     } catch (e) { /* egal */ }
+
     // Freien Platz pruefen.
     try {
       const st = fs.statfsSync(path.dirname(ziel));
@@ -310,12 +430,17 @@ async function ladeUpdateHerunter() {
       ? AbortSignal.any([controller.signal, AbortSignal.timeout(10 * 60 * 1000)])
       : controller.signal;
     try {
+      const vorhanden = (() => { try { return fs.statSync(teilDatei(ziel)).size; } catch (e) { return 0; } })();
+      if (vorhanden > 0) {
+        sendeFortschritt({ empfangen: vorhanden, gesamt: info.groesse || 0, prozent: info.groesse ? Math.round(vorhanden / info.groesse * 100) : 0 });
+      }
       await ladeDatei(info.url, ziel, signal);
     } catch (e) {
       if (controller.signal.aborted) return { ok: false, fehler: 'abgebrochen', abgebrochen: true };
       throw e;
     } finally {
       _abort = null;
+      setzeTaskleistenFortschritt(-1);
     }
     const summe = await pruefeSumme(info, assetName, ziel);
     if (!summe.ok) {
@@ -323,9 +448,6 @@ async function ladeUpdateHerunter() {
       return { ok: false, fehler: 'Pruefsumme stimmt nicht (' + summe.berechnet + ')' };
     }
     _download = { pfad: ziel, art: info.art, version: info.version, sha256: summe.berechnet };
-    // Wichtig: den Stand merken. Sonst ist "Beim Neustart
-    // installieren" nach einem Neustart wertlos - der Pfad lebte nur
-    // im Arbeitsspeicher.
     try {
       const cfg = loadConfig();
       cfg.updateDownloaded = { ..._download, geladen: new Date().toISOString() };
@@ -334,16 +456,13 @@ async function ladeUpdateHerunter() {
     log.logHinweis('update', 'Update ' + info.version + ' geladen: ' + ziel);
     return { ok: true, datei: ziel, art: info.art, version: info.version, sha256: summe.berechnet };
   } catch (e) {
+    setzeTaskleistenFortschritt(-1);
     log.trotz(e, 'update.download');
     return { ok: false, fehler: e.message };
   }
 }
 
 // Die portable EXE tauschen, sobald dieser Prozess beendet ist.
-//
-// Windows laesst eine laufende EXE nicht ersetzen. Deshalb wartet ein
-// kleines Skript auf unsere PID, kopiert die neue Datei darueber und
-// startet das Tool neu.
 function tauschePortable(neu, alt, pid) {
   const skript = path.join(app.getPath('temp'), 'gw2-tool-update-' + Date.now() + '.cmd');
   const logDatei = path.join(path.dirname(alt), 'gw2-tool-update.log');
@@ -378,8 +497,118 @@ function tauschePortable(neu, alt, pid) {
   spawn('cmd.exe', ['/c', skript], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
 }
 
+// ============================================================
+// Rollback der portablen EXE
+// ============================================================
+function rollbackMarkerPfad() {
+  return path.join(dataDirPath(), ROLLBACK_MARKER);
+}
+
+function leseRollbackMarker() {
+  try {
+    const p = rollbackMarkerPfad();
+    if (!fs.existsSync(p)) return null;
+    const o = JSON.parse(fs.readFileSync(p, 'utf8'));
+    if (!o || typeof o !== 'object') return null;
+    return o;
+  } catch (e) {
+    return null;
+  }
+}
+
+function schreibeRollbackMarker(marker) {
+  try {
+    fs.mkdirSync(path.dirname(rollbackMarkerPfad()), { recursive: true });
+    fs.writeFileSync(rollbackMarkerPfad(), JSON.stringify(marker, null, 2), 'utf8');
+    return true;
+  } catch (e) {
+    log.trotz(e, 'update.rollback');
+    return false;
+  }
+}
+
+function entferneRollbackMarker() {
+  try {
+    const p = rollbackMarkerPfad();
+    if (fs.existsSync(p)) fs.unlinkSync(p);
+  } catch (e) { log.trotz(e, 'update.rollback'); }
+}
+
+// Nach 15 s stabilem Lauf entfernt main.js den Marker.
+function bestaetigeUpdateStart() {
+  const marker = leseRollbackMarker();
+  if (!marker) return { ok: true, markierung: false };
+  entferneRollbackMarker();
+  return { ok: true, markierung: true };
+}
+
+function rollbackInfo() {
+  try {
+    const marker = leseRollbackMarker();
+    if (!marker) return { verfuegbar: false };
+    const exe = String(marker.exePfad || portableExe());
+    const bak = String(marker.bakPfad || (exe + '.bak'));
+    if (!exe || !bak || !fs.existsSync(exe) || !fs.existsSync(bak)) return { verfuegbar: false };
+    return { verfuegbar: true, version: String(marker.vonVersion || '') };
+  } catch (e) {
+    return { verfuegbar: false };
+  }
+}
+
+// Manuelles Zurueckspielen ueber IPC update:rollback.
+function rolleUpdateZurueck() {
+  try {
+    if (_abort || _installationLaeuft) return { ok: false, fehler: 'update-laeuft' };
+    const marker = leseRollbackMarker();
+    if (!marker) return { ok: false, fehler: 'kein-rollback' };
+    const exe = String(marker.exePfad || portableExe());
+    const bak = String(marker.bakPfad || (exe + '.bak'));
+    if (!fs.existsSync(bak)) return { ok: false, fehler: 'keine-sicherung' };
+    if (!fs.existsSync(exe)) return { ok: false, fehler: 'exe-fehlt' };
+    try {
+      fs.copyFileSync(bak, exe);
+    } catch (e) {
+      log.trotz(e, 'update.rollback');
+      return { ok: false, fehler: e.message };
+    }
+    entferneRollbackMarker();
+    setTimeout(() => {
+      try { app.relaunch(); } catch (e) { log.trotz(e, 'update.rollback'); }
+      try { app.exit(0); } catch (e) { /* egal */ }
+    }, 250);
+    return { ok: true };
+  } catch (e) {
+    log.trotz(e, 'update.rollback');
+    return { ok: false, fehler: e.message };
+  }
+}
+
+// Beim Startfehler (main.js catch): .bak zurueckkopieren, neu starten
+// und beenden. Liefert true, wenn ein Rollback ausgeloest wurde.
+function beimStartFehlgeschlagen() {
+  try {
+    const marker = leseRollbackMarker();
+    if (!marker) return false;
+    const exe = String(marker.exePfad || portableExe());
+    const bak = String(marker.bakPfad || (exe + '.bak'));
+    if (!exe || !bak || !fs.existsSync(bak)) return false;
+    try {
+      fs.copyFileSync(bak, exe);
+    } catch (e) {
+      log.trotz(e, 'update.rollback');
+      return false;
+    }
+    try { app.relaunch(); } catch (e) { log.trotz(e, 'update.rollback'); }
+    try { app.quit(); } catch (e) { /* egal */ }
+    return true;
+  } catch (e) {
+    log.trotz(e, 'update.rollback');
+    return false;
+  }
+}
+
 // Die App beenden und das Update installieren.
-function starteUpdateInstallation() {
+async function starteUpdateInstallation() {
   // Nach einem Neustart steht der Stand in der Config. Nur benutzen,
   // wenn die Datei noch da ist.
   if (!_download) {
@@ -394,13 +623,44 @@ function starteUpdateInstallation() {
   if (!d || !d.pfad || !fs.existsSync(d.pfad)) {
     return { ok: false, fehler: 'keinDownload' };
   }
+  _installationLaeuft = true;
   try {
+    // Vor der Installation eine Sicherung anlegen (hoechstens eine pro
+    // Stunde, Fehler blockieren das Update nicht).
+    try {
+      const backup = require('./backup');
+      if (backup && typeof backup.sichereFallsNoetig === 'function') {
+        await backup.sichereFallsNoetig(true, 'update');
+      }
+    } catch (e) { log.trotz(e, 'update.backup'); }
+
     if (d.art === 'setup') {
       spawn(d.pfad, [], { detached: true, stdio: 'ignore', windowsHide: false }).unref();
     } else if (d.art === 'portable') {
       const alt = portableExe();
+      // Bisherige EXE als .bak sichern (nicht endlos ueberschreiben).
+      try {
+        const bak = alt + '.bak';
+        const vorheriger = leseRollbackMarker();
+        let bakVersion = (vorheriger && vorheriger.bakPfad === bak) ? String(vorheriger.vonVersion || '') : '';
+        if (!bakVersion) {
+          try { bakVersion = fs.readFileSync(bak + '.version', 'utf8').trim(); } catch (e) { bakVersion = ''; }
+        }
+        if (rollbackBakSchreiben(fs.existsSync(bak), app.getVersion(), bakVersion)) {
+          fs.copyFileSync(alt, bak);
+          try { fs.writeFileSync(bak + '.version', String(app.getVersion() || ''), 'utf8'); } catch (e) { /* egal */ }
+        }
+      } catch (e) { log.trotz(e, 'update.backup'); }
       tauschePortable(d.pfad, alt, process.pid);
+      schreibeRollbackMarker({
+        vonVersion: app.getVersion(),
+        aufVersion: String(d.version || ''),
+        bakPfad: alt + '.bak',
+        exePfad: alt,
+        zeit: new Date().toISOString(),
+      });
     } else {
+      _installationLaeuft = false;
       return { ok: false, fehler: 'manuell' };
     }
     // Der Stand ist verbraucht - sonst wuerde ein alter Download beim
@@ -410,20 +670,19 @@ function starteUpdateInstallation() {
       delete cfg.updateDownloaded;
       saveConfig(cfg);
     } catch (e) { /* egal */ }
+    // Alte Update-Dateien entfernen, die gerade benutzte noch behalten.
+    try { raeumeAlteUpdateDateienAuf({ behalten: [d.pfad] }); } catch (e) { /* egal */ }
     // Dem Skript Zeit geben, sich zu starten, bevor der Prozess endet.
     setTimeout(() => { try { app.quit(); } catch (e) { /* egal */ } }, 300);
     return { ok: true };
   } catch (e) {
+    _installationLaeuft = false;
     log.trotz(e, 'update.install');
     return { ok: false, fehler: e.message };
   }
 }
 
 // Ergebnis des letzten portable-Austauschs melden.
-//
-// Das Skript schreibt OK oder FEHLER neben die EXE. So bleibt ein
-// fehlgeschlagener Austausch nicht unsichtbar (das Fenster laeuft
-// versteckt und hat kein "pause" mehr).
 function pruefeUpdateProtokoll() {
   try {
     const datei = path.join(path.dirname(portableExe()), 'gw2-tool-update.log');
@@ -451,10 +710,6 @@ function oeffneReleaseSeite() {
 }
 
 // Die Update-Pruefung beim Start einplanen.
-//
-// Wichtig: Nicht sofort beim Start - dann wuerde der erste Start
-// 15 Sekunden laenger dauern. Der erste Check passiert nach einer
-// Minute, der Rest alle 6 Stunden.
 function planeUpdatePruefungen() {
   const startePruefung = () => {
     pruefeUpdate().then(() => meldeUpdate()).catch(e => log.trotz(e, 'update.plan'));
@@ -484,4 +739,13 @@ module.exports = {
   meldeUpdate,
   brichDownloadAb,
   pruefeUpdateProtokoll,
+  raeumeAlteUpdateDateienAuf,
+  rollbackInfo,
+  rolleUpdateZurueck,
+  bestaetigeUpdateStart,
+  beimStartFehlgeschlagen,
+  leseRollbackMarker,
+  schreibeRollbackMarker,
+  entferneRollbackMarker,
+  setzeTaskleistenFortschritt,
 };

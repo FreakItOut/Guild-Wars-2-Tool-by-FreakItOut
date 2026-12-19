@@ -332,18 +332,32 @@ async function pruefeSpawns(ctx) {
     // Wichtig: die Vorwarnung. Wer 5-10 Minuten Vorlauf braucht,
   // verpasst den Spawn - die Meldung kam bisher erst NACH dem
   // Beginn.
-  const warnMin = Number(cfg.bossWarnMinutes) || 0;
-  if (warnMin > 0) {
-    for (const b of boesse) {
-      const naechster = logik.naechsterSpawn(b, jetzt);
-      if (!naechster) continue;
-      const diff = (naechster.getTime() - jetzt.getTime()) / 60000;
-      if (diff <= 0 || diff > warnMin) continue;
-      const marker = naechster.getTime();
-      if (Number(gemeldet[b.key + ':warn']) === marker) continue;
-      gemeldet[b.key + ':warn'] = marker;
-      warnungen.push({ boss: b, marker: marker, min: Math.round(diff) });
+  //
+  // Ausbau 1.3: cfg.eventLeads = { [eventKey]: Minuten }. Der Schluessel
+  // ist derselbe wie im Eventplan (b.key / e.key, z. B.
+  // "Shadow Behemoth|Queensdale"). Ein Eintrag ersetzt bossWarnMinutes
+  // auch dann, wenn er 0 ist (aus).
+  const globaleWarnMin = Number(cfg.bossWarnMinutes) || 0;
+  const leads = (cfg.eventLeads && typeof cfg.eventLeads === 'object' && !Array.isArray(cfg.eventLeads))
+    ? cfg.eventLeads : {};
+  const warnMinFuer = (key) => {
+    if (Object.prototype.hasOwnProperty.call(leads, key)) {
+      const wert = Number(leads[key]);
+      return Number.isFinite(wert) && wert > 0 ? wert : 0;
     }
+    return globaleWarnMin > 0 ? globaleWarnMin : 0;
+  };
+  for (const b of boesse) {
+    const warnMin = warnMinFuer(b.key);
+    if (warnMin <= 0) continue;
+    const naechster = logik.naechsterSpawn(b, jetzt);
+    if (!naechster) continue;
+    const diff = (naechster.getTime() - jetzt.getTime()) / 60000;
+    if (diff <= 0 || diff > warnMin) continue;
+    const marker = naechster.getTime();
+    if (Number(gemeldet[b.key + ':warn']) === marker) continue;
+    gemeldet[b.key + ':warn'] = marker;
+    warnungen.push({ boss: b, marker: marker, min: Math.round(diff) });
   }
   for (const b of boesse) {
     const beginn = logik.aktuellerSpawnBeginn(b, jetzt);

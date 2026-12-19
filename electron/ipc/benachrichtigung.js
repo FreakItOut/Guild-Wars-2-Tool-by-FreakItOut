@@ -191,6 +191,7 @@ function registriere(ctx) {
     if (cfg.apiKeyEnc) {
       cfg.apiKey = decryptText(cfg.apiKeyEnc);
     } else if (cfg.apiKey) {
+      // (API-Schluessel-Migration siehe unten)
       // Migration eines Klartext-Schluessels aus aelteren Versionen.
       // Wichtig: dabei wird nur das Schluessel-Feld ersetzt, alle
       // anderen Werte (vor allem accounts) bleiben unangetastet.
@@ -206,6 +207,12 @@ function registriere(ctx) {
           saveConfig(cfg);
         }
       } catch (e) { /* die Migration kann spaeter wiederholt werden */ }
+    }
+    if (cfg.discordWebhookEnc) {
+      try {
+        const hook = decryptText(cfg.discordWebhookEnc);
+        if (hook) cfg.discordWebhook = hook;
+      } catch (e) { /* bleibt verschluesselt */ }
     }
     return entschluessleKonten(cfg);
   });
@@ -257,6 +264,23 @@ function registriere(ctx) {
         merged.apiKeyEnc = null;
       }
       delete merged.apiKey;
+    }
+    // Discord-Webhook verschluesselt speichern (Ausbau 1.3).
+    if (payload && payload.discordWebhook !== undefined) {
+      const hook = String(payload.discordWebhook || '').trim();
+      if (hook) {
+        const enc = encryptText(hook);
+        if (enc) {
+          merged.discordWebhookEnc = enc;
+          delete merged.discordWebhook;
+        } else {
+          merged.discordWebhook = hook;
+          merged.discordWebhookEnc = null;
+        }
+      } else {
+        merged.discordWebhookEnc = null;
+        merged.discordWebhook = '';
+      }
     }
     // Local.dat und config.json liegen immer direkt neben der EXE
     merged.localDatDir = gw2LocalDir();

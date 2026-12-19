@@ -22,6 +22,14 @@ function updateRunningBox(){
 // Fehler anzeigen, ohne den Renderer zu blockieren.
 // Ein alert() friert die ganze Oberfläche ein - bei Startproblemen war die
 // App dadurch nicht mehr bedienbar.
+// Autostart, Jump List und globale Hotkeys nach einer Kontoaenderung
+// neu anwenden (die Funktion kann in Testumgebungen fehlen).
+function systemRefreshNachKontoAenderung() {
+  try {
+    if (typeof systemRefreshAufrufen === 'function') systemRefreshAufrufen();
+  } catch (e) { logError('accounts.liste', e); }
+}
+
 function showError(title, msg) {
   const text = String(msg || '').replace(/^Error:\s*/i, '').replace(/^Error invoking remote method '[^']*':\s*/i, '');
   let box = document.getElementById('errBanner');
@@ -218,6 +226,7 @@ async function onAccountAction(accountId, action){
     config.accounts = config.accounts.filter(a => a.id !== accountId);
     delete statuses[accountId];
     renderAccounts(); updateRunningBox();
+    systemRefreshNachKontoAenderung();
     appendLog(t('msg.deleted').replace('{name}', geloeschterName));
 
     if (profilName) {
@@ -455,6 +464,7 @@ document.getElementById('accSave').addEventListener('click', async () => {
   // Historie aus der Datei.
   config = await window.api.getConfig();
   if (speichernKnopf) speichernKnopf.disabled = false;
+  systemRefreshNachKontoAenderung();
   modalSchliessen(document.getElementById('accountModal'));
   renderAccounts();
   appendLog(t('acc.saved'));
@@ -528,6 +538,7 @@ if (accImportFile) accImportFile.addEventListener('change', async () => {
       if (r.skipped && r.skipped.length) appendLog(t('msg.skipped') + r.skipped.join(', '));
       config = await window.api.getConfig();
       renderAccounts();
+      systemRefreshNachKontoAenderung();
     } else {
       // Wichtig: ein Fehler muss sichtbar sein. Vorher passierte
       // sichtbar gar nichts - der Nutzer wusste nicht, ob der Import

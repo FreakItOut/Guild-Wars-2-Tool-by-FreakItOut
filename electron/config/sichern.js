@@ -289,6 +289,12 @@ function registriere(g) {
     // Die Datei ist die Wahrheit: der Cache wird verworfen, damit beim
     // naechsten Lesen wirklich die Datei verwendet wird.
     leereConfigCache();
+
+    // Ausbau 1.3: Autostart und Jump List an den neuen Stand anpassen.
+    // Das Modul prueft selbst, ob die App laeuft (in Tests nicht).
+    try {
+      require('../system').nachConfigGespeichert(cfg);
+    } catch (e) { log.trotz(e, 'config.system'); }
   }
 
   return { saveConfig, sichereBeimBeenden, listeSicherungen, uebernehmKonten };

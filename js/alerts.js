@@ -12,6 +12,7 @@
 function preisalarmKarte() {
   const karte = document.createElement('div');
   karte.className = 'card feature-card';
+  karte.id = 'alertKarte';
   // Die Schluessel stehen als Variablen im Code - so findet die
   // Sprachpruefung sie, und die Karte bleibt beim Uebersetzen sauber.
   const K = {
@@ -23,6 +24,8 @@ function preisalarmKarte() {
     steigen: 'alerts.above',
     hinzu: 'alerts.add',
     pruefen: 'alerts.checkNow',
+    zweite: 'alerts.secondLabel',
+    zweitePlatzhalter: 'alerts.secondTargetPlaceholder',
   };
   karte.innerHTML = ''
     + '<div class="section-head">'
@@ -39,7 +42,14 @@ function preisalarmKarte() {
     + '  <button id="btnAlertAdd" type="button" class="btn btn-primary btn-sm" data-i18n="' + K.hinzu + '">Hinzufügen</button>'
     + '  <button id="btnAlertCheck" type="button" class="btn btn-sm" data-i18n="' + K.pruefen + '">Jetzt prüfen</button>'
     + '</div>'
-    + '<span id="alertInfo" class="muted small"></span>'
+    + '<div class="row alert-form alert-form-second">'
+    + '  <input id="alertZiel2" type="text" placeholder="Zweiter Zielpreis in Gold (optional)" data-i18n-placeholder="' + K.zweitePlatzhalter + '" />'
+    + '  <select id="alertRichtung2" class="btn btn-sm" aria-label="Zweite Schwelle" data-i18n-aria-label="' + K.zweite + '" title="Zweite Schwelle" data-i18n-title="' + K.zweite + '">'
+    + '    <option value="below" data-i18n="' + K.fallen + '">Kaufen, wenn der Preis fällt</option>'
+    + '    <option value="above" data-i18n="' + K.steigen + '">Verkaufen, wenn der Preis steigt</option>'
+    + '  </select>'
+    + '</div>'
+    + '<span id="alertInfo" class="muted small" aria-live="polite"></span>'
     + '<div id="alertListe" class="alert-list"></div>';
   return karte;
 }
@@ -49,6 +59,7 @@ function preisalarmKarte() {
 function itemSucheKarte() {
   const karte = document.createElement('div');
   karte.className = 'card feature-card';
+  karte.id = 'itemKarte';
   const K = {
     titel: 'items.title',
     hinweis: 'items.hint',
@@ -174,6 +185,7 @@ function initItemSuche() {
 function tpRechnerKarte() {
   const karte = document.createElement('div');
   karte.className = 'card feature-card';
+  karte.id = 'tpKarte';
   // Schluessel als Variablen: so findet die Sprachpruefung sie auch
   // dann, wenn sie nur als data-i18n-Attribut im HTML stehen.
   const K = { titel: 'tp.title', hinweis: 'tp.hint', preis: 'tp.price' };
@@ -223,6 +235,73 @@ function goldZuKupfer(text) {
   return Math.round(n * 10000);
 }
 
+// Inline-Sparkline aus dem Preisverlauf (Kupfer, max. 30 Punkte).
+// Die Farbe kommt per CSS (.alert-spark) aus dem Theme-Akzent.
+function alarmSparkline(verlauf) {
+  const roh = Array.isArray(verlauf) ? verlauf.slice(-30) : [];
+  const werte = roh.map(p => Number(p && p.preis)).filter(v => Number.isFinite(v) && v >= 0);
+  if (!werte.length) return '';
+  const breite = 72;
+  const hoehe = 22;
+  const rand = 2;
+  const min = Math.min(...werte);
+  const max = Math.max(...werte);
+  const spanne = (max - min) || 1;
+  let punkte;
+  if (werte.length === 1) {
+    punkte = (breite / 2).toFixed(1) + ',' + (hoehe / 2).toFixed(1);
+  } else {
+    punkte = werte.map((v, i) => {
+      const x = rand + (i * (breite - 2 * rand) / (werte.length - 1));
+      const y = hoehe - rand - ((v - min) / spanne) * (hoehe - 2 * rand);
+      return x.toFixed(1) + ',' + y.toFixed(1);
+    }).join(' ');
+  }
+  return '<svg class="alert-spark" viewBox="0 0 ' + breite + ' ' + hoehe + '" width="' + breite + '" height="' + hoehe + '" aria-hidden="true" focusable="false">'
+    + (werte.length === 1
+      ? '<circle cx="' + (breite / 2) + '" cy="' + (hoehe / 2) + '" r="1.6" fill="currentColor"/>'
+      : '<polyline fill="none" stroke="currentColor" stroke-width="1.5" points="' + punkte + '"/>')
+    + '</svg>';
+}
+
+function alarmVerlaufText(verlauf) {
+  const roh = Array.isArray(verlauf) ? verlauf.slice(-30) : [];
+  const werte = roh.map(p => Number(p && p.preis)).filter(v => Number.isFinite(v) && v >= 0);
+  if (!werte.length) return t('alerts.historyNone');
+  const anzeige = (k) => (typeof goldAnzeige === 'function') ? goldAnzeige(k) : (Math.round(k) + ' K');
+  const text = werte.length === 1
+    ? anzeige(werte[0])
+    : anzeige(Math.min(...werte)) + ' – ' + anzeige(Math.max(...werte));
+  return t('alerts.history').replace('{text}', text);
+}
+
+// Alle Schwellen eines Alarms als HTML. Abwaertskompatibel: alte
+// Alarme ohne stufen-Array haben nur zielText/richtung.
+function alarmStufenHtml(a) {
+  const liste = (Array.isArray(a.stufen) && a.stufen.length)
+    ? a.stufen
+    : [{ ziel: null, richtung: a.richtung, zielText: a.zielText }];
+  return liste.map(s => {
+    const richtung = s && s.richtung === 'above' ? 'above'
+      : (s && s.richtung === 'below' ? 'below' : (a.richtung === 'above' ? 'above' : 'below'));
+    const zeichen = richtung === 'above' ? '≥' : '≤';
+    let text = s && s.zielText;
+    if (!text && s && s.ziel !== undefined && s.ziel !== null) {
+      text = (typeof goldAnzeige === 'function') ? goldAnzeige(Number(s.ziel) || 0) : String(s.ziel);
+    }
+    if (!text) text = a.zielText || '?';
+    return '<span class="alert-target">' + zeichen + ' ' + esc(text) + '</span>';
+  }).join('');
+}
+
+function alarmZeitText(wert) {
+  const d = new Date(Number(wert));
+  if (isNaN(d.getTime())) return '';
+  try {
+    return d.toLocaleTimeString((typeof gebiet === 'function') ? gebiet() : 'de-DE', { hour: '2-digit', minute: '2-digit' });
+  } catch (e) { return d.toISOString().slice(11, 16); }
+}
+
 async function ladePreisalarme() {
   const liste = document.getElementById('alertListe');
   if (!liste) return;
@@ -242,17 +321,27 @@ async function ladePreisalarme() {
     return;
   }
   liste.innerHTML = r.alarme.map(a => {
-    const zeichen = a.richtung === 'above' ? '≥' : '≤';
     const preis = a.richtung === 'above' ? a.verkaufText : a.kaufText;
-    return '<div class="alert-row">'
+    const spark = alarmSparkline(a.verlauf);
+    const verlaufText = alarmVerlaufText(a.verlauf);
+    const stumm = Number(a.stummBis) > Date.now()
+      ? '<span class="alert-snoozed muted small">' + esc(t('alerts.snoozedUntil').replace('{time}', alarmZeitText(a.stummBis))) + '</span>'
+      : '';
+    return '<div class="alert-row" data-alert-id="' + esc(String(a.id)) + '">'
       + '  <div class="alert-main">'
       + '    <strong>' + esc(a.name) + '</strong>'
       + '    <span class="muted small">' + esc(t('alerts.current')) + ': ' + esc(preis || '–') + '</span>'
+      + (spark ? '    <span class="alert-spark-text muted small">' + esc(verlaufText) + '</span>' : '')
+      + stumm
       + '  </div>'
-      + '  <span class="alert-target">' + zeichen + ' ' + esc(a.zielText) + '</span>'
+      + '  <div class="alert-stufen">' + alarmStufenHtml(a) + '</div>'
+      + (spark ? '  <span class="alert-spark-wrap">' + spark + '</span>' : '')
+      + '  <button type="button" class="btn btn-sm alert-snooze" data-alert-snooze="' + esc(String(a.id)) + '"'
+      + '    title="' + esc(t('alerts.snoozeTitle')) + '" aria-label="' + esc(t('alerts.snoozeTitle')) + '">'
+      + esc(t('alerts.snooze')) + '</button>'
       + '  <button type="button" class="btn btn-sm" data-alert-remove="' + esc(String(a.id)) + '"'
       + '    data-alert-richtung="' + esc(a.richtung) + '"'
-      + '    title="' + esc(t('alerts.removeTitle')) + '">✕</button>'
+      + '    title="' + esc(t('alerts.removeTitle')) + '" aria-label="' + esc(t('alerts.removeTitle')) + '">✕</button>'
       + '</div>';
   }).join('');
 }
@@ -262,16 +351,24 @@ async function alarmHinzufuegen() {
   const idFeld = document.getElementById('alertId');
   const zielFeld = document.getElementById('alertZiel');
   const richtungFeld = document.getElementById('alertRichtung');
+  const zielFeld2 = document.getElementById('alertZiel2');
+  const richtungFeld2 = document.getElementById('alertRichtung2');
   if (!idFeld || !zielFeld || !richtungFeld) return;
   const id = Number(idFeld.value);
   const ziel = goldZuKupfer(zielFeld.value);
   const richtung = richtungFeld.value === 'above' ? 'above' : 'below';
-  if (!Number.isFinite(id) || id <= 0 || !ziel) {
+  const ziel2Text = zielFeld2 ? String(zielFeld2.value || '').trim() : '';
+  const ziel2 = ziel2Text ? goldZuKupfer(ziel2Text) : 0;
+  if (!Number.isFinite(id) || id <= 0 || !ziel || (ziel2Text && !ziel2)) {
     if (info) info.textContent = t('alerts.invalid');
     return;
   }
+  const stufen = [{ ziel: ziel, richtung: richtung }];
+  if (ziel2) {
+    stufen.push({ ziel: ziel2, richtung: (richtungFeld2 && richtungFeld2.value === 'above') ? 'above' : 'below' });
+  }
   try {
-    const r = await window.api.alertsAdd({ id, ziel, richtung });
+    const r = await window.api.alertsAdd({ id, ziel, richtung, stufen });
     if (!r || !r.ok) {
       if (info) info.textContent = (r && r.fehler === 'exists') ? t('alerts.exists') : t('alerts.invalid');
       return;
@@ -279,6 +376,7 @@ async function alarmHinzufuegen() {
     if (info) info.textContent = t('alerts.added').replace('{name}', r.name || String(id));
     idFeld.value = '';
     zielFeld.value = '';
+    if (zielFeld2) zielFeld2.value = '';
     ladePreisalarme();
   } catch (e) {
     if (info) info.textContent = t('alerts.error');
@@ -313,6 +411,18 @@ function initPreisalarme() {
   if (!karte.dataset.gebunden) {
     karte.dataset.gebunden = '1';
     karte.addEventListener('click', (e) => {
+      const stummKnopf = e.target.closest('[data-alert-snooze]');
+      if (stummKnopf) {
+        const id = Number(stummKnopf.dataset.alertSnooze);
+        if (!Number.isFinite(id)) return;
+        if (!window.api || typeof window.api.alertsSnooze !== 'function') return;
+        window.api.alertsSnooze(id, 1).then(() => {
+          const info = document.getElementById('alertInfo');
+          if (info) info.textContent = t('alerts.snoozed');
+          ladePreisalarme();
+        }).catch((err) => logError('alerts.karte', err));
+        return;
+      }
       const knopf = e.target.closest('[data-alert-remove]');
       if (!knopf) return;
       const id = Number(knopf.dataset.alertRemove);

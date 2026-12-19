@@ -23,10 +23,11 @@
     "lint": "node tools/lint.js",
     "test": "node --test tools/test-*.js",
     "test:alles": "node --test tools/test-*.js && node tools/oberflaeche-tests.js",
-    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=50 --test-coverage-branches=65 --test-coverage-functions=50 tools/test-*.js",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=55 --test-coverage-branches=65 --test-coverage-functions=55 tools/test-*.js",
     "test:ui": "node tools/oberflaeche-tests.js",
     "test:built": "node tools/start-built.js",
     "test:manuell": "node tools/manuell-tests.js",
+    "audit": "npm audit --audit-level=high",
     "check:module": "node tools/check-module.js",
     "check": "npm run check:types && npm run check:js && npm run check:i18n && npm run lint && npm run check:module && npm test && npm run test:ui",
     "clean": "node tools/clean.js",
@@ -52,6 +53,7 @@
       "logo.ico",
       "logo-16.png",
       "LICENSE",
+      "THIRD_PARTY_NOTICES.md",
       "js/**/*",
       "lang/**/*",
       "electron/**/*",
@@ -87,8 +89,11 @@
   },
   "devDependencies": {
     "electron": "^44.9.3",
-    "electron-builder": "25.1.8",
+    "electron-builder": "^26.18.0",
     "typescript": "5.9.3"
+  },
+  "overrides": {
+    "tar": "8.1.10"
   },
   "engines": {
     "node": ">=22"

@@ -2,7 +2,11 @@
 
 **Deutsch** · [English](README.en.md)
 
-[Öffentliches Repository](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut) · Lizenz: [MIT](LICENSE)
+[![CI – Prüfen](https://img.shields.io/github/actions/workflow/status/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut/check.yml?branch=main&label=Pr%C3%BCfen)](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut/actions/workflows/check.yml)
+[![Neueste Release](https://img.shields.io/github/v/release/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut?label=Release)](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut/releases/latest)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
+
+[Öffentliches Repository](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut) · [Changelog](CHANGELOG.md) · Lizenz: [MIT](LICENSE)
 
 Ein Windows-Werkzeug für **Guild Wars 2**, das mehrere Konten verwaltet,
 startet und überwacht — mit eingebauten Webseiten, Benachrichtigungen
@@ -12,20 +16,29 @@ Die Oberfläche ist auf Deutsch und Englisch verfügbar.
 
 ---
 
+## Screenshots
+
+| Hauptfenster (dunkel) | Einstellungen | Heller Modus |
+|---|---|---|
+| ![Hauptfenster mit Kontoliste im dunklen Graphit-Design](docs/screenshots/main-dark.png) | ![Einstellungen mit Sicherungs- und Update-Optionen](docs/screenshots/einstellungen.png) | ![Hauptfenster im hellen Modus](docs/screenshots/hell.png) |
+
+---
+
 ## Inhalt
 
 1. [Was das Tool kann](#was-das-tool-kann)
-2. [Schnellstart](#schnellstart)
-3. [Die Reiter im Detail](#die-reiter-im-detail)
-4. [Konten](#konten)
-5. [Benachrichtigungen](#benachrichtigungen)
-6. [Der Einrichtungsassistent](#der-einrichtungsassistent)
-7. [Einstellungen](#einstellungen)
-8. [Tastenkürzel](#tastenkürzel)
-9. [Wo liegen die Daten](wo-liegen-daten)
-10. [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)
-11. [Fehlersuche](#fehlersuche)
-12. [Häufige Fragen](#häufige-fragen)
+2. [Screenshots](#screenshots)
+3. [Schnellstart](#schnellstart)
+4. [Die Reiter im Detail](#die-reiter-im-detail)
+5. [Konten](#konten)
+6. [Benachrichtigungen](#benachrichtigungen)
+7. [Der Einrichtungsassistent](#der-einrichtungsassistent)
+8. [Einstellungen](#einstellungen)
+9. [Tastenkürzel](#tastenkürzel)
+10. [Datenordner](#datenordner)
+11. [Sicherung und Wiederherstellung](#sicherung-und-wiederherstellung)
+12. [Fehlersuche](#fehlersuche)
+13. [Häufige Fragen](#häufige-fragen)
 
 ---
 
@@ -71,6 +84,14 @@ Die Oberfläche ist auf Deutsch und Englisch verfügbar.
   keine Bedienelemente, deshalb wird der Anmelde-Knopf an einer
   festen Bildschirmposition geklickt. Du misst diese Position einmal
   selbst ein.
+- **Autostart und minimiert starten**: Das Tool lässt sich beim
+  Windows-Start automatisch starten und dabei minimiert öffnen.
+- **Globale Hotkeys**: `Strg+Alt+1` bis `Strg+Alt+9` starten die Konten
+  1–9 auch dann, wenn das Tool nicht im Vordergrund ist (global, in den
+  Einstellungen abschaltbar).
+- **Kommandozeile und Jump-List**: `--start-konto` startet ein Konto über
+  die Kommandozeile; Aufgaben in der Jump-List der Taskleiste ergänzen den
+  Schnellstart.
 
 ### Benachrichtigungen
 
@@ -108,8 +129,13 @@ Die Oberfläche ist auf Deutsch und Englisch verfügbar.
 Dazu:
 
 - **Preisalarme**: ein Preisalarm meldet sich, wenn ein Gegenstand
-  auf der Handelsposten-Seite unter einen Preis fällt. Die Artikel-ID
-  lässt sich direkt aus der **Artikelsuche** übernehmen.
+  auf der Handelsposten-Seite einen Preis erreicht. Pro Alarm lassen sich
+  **mehrere Schwellen** setzen; Alarme können stummgeschaltet werden und
+  zeigen einen **Verlauf als Sparkline**. Die Artikel-ID lässt sich direkt
+  aus der **Artikelsuche** übernehmen.
+- **Web-Reiter**: jeder Reiter hat eine eigene **Navigationsleiste**, lädt
+  sich nach einem **Absturz** automatisch neu und stellt die **Sitzung**
+  nach einem Neustart wieder her.
 - **ArcDPS-Installation** direkt aus der App — nur von der offiziellen
   HTTPS-Adresse, mit Bestätigung, Backup der alten DLL und SHA256-Anzeige.
 - **Farming-Webseiten** lassen sich konfigurieren: wie viele Reiter
@@ -127,6 +153,8 @@ Dazu:
 - Der **Zeitplan** wird im Hintergrund geladen, nicht beim Start — der
   Start bleibt dadurch schnell.
 - **Favoriten** zuerst, dazu ein **ICS-Export** für den Kalender.
+- **Vorwarnzeit pro Event** einstellbar; die Liste lässt sich nach
+  **Alle**, **Favoriten** und **Eigene** filtern.
 - **Immer im Vordergrund**: Der Timer lässt sich als kleines Fenster
   öffnen und bleibt beim Spielen sichtbar. Events unter 5 Minuten
   werden farbig markiert.
@@ -151,6 +179,13 @@ Dazu:
   sich wiederherstellen, ohne die Konten anzufassen.
   Die Sicherung enthält die `Local.dat` — damit kann jeder das
   Konto übernehmen, also **nicht weitergeben**.
+- **Verschlüsselter Komplett-Export und -Import**: Alle Daten lassen sich
+  mit einem Passwort exportieren und wieder importieren (AES-256-GCM,
+  Schlüssel über scrypt). Die über `safeStorage` geschützten Geheimnisse
+  werden mitgeführt.
+- **Automatische und tägliche Sicherung**: Vor jedem Update und vor jeder
+  Wiederherstellung wird automatisch gesichert; zusätzlich gibt es eine
+  tägliche Sicherung. Ein **Integritäts-Selbsttest** prüft die Sicherung.
 - **Papierkorb**: gelöschte Konten landen dort und lassen sich
   wiederherstellen. Beim endgültigen Löschen kann die Profildatei
   mitgelöscht werden.
@@ -161,11 +196,21 @@ Dazu:
   Fehlerprotokoll und ein Diagnosebericht zum Mitschicken. Der Bericht
   enthält **keine Kontodaten**. Der **Sammelbericht (ZIP)** packt
   zusätzlich Umgebung, Einstellungen und Protokoll in eine Datei.
+  **Geheimnisse werden in Protokoll und Diagnosebericht redigiert.**
   **Alle Daten löschen** entfernt Config, Konten, Profile, Sicherungen
   und Caches nach zwei Rückfragen.
 - **Update**: Die Prüfung läuft über die GitHub-Releases. Die portable
   Version lädt die neue EXE neben sich und tauscht sie beim Beenden
-  aus; die Setup-Version startet den Installer.
+  aus; die Setup-Version startet den Installer. Der Download ist
+  **fortsetzbar**, alte Update-Dateien werden aufgeräumt, und der
+  Fortschritt erscheint in der Taskleiste. Wählbar sind der
+  **Update-Kanal Stabil/Beta**, **Version überspringen** und ein
+  **Rollback auf die vorherige EXE**.
+- **Master-Passwort/PIN-Sperre**: Die Oberfläche lässt sich mit einem
+  Master-Passwort oder einer PIN sperren; nach einem Inaktivitäts-Timeout
+  sperrt das Tool automatisch.
+- **Lizenz- und Drittanbieter-Dialog**: In der App zeigt ein eigener Dialog
+  die Lizenzhinweise (siehe auch [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ### Bedienung
 
@@ -177,10 +222,11 @@ Dazu:
   Dialog schließen und Schriftgröße (`Strg` + Mausrad).
 - **Tray-Menü**: Fenster anzeigen, Konten, laufende Konten, Eventtimer,
   alle Konten beenden, Benachrichtigungen an/aus, Datenordner öffnen,
-  Beenden.
+  Beenden. Der **Tray-Tooltip** zeigt die laufenden Konten; ein Klick auf
+  eine Benachrichtigung holt das Fenster in den Vordergrund.
 - **Suchfeld** in den Einstellungen.
-- **Barrierefreiheit**: Aria-Labels, `aria-live` und
-  `prefers-reduced-motion`.
+- **Barrierefreiheit**: Aria-Labels, `aria-live`, **Fokusfallen** in
+  Dialogen, verbesserter **Kontrast** und `prefers-reduced-motion`.
 - **Dark Mode** für die eingebetteten Webseiten (Standard).
 - **Sprache**: Deutsch oder Englisch, auch für die Eventnamen.
 
@@ -425,6 +471,8 @@ Mal etwas eingeben musst.
   werden vorher geprüft.
 - **Mit Passwort schützen** beim Anlegen; beim Wiederherstellen wird
   das Passwort abgefragt.
+- **Automatische Sicherung** vor Update und Wiederherstellung, **tägliche
+  Sicherung** und **Integritäts-Selbsttest**.
 - **Papierkorb leeren**.
 - Das **Protokoll** öffnen — dort landen alle Meldungen des Tools.
   Die Datei wird nach 30 Tagen automatisch gelöscht.
@@ -457,6 +505,12 @@ die neue EXE neben sich ab und tauscht sie beim Beenden aus. Die
 **Setup**-Version startet den heruntergeladenen Installer. Beide
 prüfen die SHA256-Prüfsumme, bevor sie installieren.
 
+Der Download ist fortsetzbar und zeigt den Fortschritt in der Taskleiste;
+alte Update-Dateien werden aufgeräumt. Unter **Updates** lässt sich der
+Kanal **Stabil/Beta** wählen, eine Version überspringen oder auf die
+vorherige EXE zurückrollen. Vor einem Update legt das Tool automatisch
+eine Sicherung an.
+
 ---
 
 ## Tastenkürzel
@@ -465,6 +519,7 @@ Diese Kürzel gelten in der ganzen App.
 
 | Kürzel | Wirkung |
 |---|---|
+| `Strg+Alt+1` bis `Strg+Alt+9` | Konto 1–9 starten (global, in den Einstellungen abschaltbar) |
 | `Strg+K` | Befehlspalette |
 | `Strg+1` bis `Strg+9` | Konto 1–9 starten |
 | `Alt+1` bis `Alt+9`, `Alt+0` | Web-Reiter 1–10 wechseln |
@@ -496,6 +551,10 @@ Diese Kürzel gelten in der ganzen App.
 > Die Reihenfolge der Konten ist die **angezeigte** (nach dem
 > Sortieren), nicht die in der Config. Sonst wäre `Strg + 2` nach
 > dem Sortieren ein anderes Konto.
+>
+> Die Kürzel `Strg+Alt+1`–`9` gelten **global**, also auch bei anderem
+> Fensterfokus, und sind in den Einstellungen abschaltbar. `--start-konto`
+> startet ein Konto zusätzlich über die Kommandozeile.
 
 ---
 
@@ -533,6 +592,10 @@ Bei jeder Änderung an der Config entsteht `config.json.bak`. Ist die
 Config selbst unlesbar, wird sie verschoben und die Konten sind als
 leer zu sehen — die Datei lässt sich dann von Hand prüfen.
 
+Zusätzlich legt das Tool vor jedem Update und vor jeder Wiederherstellung
+automatisch eine Sicherung an und erstellt eine **tägliche Sicherung**. Ein
+**Integritäts-Selbsttest** prüft die Sicherung auf Unversehrtheit.
+
 ### Manuell
 
 **Einstellungen → Sicherung, Papierkorb & Protokoll → Sicherung
@@ -554,6 +617,11 @@ gespeichert — ohne es lässt sich die Sicherung nicht mehr öffnen. Es
 muss zur Sicherheit zweimal eingegeben werden. Wie viele automatische
 Sicherungen behalten werden, steht in der Config (`backupAutoKeep`,
 Standard 5).
+
+Der **verschlüsselte Komplett-Export** sichert alle Daten (inklusive der
+über `safeStorage` geschützten Geheimnisse) mit einem Passwort
+(AES-256-GCM, Schlüssel über scrypt) und lässt sich über den Import wieder
+einlesen.
 
 Über **Sicherungsordner wählen** lässt sich ein anderer Ordner
 einstellen (z. B. OneDrive). Mit **Aus Datei …** lässt sich eine
@@ -707,14 +775,23 @@ npm install
 npm start           # Start im Entwicklungsmodus
 npm run check       # Typen, Sprachen, Lint, Struktur, Tests, Oberfläche
 npm test            # nur Unit-Tests (schnell)
-npm run test:coverage # Unit-Tests mit Mindestabdeckung
+npm run test:coverage # Unit-Tests mit Mindestabdeckung (Lines 55, Branches 65, Functions 55)
 npm run test:alles  # Unit- und Oberflächentests
 npm run test:ui     # nur Oberflächentests
 npm run lint        # eigener Linter
+npm run test:built  # gebaute EXE 15 s starten und auf Fehler prüfen
+npm run audit       # npm audit (high/critical)
 npm run build:ci    # entpacktes Paket bauen (ohne Release)
 npm run check:paket # app.asar prüfen
 npm run build       # kompletter Build nach dist/
 ```
+
+`npm run test:built` startet die gebaute EXE (ohne Argument die neueste
+aus `release/` bzw. `dist/win-unpacked/`, oder mit Pfad:
+`npm run test:built -- "<pfad zur exe>"`), lässt sie 15 Sekunden laufen
+und beendet danach den ganzen Prozessbaum. Ein vorzeitiger Exit, ein
+Startfehler oder eine Fehlermeldung im Log führen zu einem Exit-Code
+ungleich 0; der Lauf ist zeitlich begrenzt und hängt nicht.
 
 > **Wichtig:** `npm test` prüft nur den Quelltext. Die Oberflächentests
 > (`pruefe-*.js`) laufen in `npm run test:ui` bzw. `npm run check` — sie
@@ -732,6 +809,25 @@ npm outdated
 npm install electron@latest
 npm run check
 ```
+
+### CI und Qualitätsprüfungen
+
+- **Prüfen** (`.github/workflows/check.yml`): Typprüfung, Sprachdateien,
+  Lint, Unit-Tests, Testabdeckung und Oberflächentests; im Build-Job wird
+  das Paket gebaut, mit `check:paket` geprüft und anschließend die gebaute
+  EXE aus `dist/win-unpacked/` per `npm run test:built` als Smoke-Test
+  15 Sekunden gestartet (`ELECTRON_DISABLE_SECURITY_WARNINGS=1`, mit
+  Zeitlimit und sauberem Beenden des Prozessbaums).
+- **Dependabot** (`.github/dependabot.yml`): hält npm-Pakete und
+  GitHub Actions wöchentlich montags aktuell, gruppiert nach `electron`,
+  `electron-builder`, `typescript` und `actions`, Commit-Präfix
+  `chore(deps)`.
+- **Audit** (`.github/workflows/audit.yml`): läuft wöchentlich und per
+  `workflow_dispatch` auf Ubuntu mit Node 22, führt
+  `npm audit --audit-level=high --package-lock-only` aus und schreibt das
+  Ergebnis in die Step-Zusammenfassung. Kein Auto-Fix, kein Push.
+- **Drittanbieter-Hinweise**: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+  wird über `build.files` in das Paket aufgenommen.
 
 ### Signierung
 
@@ -814,7 +910,9 @@ in keiner Verbindung zu beiden.
 ## Lizenz
 
 Dieses Projekt steht unter der **MIT-Lizenz**. Der vollständige Text
-liegt in [LICENSE](LICENSE).
+liegt in [LICENSE](LICENSE). Hinweise zu eingebundenen
+Drittanbieter-Komponenten stehen in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 

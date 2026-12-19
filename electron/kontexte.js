@@ -35,12 +35,13 @@
 const KONTEXTE = {
   'addons': ['pruefen', 'installieren'],
   'arc-install': ['laden', 'schreiben', 'installieren'],
-  'backup': ['erstellen', 'wiederherstellen', 'listen'],
+  'backup': ['erstellen', 'wiederherstellen', 'listen', 'vorher', 'plan'],
   'blish': ['info', 'start', 'stop', 'profil'],
   'config': [
     'laden', 'speichern', 'sicherung', 'sicherungWeiter', 'sichereBeimBeenden',
     'migrieren', 'verschluesseln', 'profile', 'uebernehmen', 'namen',
     'backupLesen', 'backupSchreiben', 'quarantäne', 'cache', 'angepasst',
+    'system',
   ],
   'discord': ['senden', 'test'],
   'evplan': ['laden', 'pruefen', 'speichern', 'waechter', 'boss'],
@@ -48,6 +49,7 @@ const KONTEXTE = {
   'gw2log': ['lesen', 'analysieren', 'kuerzen'],
   'gw2window': ['skript', 'fenster', 'titel'],
   'ipc': ['konten', 'passwort', 'apikey', 'import', 'export', 'einstellungen', 'diagnose',
+    'system', 'vollExport', 'vollImport',
     // Wichtig: Die Kontexte liegen jetzt in electron/ipc/*.js.
     // 'pfade', 'benachrichtigung', 'protokoll' und 'erweiterungen'
     // sind Module, aber sie melden keine eigenen Fehler.
@@ -67,13 +69,16 @@ const KONTEXTE = {
     // Die Befehlspalette (eigenes Fenster).
     'paletteSuchen', 'paletteWahl', 'paletteFrage', 'paletteEintraege',
     'paletteLaden', 'paletteFokus', 'paletteSchliessen', 'paletteTexte',
+    'system', 'updateStart', 'meldungKlick', 'mini',
   ],
+  'system': ['autostart', 'jumplist', 'hotkey', 'startkonto', 'speichern'],
   'menu': ['aufbauen'],
   'processes': ['liste', 'pruefen'],
   'quit': ['fragen', 'beenden', 'cache', 'sperre'],
   'setup': ['pfad', 'assistent'],
-  'tray': ['erzeugen', 'menue', 'aktion', 'ordner', 'anzeigen'],
-  'update': ['pruefen', 'download', 'install', 'release', 'plan', 'summen'],
+  'tray': ['erzeugen', 'menue', 'aktion', 'ordner', 'anzeigen', 'tooltip'],
+  'update': ['pruefen', 'download', 'install', 'release', 'plan', 'summen',
+    'aufraeumen', 'rollback', 'backup'],
   'zip': ['lesen', 'schreiben'],
   // Die Renderer-Dateien. Sie haben ihr eigenes Kuerzel-Namen-
   // schema, damit sie sich nicht mit dem Hauptprozess mischen.

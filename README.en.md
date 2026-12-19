@@ -2,7 +2,11 @@
 
 [Deutsch](README.md) · **English**
 
-[Public repository](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut) · License: [MIT](LICENSE)
+[![CI – Check](https://img.shields.io/github/actions/workflow/status/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut/check.yml?branch=main&label=Check)](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut/actions/workflows/check.yml)
+[![Latest release](https://img.shields.io/github/v/release/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut?label=Release)](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+[Public repository](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut) · [Changelog](CHANGELOG.en.md) · License: [MIT](LICENSE)
 
 A Windows utility for **Guild Wars 2** that manages, starts and
 monitors multiple accounts — with built-in websites, notifications and
@@ -12,20 +16,29 @@ The interface is available in German and English.
 
 ---
 
+## Screenshots
+
+| Main window (dark) | Settings | Light mode |
+|---|---|---|
+| ![Main window with account list in the dark graphite design](docs/screenshots/main-dark.png) | ![Settings with backup and update options](docs/screenshots/einstellungen.png) | ![Main window in light mode](docs/screenshots/hell.png) |
+
+---
+
 ## Contents
 
 1. [What the tool can do](#what-the-tool-can-do)
-2. [Quick start](#quick-start)
-3. [The tabs in detail](#the-tabs-in-detail)
-4. [Accounts](#accounts)
-5. [Notifications](#notifications)
-6. [The setup wizard](#the-setup-wizard)
-7. [Settings](#settings)
-8. [Keyboard shortcuts](#keyboard-shortcuts)
-9. [Data folder](data-folder)
-10. [Backup and restore](#backup-and-restore)
-11. [Troubleshooting](#troubleshooting)
-12. [FAQ](#faq)
+2. [Screenshots](#screenshots)
+3. [Quick start](#quick-start)
+4. [The tabs in detail](#the-tabs-in-detail)
+5. [Accounts](#accounts)
+6. [Notifications](#notifications)
+7. [The setup wizard](#the-setup-wizard)
+8. [Settings](#settings)
+9. [Keyboard shortcuts](#keyboard-shortcuts)
+10. [Data folder](#data-folder)
+11. [Backup and restore](#backup-and-restore)
+12. [Troubleshooting](#troubleshooting)
+13. [FAQ](#faq)
 
 ---
 
@@ -68,6 +81,13 @@ The interface is available in German and English.
 - **Calibrate the login position**: GW2 doesn't report any UI elements
   to its operating system, so the login button is clicked at a fixed
   screen position. You calibrate that position once yourself.
+- **Autostart and start minimized**: The tool can start automatically with
+  Windows and open minimized.
+- **Global hotkeys**: `Ctrl+Alt+1` to `Ctrl+Alt+9` start accounts 1–9 even
+  when the tool is not in the foreground (global, can be disabled in the
+  settings).
+- **Command line and jump list**: `--start-konto` starts an account from the
+  command line; jump list tasks on the taskbar add another quick-start route.
 
 ### Notifications
 
@@ -106,8 +126,12 @@ browser:
 On top of that:
 
 - **Price alerts**: a price alert notifies you when an item on the
-  trading post drops below a price. The item ID can be taken straight
-  from the **item search**.
+  trading post reaches a price. Each alert supports **multiple thresholds**;
+  alerts can be muted and show a **history sparkline**. The item ID can be
+  taken straight from the **item search**.
+- **Web tabs**: every tab has its own **navigation bar**, reloads
+  automatically after a **crash** and restores the **session** after a
+  restart.
 - **ArcDPS installation** directly from the app — only from the
   official HTTPS address, with confirmation, a backup of the old DLL
   and a SHA256 display.
@@ -126,6 +150,8 @@ On top of that:
 - The **schedule** is loaded in the background, not at startup — so
   starting stays fast.
 - **Favourites** first, plus an **ICS export** for your calendar.
+- **Advance warning per event** is configurable; the list can be filtered
+  by **All**, **Favorites** and **Own**.
 - **Reset times** (daily 00:00 UTC, weekly Monday 07:30 UTC) are
   included.
 - **Own reminders** can be created.
@@ -138,6 +164,12 @@ On top of that:
   ZIP contains a manifest with checksums; backups with profiles can be
   encrypted with a password. The backup also contains the `Local.dat` —
   with it anyone can take over the account, so **don't share it**.
+- **Encrypted full export and import**: All data can be exported and
+  imported with a password (AES-256-GCM, key via scrypt). Secrets protected
+  by `safeStorage` are included.
+- **Automatic and daily backup**: A backup is created automatically before
+  every update and every restore; there is also a daily backup. An
+  **integrity self-test** verifies the backup.
 - **Recycle bin**: deleted accounts land there and can be restored.
   When deleting permanently, you can delete the profile file too.
 - **Config and accounts are merged when saving** — the playtime
@@ -146,10 +178,18 @@ On top of that:
 - **Info & diagnostics**: system, memory and log information, the
   error log and a diagnostic report to send in. The report contains
   **no account data**. The **collect report (ZIP)** adds environment,
-  settings and log.
+  settings and log. **Secrets are redacted in the log and diagnostic
+  report.**
 - **Update**: the check uses the GitHub releases. The portable version
   downloads the new EXE next to itself and swaps it on exit; the setup
-  version runs the installer.
+  version runs the installer. Downloads are **resumable**, old update
+  files are cleaned up, and progress appears on the taskbar. You can choose
+  the **Stable/Beta update channel**, **skip a version** and **roll back to
+  the previous EXE**.
+- **Master password/PIN lock**: The interface can be locked with a master
+  password or PIN; after an inactivity timeout the tool locks automatically.
+- **License and third-party dialog**: A dedicated dialog in the app shows
+  the license notices (see also [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ### Operation
 
@@ -160,10 +200,12 @@ On top of that:
 - **Keyboard shortcuts** for accounts 1–9, web tabs 1–10, search,
   reload, close dialog and font size (`Ctrl` + mouse wheel).
 - **Tray menu**: show window, accounts, running accounts, eventtimer,
-  stop all accounts, notifications on/off, open data folder, quit.
+  stop all accounts, notifications on/off, open data folder, quit. The
+  **tray tooltip** shows the running accounts; clicking a notification
+  brings the window to the front.
 - **Search field** in the settings.
-- **Accessibility**: aria labels, `aria-live` and
-  `prefers-reduced-motion`.
+- **Accessibility**: aria labels, `aria-live`, **focus traps** in dialogs,
+  improved **contrast** and `prefers-reduced-motion`.
 - **Dark mode** for the embedded websites (default).
 - **Language**: German or English, including for the event names.
 
@@ -399,6 +441,8 @@ Via the gear icon at the top right.
 
 - **Create backup** and **list backups**.
 - **Restore backup**.
+- **Automatic backup** before update and restore, **daily backup** and
+  **integrity self-test**.
 - **Empty recycle bin**.
 - Open the **log** — all the tool's messages land there. The file is
   deleted automatically after 30 days.
@@ -428,6 +472,11 @@ the new EXE next to itself and swaps it on exit. The **setup** version
 runs the downloaded installer. Both verify the SHA256 checksum before
 installing.
 
+Downloads are resumable and show progress on the taskbar; old update
+files are cleaned up. Under **Updates** you can choose the **Stable/Beta**
+channel, skip a version or roll back to the previous EXE. The tool creates
+an automatic backup before an update.
+
 ---
 
 ## Keyboard shortcuts
@@ -436,6 +485,7 @@ These shortcuts work throughout the app.
 
 | Shortcut | Action |
 |---|---|
+| `Ctrl+Alt+1` to `Ctrl+Alt+9` | Start account 1–9 (global, can be disabled in the settings) |
 | `Ctrl+K` | Command palette |
 | `Ctrl+1` to `Ctrl+9` | Start account 1–9 |
 | `Alt+1` to `Alt+9`, `Alt+0` | Switch to web tab 1–10 |
@@ -467,6 +517,10 @@ These shortcuts work throughout the app.
 > The order of the accounts is the **displayed** one (after sorting),
 > not the one in the config. Otherwise `Ctrl + 2` would be a different
 > account after sorting.
+>
+> The shortcuts `Ctrl+Alt+1`–`9` work **globally**, also when another
+> window has focus, and can be disabled in the settings. `--start-konto`
+> also starts an account from the command line.
 
 ---
 
@@ -504,6 +558,10 @@ Every change to the config creates `config.json.bak`. If the config
 itself is unreadable, it gets moved aside and the accounts show up as
 empty — you can then check the file by hand.
 
+In addition, the tool creates an automatic backup before every update and
+every restore and keeps a **daily backup**. An **integrity self-test**
+verifies the backup.
+
 ### Manual
 
 **Settings → Backup, recycle bin & log → Create backup.** The result
@@ -512,7 +570,10 @@ Each ZIP contains a `manifest.json` with size and SHA256 per file; the
 restore verifies it first. Backups with profiles can be encrypted with
 AES-256-GCM; the password is not stored anywhere. You can also choose a
 different backup folder (e.g. OneDrive) and restore a single profile
-without touching accounts or settings.
+without touching accounts or settings. The **encrypted full export**
+saves all data (including secrets protected by `safeStorage`) with a
+password (AES-256-GCM, key via scrypt) and can be read back through the
+import.
 
 > **Important:** The backup also contains the `Local.dat` of the
 > accounts. With it, anyone can take over the account. **Don't share
@@ -631,12 +692,44 @@ The code is split into modules — see
 ```bash
 npm install
 npm start           # Start in development mode
-npm run check       # Types, languages, lint, structure, tests
+npm run check       # Types, languages, lint, structure, tests, UI
 npm test            # Unit tests
+npm run test:coverage # Unit tests with minimum coverage (lines 55, branches 65, functions 55)
 npm run test:ui     # Interface tests
 npm run lint        # own linter
+npm run test:built  # start the built EXE for 15 s and check for errors
+npm run audit       # npm audit (high/critical)
+npm run build:ci    # build the unpacked package (no release)
+npm run check:paket # inspect app.asar
+npm run build       # full build to dist/
 node tools/baue.js  # produce the build
 ```
+
+`npm run test:built` starts the built EXE (without an argument the newest
+one from `release/` or `dist/win-unpacked/`, or with a path:
+`npm run test:built -- "<path to exe>"`), lets it run for 15 seconds and
+then terminates the whole process tree. An early exit, a spawn error or an
+error line in the log leads to a non-zero exit code; the run is time-bound
+and does not hang.
+
+### CI and quality checks
+
+- **Prüfen** (`.github/workflows/check.yml`): type check, language files,
+  lint, unit tests, test coverage and UI tests; in the build job the
+  package is built, checked with `check:paket` and then the built EXE from
+  `dist/win-unpacked/` is started as a smoke test via `npm run test:built`
+  for 15 seconds (`ELECTRON_DISABLE_SECURITY_WARNINGS=1`, with a timeout
+  and clean process-tree termination).
+- **Dependabot** (`.github/dependabot.yml`): updates npm packages and
+  GitHub Actions weekly on Mondays, grouped by `electron`,
+  `electron-builder`, `typescript` and `actions`, commit prefix
+  `chore(deps)`.
+- **Audit** (`.github/workflows/audit.yml`): runs weekly and on
+  `workflow_dispatch` on Ubuntu with Node 22, runs
+  `npm audit --audit-level=high --package-lock-only` and writes the result
+  to the step summary. No auto-fix, no push.
+- **Third-party notices**: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+  is included in the package via `build.files`.
 
 ### After the build
 
@@ -710,7 +803,8 @@ way affiliated with either of them.
 ## License
 
 This project is released under the **MIT license**. The full text is
-in [LICENSE](LICENSE).
+in [LICENSE](LICENSE). Notices for included third-party components are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 

@@ -42,6 +42,10 @@ function registriere(ctx) {
     catch (e) { return { ok: false, fehler: e.message }; }
   });
   ipcMain.handle('alerts:remove', (_, id, richtung) => alerts.entfernen(id, richtung));
+  ipcMain.handle('alerts:snooze', (_, id, stunden) => {
+    try { return alerts.stumm(id, stunden); }
+    catch (e) { return { ok: false, fehler: e.message }; }
+  });
   ipcMain.handle('alerts:check', async () => {
     try { return await alerts.pruefe(); }
     catch (e) { return { ok: false, fehler: e.message }; }

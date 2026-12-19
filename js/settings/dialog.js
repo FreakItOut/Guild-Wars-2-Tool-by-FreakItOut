@@ -216,6 +216,10 @@ function openSettings(){
   if (suche) suche.value = '';
   filtereEinstellungen('');
   ladeDiagnose();
+  if (typeof ladeSystemFelder === 'function') ladeSystemFelder();
+  if (typeof ladeSicherungFelder === 'function') ladeSicherungFelder();
+  if (typeof ladeSicherheitsStatus === 'function') ladeSicherheitsStatus();
+  if (typeof ladeUpdateFelder === 'function') ladeUpdateFelder();
   modalOeffnen(m, document.getElementById('setGw2Exe'));
 }
 document.getElementById('btnSettings').addEventListener('click', openSettings);

@@ -186,6 +186,14 @@ function registriere(g) {
     merged.eventFavorites = Array.isArray(parsed.eventFavorites)
       ? parsed.eventFavorites.filter(x => typeof x === 'string').slice(0, 100)
       : [];
+    // Ausbau 1.3: Event-Vorlaufzeiten sind ein Objekt, miniBounds entweder
+    // ein gueltiges Rechteck oder null.
+    if (!merged.eventLeads || typeof merged.eventLeads !== 'object' || Array.isArray(merged.eventLeads)) {
+      merged.eventLeads = {};
+    }
+    if (merged.miniBounds && (typeof merged.miniBounds !== 'object' || Array.isArray(merged.miniBounds))) {
+      merged.miniBounds = null;
+    }
     // Profile liegen im Archiv neben der EXE
     merged.profileDir = profileDirPath();
     merged.localDatDir = gw2LocalDir();

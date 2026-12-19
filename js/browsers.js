@@ -228,7 +228,9 @@ function webKnopf(tab, teilen, sprachschluessel, symbol) {
   knopf.type = 'button';
   knopf.className = 'btn btn-sm';
   knopf.dataset.i18nTitle = sprachschluessel;
+  knopf.dataset.i18nAriaLabel = sprachschluessel;
   knopf.title = symbol;
+  knopf.setAttribute('aria-label', symbol);
   knopf.textContent = symbol;
   return knopf;
 }
@@ -325,17 +327,20 @@ function webWerkzeugleiste(tab) {
   if (tab.erledigt) leiste.appendChild(webKnopf(tab, 'Done', 'btn.done', '⬜'));
   // Der Zoom.
   {
-    const knopf = (text, titel, fn) => {
+    const knopf = (text, schluessel, fn) => {
       const b = document.createElement('button');
       b.className = 'btn btn-sm';
       b.textContent = text;
-      b.title = titel;
+      b.title = t(schluessel);
+      b.dataset.i18nTitle = schluessel;
+      b.dataset.i18nAriaLabel = schluessel;
+      b.setAttribute('aria-label', t(schluessel));
       b.addEventListener('click', fn);
       return b;
     };
-    leiste.appendChild(knopf('-', t('web.zoomOut'), () => setzeZoom(tab.prefix, holeZoom(tab.prefix) - 0.1)));
-    leiste.appendChild(knopf('+', t('web.zoomIn'), () => setzeZoom(tab.prefix, holeZoom(tab.prefix) + 0.1)));
-    leiste.appendChild(knopf('1:1', t('web.zoomReset'), () => setzeZoom(tab.prefix, 1)));
+    leiste.appendChild(knopf('-', 'web.zoomOut', () => setzeZoom(tab.prefix, holeZoom(tab.prefix) - 0.1)));
+    leiste.appendChild(knopf('+', 'web.zoomIn', () => setzeZoom(tab.prefix, holeZoom(tab.prefix) + 0.1)));
+    leiste.appendChild(knopf('1:1', 'web.zoomReset', () => setzeZoom(tab.prefix, 1)));
   }
   // Und der Vollbild-Modus.
   {
@@ -343,6 +348,9 @@ function webWerkzeugleiste(tab) {
     b.className = 'btn btn-sm';
     b.textContent = '⛶';
     b.title = t('web.fullscreen');
+    b.dataset.i18nTitle = 'web.fullscreen';
+    b.dataset.i18nAriaLabel = 'web.fullscreen';
+    b.setAttribute('aria-label', t('web.fullscreen'));
     b.addEventListener('click', () => {
       const karte = leiste.closest('.farm-browser');
       if (karte) karte.classList.toggle('vollbild');
@@ -675,6 +683,8 @@ function webSektion(tab) {
     btn.id = 'btnToggleTradeTools';
     // Die Karten sind offen - der Button klappt sie ein.
     btn.textContent = t('trade.toolsHide') || 'Weniger anzeigen';
+    btn.setAttribute('aria-controls', 'alertKarte tpKarte itemKarte');
+    btn.setAttribute('aria-expanded', 'true');
     btn.addEventListener('click', () => {
       // Nur die Feature-Karten umschalten - die Browser-Karte
       // bleibt immer da.
@@ -683,6 +693,7 @@ function webSektion(tab) {
       const alleOffen = Array.from(alleKarten).every(k => !k.classList.contains('collapsed-tools'));
       // Alle offen -> alle einklappen. Sonst -> alle ausklappen.
       alleKarten.forEach(k => k.classList.toggle('collapsed-tools', alleOffen));
+      btn.setAttribute('aria-expanded', alleOffen ? 'false' : 'true');
       btn.textContent = alleOffen
         ? (t('trade.toolsToggle') || 'Zusätzliche Tools')
         : (t('trade.toolsHide') || 'Weniger anzeigen');
@@ -710,9 +721,9 @@ const _webKarten = new Map();
 // Abstuerze einer Webview.
 //
 // Ein Gastprozess kann abstuerzen (kaputte Seite, Speicher voll). Ohne
-// Behandlung blieb dann eine leere Flaeche stehen. Beim ersten Absturz
-// wird einmal automatisch neu geladen; beim zweiten erscheint ein
-// Hinweis mit einem Knopf.
+// Behandlung blieb dann eine leere Flaeche stehen. Bei einem Absturz
+// erscheint sofort ein lokalisierter Hinweis mit "Neu laden"-Knopf;
+// nach dem Neuladen (dom-ready) verschwindet er wieder.
 const _webviewCrash = new WeakMap();
 function behandleWebviewAbsturz(tab, wv) {
   const jetzt = Date.now();
@@ -724,16 +735,14 @@ function behandleWebviewAbsturz(tab, wv) {
   _webviewCrash.set(wv, stand);
   const name = t(tab.titel);
   try { appendLog(t('web.crashed').replace('{name}', name)); }  catch (e) { logError('browsers.webview', e); }
-  if (stand.count === 1) {
-    setTimeout(() => { try { wv.reload(); }  catch (e) { logError('browsers.webview', e); } }, 1200);
-    return;
-  }
   const karte = _webKarten.get(tab.prefix);
   if (!karte) return;
   let box = karte.querySelector('.web-crash');
   if (!box) {
     box = document.createElement('div');
     box.className = 'web-crash';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
     const text = document.createElement('span');
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -742,13 +751,19 @@ function behandleWebviewAbsturz(tab, wv) {
     btn.addEventListener('click', () => {
       box.remove();
       try { wv.reload(); }  catch (e) { logError('browsers.webview', e); }
+      if (typeof webNavAktualisieren === 'function') webNavAktualisieren();
     });
     box.appendChild(text);
     box.appendChild(btn);
     karte.insertBefore(box, karte.firstChild);
   }
   const textEl = box.querySelector('span');
-  if (textEl) textEl.textContent = t('web.crashedReload').replace('{name}', name);
+  if (textEl) {
+    const meldung = stand.count > 1
+      ? t('web.crashedReload').replace('{name}', name)
+      : t('web.crashed').replace('{name}', name);
+    textEl.textContent = t('web.crashedTitle') + ' – ' + meldung;
+  }
 }
 
 function erzeugeWebview(tab) {
@@ -872,6 +887,7 @@ function setupBrowser(prefix, sites) {
     if (!wv) return;
   }
   wv.dataset.fertig = '1';
+  if (typeof webSitzungAktualisieren === 'function') webSitzungAktualisieren(prefix, prefix);
   const sel = document.getElementById(prefix + 'Select');   // optional
 
   // Links, die ein neues Fenster oeffnen wollen (target="_blank"),
@@ -948,6 +964,7 @@ function setupBrowser(prefix, sites) {
       // Nur setzen, wenn der Nutzt nicht gerade tippt.
       if (document.activeElement !== urlLabel) urlLabel.value = ohne || '';
     } catch (e) { /* der Webview ist noch nicht bereit - das ist normal */ }
+    if (typeof webNavAktualisieren === 'function') webNavAktualisieren();
   };
   wv.addEventListener('dom-ready', updateUrl);
   wv.addEventListener('did-navigate', updateUrl);

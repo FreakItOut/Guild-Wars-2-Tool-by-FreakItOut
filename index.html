@@ -57,8 +57,8 @@
   <main>
     <div class="tab-shell">
       <button id="tabPrev" type="button" class="tab-scroll" data-i18n-title="tab.prev" data-i18n-aria-label="tab.prev" title="Vorherige Reiter" aria-label="Vorherige Reiter" hidden>‹</button>
-      <div class="tab-bar">
-        <button type="button" class="tab-btn active" data-view="accounts" data-i18n="tab.accounts">Konten</button>
+      <div class="tab-bar" aria-label="Bereiche" data-i18n-aria-label="tab.barLabel">
+        <button type="button" class="tab-btn active" data-view="accounts" aria-current="page" data-i18n="tab.accounts">Konten</button>
         <button type="button" class="tab-btn" data-view="efficiency" data-i18n="tab.efficiency">GW2 Efficiency</button>
         <button type="button" class="tab-btn" data-view="farming" data-i18n="tab.farming">Farming-Webseiten</button>
         <button type="button" class="tab-btn" data-view="trading" data-i18n="tab.trading">Handelsposten</button>
@@ -74,6 +74,15 @@
         <button type="button" class="tab-btn" data-view="events" data-i18n="tab.events">Eventtimer</button>
       </div>
       <button id="tabNext" type="button" class="tab-scroll" data-i18n-title="tab.next" data-i18n-aria-label="tab.next" title="Weitere Reiter" aria-label="Weitere Reiter" hidden>›</button>
+    </div>
+
+    <!-- Schmale Navigationsleiste des aktiven Web-Reiters -->
+    <div id="webNav" class="web-nav hidden" role="toolbar" aria-label="Navigation des Web-Reiters" data-i18n-aria-label="webnav.label">
+      <button id="webNavBack" type="button" class="btn btn-sm web-nav-btn" data-i18n-title="btn.back" data-i18n-aria-label="btn.back" title="Zurück" aria-label="Zurück"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="webNavForward" type="button" class="btn btn-sm web-nav-btn" data-i18n-title="btn.forward" data-i18n-aria-label="btn.forward" title="Vorwärts" aria-label="Vorwärts"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button id="webNavReload" type="button" class="btn btn-sm web-nav-btn" data-i18n-title="btn.reload" data-i18n-aria-label="btn.reload" title="Neu laden" aria-label="Neu laden"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
+      <button id="webNavHome" type="button" class="btn btn-sm web-nav-btn" data-i18n-title="webnav.home" data-i18n-aria-label="webnav.home" title="Startseite öffnen" aria-label="Startseite öffnen"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></button>
+      <button id="webNavExternal" type="button" class="btn btn-sm web-nav-btn" data-i18n-title="btn.openExternal" data-i18n-aria-label="btn.openExternal" title="Im externen Browser öffnen" aria-label="Im externen Browser öffnen"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M11 6H5v13h13v-6"/></svg></button>
     </div>
 
     <section id="viewAccounts" class="view" data-view="accounts">
@@ -168,8 +177,8 @@
         </div>
 
         <div class="ev-toolbar">
-          <button id="evRefresh" class="btn btn-sm" title="Neu laden" data-i18n-title="ev.refreshTitle" data-i18n="ev.refresh">⟳ Aktualisieren</button>
-          <span id="evUpdated" class="muted small"></span>
+          <button id="evRefresh" class="btn btn-sm" title="Neu laden" data-i18n-title="ev.refreshTitle" data-i18n-aria-label="ev.refreshTitle" aria-label="Eventtimer aktualisieren" data-i18n="ev.refresh">⟳ Aktualisieren</button>
+          <span id="evUpdated" class="muted small" aria-live="polite"></span>
         </div>
 
         <div class="ev-body">
@@ -180,6 +189,11 @@
           </section>
 
           <div class="ev-filter">
+            <select id="evGruppe" class="btn btn-sm" aria-label="Ereignisgruppe" data-i18n-aria-label="ev.groupLabel" title="Ereignisgruppe" data-i18n-title="ev.groupLabel">
+              <option value="all" data-i18n="ev.groupAll">Alle</option>
+              <option value="fav" data-i18n="ev.groupFav">Favoriten</option>
+              <option value="own" data-i18n="ev.groupOwn">Eigene</option>
+            </select>
             <input id="evSuche" type="search" placeholder="Boss oder Ort suchen …" data-i18n-placeholder="ev.search" />
             <select id="evTyp" class="btn btn-sm">
               <option value="" data-i18n="ev.type">Alle Arten</option>
@@ -199,7 +213,7 @@
   <button id="btnAddOwnEvent" type="button" class="btn btn-sm" data-i18n="set.ownEventAdd">Eigenes Ereignis</button>
   <button id="btnEvIcs" type="button" class="btn btn-sm" data-i18n="ev.icsButton">Als ICS exportieren</button>
   <button id="btnEvMini" type="button" class="btn btn-sm" data-i18n="ev.miniButton" title="Event-Timer als kleines Fenster">Immer im Vordergrund</button>
-  <span id="evOwnInfo" class="muted small"></span>
+  <span id="evOwnInfo" class="muted small" aria-live="polite"></span>
   <span id="evIcsInfo" class="muted small" aria-live="polite"></span>
 </div>
 <div id="evListe" class="ev-liste"></div>
@@ -214,10 +228,10 @@
   </main>
 
   <!-- Der Dialog mit den Tastenkuerzeln. -->
-  <div id="shortcutModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shortcutModalTitle">
+  <div id="shortcutModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shortcutModalTitle" aria-describedby="shortcutHint">
     <div class="modal-card">
       <h3 id="shortcutModalTitle" data-i18n="shortcuts.title">Tastenkürzel</h3>
-      <div class="muted small" data-i18n="shortcuts.hint">Diese Kürzel gelten in der ganzen App.</div>
+      <div id="shortcutHint" class="muted small" data-i18n="shortcuts.hint">Diese Kürzel gelten in der ganzen App.</div>
       <table class="shortcut-table"><tbody id="shortcutList"></tbody></table>
       <div class="modal-actions">
         <button id="shortcutClose" class="btn" data-i18n="shortcuts.close">Schließen</button>
@@ -225,18 +239,21 @@
     </div>
   </div>
 
-  <!-- Passwort-Dialog (Sicherung verschluesseln) -->
-  <div id="passModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="passTitle">
+  <!-- Wiederverwendbarer Passwort-Dialog (Sicherung, Export, Import, Sperre) -->
+  <div id="passModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="passTitle" aria-describedby="passText">
     <div class="modal-card">
       <h3 id="passTitle" data-i18n="pass.title">Passwort</h3>
       <p id="passText" class="muted small"></p>
-      <label><span data-i18n="pass.label">Passwort</span>
+      <label id="passAltWrap" style="display:none"><span id="passAltLabel" data-i18n="pass.old">Aktuelles Passwort</span>
+        <input id="passAlt" type="password" autocomplete="current-password" />
+      </label>
+      <label><span id="passLabel" data-i18n="pass.label">Passwort</span>
         <input id="passInput" type="password" autocomplete="new-password" />
       </label>
-      <label id="passWiederholung" style="display:none"><span data-i18n="pass.repeat">Passwort wiederholen</span>
+      <label id="passWiederholung" style="display:none"><span id="passLabel2" data-i18n="pass.repeat">Passwort wiederholen</span>
         <input id="passInput2" type="password" autocomplete="new-password" />
       </label>
-      <div id="passFehler" class="muted small" role="alert"></div>
+      <div id="passFehler" class="form-error" role="alert" aria-live="assertive"></div>
       <div class="modal-actions">
         <button id="passOk" type="button" class="btn btn-primary" data-i18n="pass.ok">OK</button>
         <button id="passCancel" type="button" class="btn" data-i18n="pass.cancel">Abbrechen</button>
@@ -244,8 +261,45 @@
     </div>
   </div>
 
+  <!-- Bestaetigungs-Dialog (statt window.confirm) -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <div class="modal-card">
+      <h3 id="confirmTitle" data-i18n="confirm.title">Bestätigen</h3>
+      <p id="confirmText" class="muted small"></p>
+      <div class="modal-actions">
+        <button id="confirmOk" type="button" class="btn btn-primary" data-i18n="confirm.ok">Bestätigen</button>
+        <button id="confirmCancel" type="button" class="btn" data-i18n="confirm.cancel">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lizenz- und Drittanbieter-Hinweise -->
+  <div id="licenseModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="licenseTitle" aria-describedby="licenseText">
+    <div class="modal-card wide">
+      <h3 id="licenseTitle" data-i18n="set.licenseOpen">Lizenz &amp; Drittanbieter-Hinweise</h3>
+      <pre id="licenseText" class="license-text" tabindex="0" aria-live="polite"></pre>
+      <div class="modal-actions">
+        <button id="licenseClose" type="button" class="btn btn-primary" data-i18n="btn.close">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sperrbildschirm: liegt ueber der ganzen App -->
+  <div id="lockScreen" class="lock-screen hidden" role="dialog" aria-modal="true" aria-labelledby="lockTitle" aria-describedby="lockText">
+    <div class="lock-card">
+      <img src="logo.png" alt="" class="lock-logo" />
+      <h2 id="lockTitle" data-i18n="lock.title">App gesperrt</h2>
+      <p id="lockText" class="muted small" data-i18n="lock.text">Gib dein Passwort ein, um das Tool zu entsperren.</p>
+      <label><span data-i18n="lock.passwordLabel">Passwort</span>
+        <input id="lockPasswort" type="password" autocomplete="current-password" />
+      </label>
+      <div id="lockFehler" class="form-error" role="alert" aria-live="assertive"></div>
+      <button id="btnLockEntsperren" type="button" class="btn btn-primary" data-i18n="lock.unlock">Entsperren</button>
+    </div>
+  </div>
+
   <!-- Account Modal -->
-  <div id="accountModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle">
+  <div id="accountModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="accountModalTitle" aria-describedby="accLoginHint">
     <div class="modal-card">
       <h3 id="accountModalTitle" data-i18n="acc.title">Konto</h3>
       <label><span data-i18n="acc.displayName">Anzeigename</span>
@@ -286,7 +340,7 @@
         <input id="accCharacter" type="text" list="accCharacterList" placeholder="Name des Charakters" data-i18n-placeholder="acc.characterPlaceholder" />
         <datalist id="accCharacterList"></datalist>
       </label>
-      <div class="muted small"><span data-i18n="acc.loginHint">Die Anmeldung erfolgt über das Local.dat-Profil: GW2 startet mit dem Local.dat-Profil und meldet sich mit dem Anmelde-Klick an. Das Passwort hier wird nur zum Kopieren für eine manuelle Anmeldung abgelegt.</span></div>
+      <div id="accLoginHint" class="muted small"><span data-i18n="acc.loginHint">Die Anmeldung erfolgt über das Local.dat-Profil: GW2 startet mit dem Local.dat-Profil und meldet sich mit dem Anmelde-Klick an. Das Passwort hier wird nur zum Kopieren für eine manuelle Anmeldung abgelegt.</span></div>
       <label><span data-i18n="acc.extraArgsLabel">Zusatzargumente (nur für dieses Konto)</span>
         <input id="accExtraArgs" type="text" placeholder="-maploadinfo" />
         <span class="muted small"><span data-i18n="acc.extraArgsHint">Leer lassen, um die globalen Argumente aus den Tool-Einstellungen zu verwenden.</span></span>
@@ -316,9 +370,10 @@
 
   <!-- Einrichtungsassistent: laeuft beim ersten Start, solange noch
        kein Konto angelegt ist. -->
-  <div id="setupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div id="setupModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="setupTitle" aria-describedby="setupDescription">
     <div class="modal-card wide">
       <h3 id="setupTitle" data-i18n="setup.title">Willkommen – ein paar Einstellungen</h3>
+      <p id="setupDescription" class="muted small" data-i18n="setup.description">Der Assistent richtet das Spiel, Blish HUD und dein erstes Konto ein.</p>
 
       <!-- Sprache direkt im Assistenten umschalten -->
       <div class="setup-lang">
@@ -337,7 +392,7 @@
           <div class="row">
             <input id="setupExe" type="text" />
             <button id="setupExeSearch" type="button" class="btn btn-sm" data-i18n="setup.search">Suchen</button>
-            <button id="setupExePick" type="button" class="btn btn-sm" data-i18n-title="set.pickFile" title="Guild Wars 2 Programmdatei auswählen">…</button>
+            <button id="setupExePick" type="button" class="btn btn-sm" data-i18n-title="set.pickFile" data-i18n-aria-label="set.pickFile" title="Guild Wars 2 Programmdatei auswählen" aria-label="Guild Wars 2 Programmdatei auswählen">…</button>
           </div>
         </label>
         <div id="setupExeInfo" class="muted small"></div>
@@ -356,7 +411,7 @@
           <div class="row">
             <input id="setupBlish" type="text" />
             <button id="setupBlishSearch" type="button" class="btn btn-sm" data-i18n="setup.search">Suchen</button>
-            <button id="setupBlishPick" type="button" class="btn btn-sm" data-i18n-title="set.pickBlishFile" title="Blish HUD Programmdatei auswählen">…</button>
+            <button id="setupBlishPick" type="button" class="btn btn-sm" data-i18n-title="set.pickBlishFile" data-i18n-aria-label="set.pickBlishFile" title="Blish HUD Programmdatei auswählen" aria-label="Blish HUD Programmdatei auswählen">…</button>
           </div>
         </label>
         <div id="setupBlishInfo" class="muted small"></div>
@@ -423,9 +478,10 @@
   </div>
 
   <!-- Settings Modal -->
-  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" aria-describedby="settingsDescription">
     <div class="modal-card wide">
       <h3 id="settingsModalTitle" data-i18n="set.title">Einstellungen</h3>
+      <p id="settingsDescription" class="muted small" data-i18n="set.dialogDescription">Alle Einstellungen des Tools. Mit der Suche lassen sich Abschnitte filtern.</p>
       <div class="settings-search row">
         <input id="setSearch" type="search" placeholder="Einstellungen durchsuchen …" data-i18n-placeholder="set.search" aria-label="Einstellungen durchsuchen" />
         <span id="setSearchInfo" class="muted small" aria-live="polite"></span>
@@ -438,7 +494,7 @@
           <label><span data-i18n="set.exeFile">Programmdatei</span>
             <div class="row">
               <input id="setGw2Exe" type="text" />
-              <button id="setGw2ExePick" class="btn btn-sm" data-i18n-title="set.pickFile" title="Guild Wars 2 Programmdatei auswählen">...</button>
+              <button id="setGw2ExePick" class="btn btn-sm" data-i18n-title="set.pickFile" data-i18n-aria-label="set.pickFile" title="Guild Wars 2 Programmdatei auswählen" aria-label="Guild Wars 2 Programmdatei auswählen">...</button>
             </div>
           </label>
           <label><span data-i18n="set.provider">Anmeldeanbieter (-provider)</span>
@@ -584,6 +640,17 @@
         </div>
       </div>
 
+      <!-- ============ 4b. Start & System ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.startSystemTitle">Start &amp; System</span></div>
+        <div class="sec-checks">
+          <label class="check"><input id="setAutostart" type="checkbox" /> <span data-i18n="set.autostart">Automatisch mit Windows starten</span></label>
+          <label class="check"><input id="setStartMinimized" type="checkbox" /> <span data-i18n="set.startMinimized">Minimiert im Tray starten</span></label>
+          <label class="check"><input id="setGlobalHotkeys" type="checkbox" /> <span data-i18n="set.globalHotkeys">Globale Hotkeys aktivieren</span></label>
+        </div>
+        <div class="muted small sec-note" data-i18n="set.globalHotkeysHint">Strg+Alt+1 … 9 startet oder stoppt Konto 1–9.</div>
+      </div>
+
       <!-- ============ 5. Blish HUD ============ -->
       <div class="sec">
         <div class="sec-title"><span data-i18n="set.blish">Blish HUD</span></div>
@@ -591,7 +658,7 @@
           <label><span data-i18n="set.exeFile">Programmdatei</span>
             <div class="row">
               <input id="setBlishExe" type="text" />
-              <button id="setBlishExePick" class="btn btn-sm" data-i18n-title="set.pickBlishFile" title="Blish HUD Programmdatei auswählen">...</button>
+              <button id="setBlishExePick" class="btn btn-sm" data-i18n-title="set.pickBlishFile" data-i18n-aria-label="set.pickBlishFile" title="Blish HUD Programmdatei auswählen" aria-label="Blish HUD Programmdatei auswählen">...</button>
             </div>
           </label>
           <label><span data-i18n="set.blishDelay">Startverzögerung (ms)</span>
@@ -688,9 +755,13 @@
             <span class="muted small"><span data-i18n="set.webUnloadHint">Der aktive Reiter bleibt immer geladen. Beim Zurückkehren wird die Seite neu geladen.</span></span>
           </label>
         </div>
+        <div class="sec-checks">
+          <label class="check"><input id="setWebRestoreTabs" type="checkbox" /> <span data-i18n="set.webRestoreTabs">Web-Reiter nach Neustart wiederherstellen</span></label>
+        </div>
+        <div class="muted small sec-note" data-i18n="set.webRestoreTabsHint">Zuletzt geöffnete Web-Reiter werden im Hintergrund wiederhergestellt und erst beim Öffnen geladen.</div>
         <div class="row" style="margin-top:8px">
           <button id="btnClearWebCache" type="button" class="btn btn-sm" data-i18n="set.clearWebCache">Webseiten-Cache leeren</button>
-          <span id="setClearWebCacheInfo" class="muted small"></span>
+          <span id="setClearWebCacheInfo" class="muted small" aria-live="polite"></span>
         </div>
       </div>
 
@@ -733,6 +804,20 @@
       <div class="sec">
         <div class="sec-title"><span data-i18n="set.backupTitle">Sicherung, Papierkorb & Protokoll</span></div>
         <div class="sec-grid">
+          <label class="check full-row"><input id="setBackupScheduleEnabled" type="checkbox" /> <span data-i18n="set.backupSchedule">Tägliche automatische Sicherung</span></label>
+          <label><span data-i18n="set.backupScheduleDays">Alle X Tage</span>
+            <input id="setBackupScheduleDays" type="number" min="1" max="14" step="1" value="1" />
+            <span class="muted small" data-i18n="set.backupScheduleDaysHint">Abstand zwischen 1 und 14 Tagen.</span>
+          </label>
+          <div class="full-row row" style="flex-wrap:wrap;gap:6px">
+            <button id="btnBackupSelftest" type="button" class="btn btn-sm" data-i18n="set.backupSelftest">Sicherungen prüfen</button>
+            <button id="btnVollExport" type="button" class="btn btn-sm" data-i18n="set.vollExport">Verschlüsselter Komplett-Export</button>
+            <button id="btnVollImport" type="button" class="btn btn-sm" data-i18n="set.vollImport">Verschlüsselter Komplett-Import</button>
+          </div>
+          <div class="full-row">
+            <span id="setBackupSelftestInfo" class="muted small" aria-live="polite"></span>
+            <span id="setVollInfo" class="muted small" aria-live="polite"></span>
+          </div>
           <label><span data-i18n="set.backupList">Sicherung</span>
             <div class="row">
               <select id="setBackupListe" class="btn btn-sm"></select>
@@ -816,8 +901,19 @@
       <!-- ============ 11. Updates ============ -->
       <div class="sec">
         <div class="sec-title"><span data-i18n="set.updateTitle">Updates</span></div>
-        <div class="row" style="margin-bottom:8px">
+        <div class="sec-grid">
+          <label><span data-i18n="set.updateChannel">Update-Kanal</span>
+            <select id="setUpdateChannel" class="btn btn-sm">
+              <option value="stable" data-i18n="set.updateChannelStable">Stabil</option>
+              <option value="beta" data-i18n="set.updateChannelBeta">Beta</option>
+            </select>
+          </label>
+        </div>
+        <div id="setUpdateBetaHint" class="muted small sec-note" style="display:none" data-i18n="set.updateBetaHint">Beta-Versionen können Fehler enthalten und erscheinen früher als stabile Updates.</div>
+        <div class="row" style="margin-bottom:8px;flex-wrap:wrap">
           <button id="btnUpdateCheck" type="button" class="btn btn-sm" data-i18n="set.updateCheck">Nach Updates suchen</button>
+          <button id="btnUpdateSkip" type="button" class="btn btn-sm" style="display:none" data-i18n="set.updateSkip">Diese Version überspringen</button>
+          <button id="btnUpdateRollback" type="button" class="btn btn-sm" style="display:none" data-i18n="set.updateRollback">Vorherige Version wiederherstellen</button>
           <span id="setUpdateInfo" class="muted small" aria-live="polite"></span>
         </div>
         <div id="setUpdateAktionen" class="row" style="display:none">
@@ -828,7 +924,43 @@
         <span class="muted small" data-i18n="set.updateHint">Die portable Version aktualisiert sich nicht selbst. Für automatische Updates bitte die Setup-Version installieren.</span>
       </div>
 
-      <!-- ============ 12. Info & Diagnose ============ -->
+      <!-- ============ 12. Sicherheit ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.securityTitle">Sicherheit</span></div>
+        <div class="sec-grid">
+          <div>
+            <div style="font-weight:600"><span data-i18n="set.lockLabel">App-Sperre</span></div>
+            <div id="setLockStatus" class="muted small" aria-live="polite">aus</div>
+          </div>
+          <label><span data-i18n="set.lockTimeout">Automatisch sperren nach</span>
+            <select id="setLockTimeout" class="btn btn-sm">
+              <option value="5" data-i18n="set.lockMin5">5 Minuten</option>
+              <option value="15" selected data-i18n="set.lockMin15">15 Minuten</option>
+              <option value="30" data-i18n="set.lockMin30">30 Minuten</option>
+              <option value="60" data-i18n="set.lockMin60">60 Minuten</option>
+              <option value="120" data-i18n="set.lockMin120">120 Minuten</option>
+            </select>
+          </label>
+        </div>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
+          <button id="btnLockSetzen" type="button" class="btn btn-sm" data-i18n="set.lockSet">Passwort setzen</button>
+          <button id="btnLockAus" type="button" class="btn btn-sm" style="display:none" data-i18n="set.lockDisable">Sperre deaktivieren</button>
+          <button id="btnLockJetzt" type="button" class="btn btn-sm" style="display:none" data-i18n="set.lockNow">Jetzt sperren</button>
+        </div>
+        <div id="setLockInfo" class="muted small" aria-live="polite"></div>
+        <div class="muted small sec-note" data-i18n="set.lockHint">Bei Inaktivität oder beim Start wird die Oberfläche gesperrt. Das Passwort wird sicher auf diesem Rechner gespeichert.</div>
+      </div>
+
+      <!-- ============ 13. Lizenzhinweise ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.licenseTitle">Lizenzhinweise</span></div>
+        <div class="row" style="flex-wrap:wrap;gap:6px">
+          <button id="btnLizenz" type="button" class="btn btn-sm" data-i18n="set.licenseOpen">Lizenz &amp; Drittanbieter-Hinweise</button>
+          <span class="muted small" data-i18n="set.licenseHint">Lizenztext und Hinweise zu verwendeten Bibliotheken und Inhalten.</span>
+        </div>
+      </div>
+
+      <!-- ============ 14. Info & Diagnose ============ -->
       <div class="sec">
         <div class="sec-title"><span data-i18n="set.diagTitle">Info &amp; Diagnose</span></div>
         <div class="row" style="margin-bottom:8px">
@@ -858,11 +990,15 @@
 <script src="ev-daten.js"></script>
   <script src="js/gemeinsam.js"></script>
   <script src="js/i18n.js"></script>
+  <script src="js/passwort-logik.js"></script>
+  <script src="js/lock-logik.js"></script>
+  <script src="js/web-sitzung.js"></script>
   <script src="js/core.js"></script>
   <!-- Die Bereiche des Kerns. Sie kommen nach core.js, weil sie den
        Zustand brauchen (config, statuses, die DOM-Referenzen). -->
   <script src="js/core/logging.js"></script>
   <script src="js/core/modals.js"></script>
+  <script src="js/lock.js"></script>
   <script src="js/core/webviews.js"></script>
   <script src="js/core/farm.js"></script>
   <script src="js/core/protokoll.js"></script>
@@ -881,6 +1017,9 @@
   <script src="js/settings/blish.js"></script>
   <script src="js/settings/kalibrieren.js"></script>
   <script src="js/settings/theme.js"></script>
+  <script src="js/settings/system.js"></script>
+  <script src="js/settings/sicherheit.js"></script>
+  <script src="js/web-navigation.js"></script>
   <script src="js/browsers.js"></script>
   <script src="js/uebersicht.js"></script>
   <script src="js/alerts.js"></script>
