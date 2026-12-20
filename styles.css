@@ -1249,6 +1249,30 @@ body.lock-aktiv { overflow: hidden; }
 }
 body.light-mode .ev-lead-select { background: #fff; border-color: #d4dae1; }
 
+/* Runde 2: Backup-Status, Alarm-Zeitraum/Rearm, Favoriten-Reihenfolge */
+.backup-status { margin-top: 8px; line-height: 1.4; }
+.backup-status.backup-warn { color: var(--warn); font-weight: 600; }
+.update-geladen { color: var(--warn); font-weight: 600; }
+.alert-form-options { align-items: center; gap: 12px; }
+.alert-range { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.alert-range-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.alert-rearm { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.alert-rearm select { max-width: 100%; min-width: 0; }
+.ev-fav-griff {
+  cursor: grab;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: -2px;
+  user-select: none;
+}
+.ev-eintrag[draggable="true"] { cursor: grab; }
+.ev-fav-order { display: inline-flex; gap: 3px; margin-top: 3px; }
+.ev-fav-move { padding: 1px 6px; line-height: 1.2; font-size: 11px; }
+.ev-fav-move:disabled { opacity: .4; cursor: default; }
+.ev-eintrag.ev-dragging { opacity: .55; }
+.ev-eintrag.ev-drop-ziel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
 /* Sichtbarer Fokusring in der Theme-Farbe fuer alle Bedienelemente */
 button:focus-visible,
 a:focus-visible,

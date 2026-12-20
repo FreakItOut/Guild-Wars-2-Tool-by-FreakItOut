@@ -23,7 +23,17 @@ function lockStatusNormalisieren(roh, cfg) {
   const timeoutQuelle = (quelle && quelle.timeoutMinuten !== undefined)
     ? quelle.timeoutMinuten
     : (config ? config.lockTimeoutMinutes : undefined);
-  return { eingerichtet: !!eingerichtet, timeoutMinuten: lockTimeoutNormalisieren(timeoutQuelle) };
+  // Neu in 1.3: Der Hauptprozess meldet mit "entsperrt", ob der Vault
+  // bereits offen ist. Fehlt das Feld (aeltere Antwort), gilt die App
+  // wie bisher als entsperrt; ohne eingerichtetes Schloss immer.
+  let entsperrt = true;
+  if (quelle && typeof quelle.entsperrt === 'boolean') entsperrt = quelle.entsperrt;
+  if (!eingerichtet) entsperrt = true;
+  return {
+    eingerichtet: !!eingerichtet,
+    timeoutMinuten: lockTimeoutNormalisieren(timeoutQuelle),
+    entsperrt: !!entsperrt,
+  };
 }
 
 // Soll bei diesem Zeitpunkt gesperrt werden?
@@ -68,6 +78,11 @@ function erstelleLockLogik(api, optionen) {
       zustand.eingerichtet = norm.eingerichtet;
       zustand.timeoutMinuten = norm.timeoutMinuten;
       if (!norm.eingerichtet) zustand.gesperrt = false;
+      // App-Start mit eingerichtetem Schloss und noch gesperrtem Vault:
+      // sofort sperren (inklusive Meldung an den Hauptprozess).
+      if (norm.eingerichtet && norm.entsperrt === false && !zustand.gesperrt) {
+        logik.sperren();
+      }
       return norm;
     },
     aktivitaetMerken(zeit) {
@@ -82,6 +97,18 @@ function erstelleLockLogik(api, optionen) {
     sperren() {
       if (!zustand.eingerichtet || zustand.gesperrt) return false;
       zustand.gesperrt = true;
+      // Zuerst/parallel den Hauptprozess sperren lassen: er unterdrueckt
+      // dann Meldungen mit Kontobezug, Tray-Konten, Hotkeys und CLI.
+      if (api && typeof api.lockSperren === 'function') {
+        try {
+          const r = api.lockSperren();
+          if (r && typeof r.catch === 'function') {
+            r.catch(e => { if (typeof opt.onFehler === 'function') opt.onFehler(e); });
+          }
+        } catch (e) {
+          if (typeof opt.onFehler === 'function') opt.onFehler(e);
+        }
+      }
       if (typeof opt.onSperren === 'function') {
         try { opt.onSperren(); } catch (e) { if (typeof opt.onFehler === 'function') opt.onFehler(e); }
       }

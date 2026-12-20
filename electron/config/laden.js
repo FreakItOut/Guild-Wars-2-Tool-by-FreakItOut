@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const { tMain } = require('../i18n');
 const log = require('../logging');
+const vaultModul = require('../vault');
 
 /**
  * Das Modul registrieren.
@@ -156,7 +157,7 @@ function registriere(g) {
       if (!fs.existsSync(cfgFile)) {
         _cfgRoh = {};
         const neuCfg = { ...DEFAULT_CONFIG, accounts: [] };
-        return neuCfg;
+        return vaultModul.configGeladen(neuCfg);
       }
       // Die Config ist unbrauchbar (abgeschnitten, falsches Format).
       // Dann die Sicherung nehmen - sonst waeren alle Konten weg.
@@ -167,7 +168,7 @@ function registriere(g) {
         // reparieren, und beim naechsten Speichern ist die kaputte
         // Datei nicht mehr da, die still verschwinden wuerde.
         _configFehler = quarantineConfig(cfgFile);
-        return { ...DEFAULT_CONFIG };
+        return vaultModul.configGeladen({ ...DEFAULT_CONFIG });
       }
       _cfgRoh = backup;
     }
@@ -193,6 +194,10 @@ function registriere(g) {
     }
     if (merged.miniBounds && (typeof merged.miniBounds !== 'object' || Array.isArray(merged.miniBounds))) {
       merged.miniBounds = null;
+    }
+    // Ausbau 1.3 Runde 2: der Vault ist entweder ein Objekt oder null.
+    if (merged.vault && (typeof merged.vault !== 'object' || Array.isArray(merged.vault))) {
+      merged.vault = null;
     }
     // Profile liegen im Archiv neben der EXE
     merged.profileDir = profileDirPath();
@@ -226,7 +231,12 @@ function registriere(g) {
     // koennte ein spaeterer Lesevorgang einen aelteren Stand
     // zurueckschreiben und gerade gespeicherte Konten loeschen.
     // Die Berichtigung der Pfade passiert beim Speichern.
-    return merged;
+    // Kopie vor dem Vault-Abgleich: das Ausblenden der Geheimnisse darf
+    // den Roh-Cache (_cfgRoh) nicht veraendern - sonst fehlen sie nach
+    // dem Entsperren beim naechsten Laden.
+    let ausgabe = merged;
+    try { ausgabe = JSON.parse(JSON.stringify(merged)); } catch (e) { ausgabe = merged; }
+    return vaultModul.configGeladen(ausgabe);
   }
 
   // Die Migrationen der Config.

@@ -31,6 +31,7 @@ const {
   istUebersprungen, teilDatei, rangeAnfrage, parseContentRange,
   gesamtGroesse, fortschrittAnteil, portableUpdateZiel,
   istEigeneUpdateDatei, istEigenerDownload, rollbackBakSchreiben,
+  sollAutoDownload,
 } = require('./update-logik');
 
 const REPO = 'FreakItOut/Guild-Wars-2-Tool-by-FreakItOut';
@@ -373,8 +374,73 @@ function raeumeAlteUpdateDateienAuf(opts) {
   return { ok: true, entfernt };
 }
 
-// Ein Update herunterladen.
-async function ladeUpdateHerunter() {
+let _downloadPromise = null;
+let _autoDownloadAktiv = false;
+let _oeffneFenster = null;
+
+function setzeFensterOeffner(fn) {
+  _oeffneFenster = typeof fn === 'function' ? fn : null;
+}
+
+function oeffneFensterBeiUpdate() {
+  try {
+    if (_oeffneFenster) { _oeffneFenster(); return; }
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w || w.isDestroyed()) continue;
+      if (w.isMinimized()) w.restore();
+      w.show();
+      w.focus();
+      return;
+    }
+  } catch (e) { log.trotz(e, 'update.meldung'); }
+}
+
+// Desktop-Meldung nach erfolgreichem Hintergrund-Download. Ein Klick
+// oeffnet das Fenster; installiert wird NICHT automatisch.
+function meldeUpdateBereit(info) {
+  try {
+    const version = String((info && info.version) || '');
+    const { Notification } = require('electron');
+    if (!Notification || !Notification.isSupported || !Notification.isSupported()) return;
+    const n = new Notification({
+      title: tMain('update.availableTitle'),
+      body: 'Version ' + (version || '?') + ' wurde heruntergeladen. Über das Tray-Menü „Update installieren“ starten.',
+      icon: path.join(__dirname, '..', 'logo.png'),
+    });
+    n.on('click', () => { oeffneFensterBeiUpdate(); });
+    n.show();
+  } catch (e) { log.trotz(e, 'update.meldung'); }
+}
+
+// Automatischer Download im Hintergrund (nur einmal parallel).
+async function starteAutoDownload(info) {
+  if (_autoDownloadAktiv) return { ok: false, fehler: 'laeuft' };
+  _autoDownloadAktiv = true;
+  try {
+    const r = await ladeUpdateHerunter();
+    if (r && r.ok) {
+      meldeUpdateBereit({ version: (r && r.version) || (info && info.version) || '', datei: r.datei });
+    } else {
+      log.logHinweis('update.auto', 'Automatischer Update-Download nicht moeglich: '
+        + ((r && (r.fehler || r.abgebrochen)) || 'unbekannt'));
+    }
+    return r;
+  } catch (e) {
+    log.trotz(e, 'update.auto');
+    return { ok: false, fehler: e.message };
+  } finally {
+    _autoDownloadAktiv = false;
+  }
+}
+
+// Ein Update herunterladen (nie parallel doppelt).
+function ladeUpdateHerunter() {
+  if (_downloadPromise) return _downloadPromise;
+  _downloadPromise = ladeUpdateHerunterEinmal().finally(() => { _downloadPromise = null; });
+  return _downloadPromise;
+}
+
+async function ladeUpdateHerunterEinmal() {
   const info = await pruefeUpdate({ manuell: true });
   if (!info.verfuegbar || !info.url) {
     return { ok: false, fehler: info.grund || 'keinDownload' };
@@ -710,9 +776,18 @@ function oeffneReleaseSeite() {
 }
 
 // Die Update-Pruefung beim Start einplanen.
-function planeUpdatePruefungen() {
+function planeUpdatePruefungen(opts) {
+  const o = opts || {};
+  if (typeof o.oeffneFenster === 'function') setzeFensterOeffner(o.oeffneFenster);
   const startePruefung = () => {
-    pruefeUpdate().then(() => meldeUpdate()).catch(e => log.trotz(e, 'update.plan'));
+    pruefeUpdate().then((info) => {
+      meldeUpdate();
+      let cfg = {};
+      try { cfg = loadConfig() || {}; } catch (e) { cfg = {}; }
+      if (sollAutoDownload(info, cfg)) {
+        starteAutoDownload(info).catch(e => log.trotz(e, 'update.auto'));
+      }
+    }).catch(e => log.trotz(e, 'update.plan'));
   };
   try {
     const timer = setTimeout(() => {
@@ -729,6 +804,10 @@ function planeUpdatePruefungen() {
 module.exports = {
   pruefeUpdate,
   ladeUpdateHerunter,
+  starteAutoDownload,
+  meldeUpdateBereit,
+  setzeFensterOeffner,
+  sollAutoDownload,
   starteUpdateInstallation,
   oeffneReleaseSeite,
   planeUpdatePruefungen,

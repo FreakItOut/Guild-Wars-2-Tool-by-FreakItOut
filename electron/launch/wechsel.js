@@ -39,6 +39,7 @@ function registriere(zustand) {
   });
 
     async function wechsleKonto(accountId) {
+      try { if (zustand.neustartPlaner) zustand.neustartPlaner.zuruecksetzenAll(); } catch (e) { /* egal */ }
       const cfg = loadConfig();
       const acc = (cfg.accounts || []).find(a => a.id === accountId);
       if (!acc) throw new Error(tMain('err.accountNotFound'));
@@ -168,6 +169,7 @@ function registriere(zustand) {
         const echt = await gw2proc.istGw2Pid(pid, false);
         if (!echt) return { ok: false, error: tMain('kill.notGw2') };
         const l = launches.get(accountId);
+        try { if (zustand.neustartPlaner) zustand.neustartPlaner.abbrechen(accountId); } catch (e) { /* egal */ }
         if (l) {
           // Der Eintrag bleibt - der Beenden-Handler sichert noch das
           // Profil (mit der Pruefung, ob die Datei das Konto noch
@@ -188,6 +190,7 @@ function registriere(zustand) {
     });
 
     ipcMain.handle('launch:restart', async (_, accountId) => {
+      try { if (zustand.neustartPlaner) zustand.neustartPlaner.zuruecksetzen(accountId); } catch (e) { /* egal */ }
       const cfg = loadConfig();
       const acc = (cfg.accounts || []).find(a => a.id === accountId);
       if (!acc) throw new Error(tMain('err.accountNotFound'));

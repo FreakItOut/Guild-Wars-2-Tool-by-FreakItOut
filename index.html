@@ -130,6 +130,7 @@
               <button id="dailyRefresh" type="button" class="btn btn-sm" data-i18n-title="dash.dailyRefresh" data-i18n-aria-label="dash.dailyRefresh" title="Tagesübersicht neu laden" aria-label="Tagesübersicht neu laden">⟳</button>
             </div>
             <div id="dailyBox" class="muted small" data-i18n="dash.loading">Wird geladen …</div>
+            <div id="dailyBackupStatus" class="muted small backup-status" role="status" aria-live="polite"></div>
           </section>
           <section class="card">
             <h3><span data-i18n="acc.runningActions">Laufende Aktionen</span></h3>
@@ -216,7 +217,7 @@
   <span id="evOwnInfo" class="muted small" aria-live="polite"></span>
   <span id="evIcsInfo" class="muted small" aria-live="polite"></span>
 </div>
-<div id="evListe" class="ev-liste"></div>
+<div id="evListe" class="ev-liste" tabindex="-1"></div>
           <div class="muted small ev-foot-note">
             <span data-i18n="ev.footNote">Deutsche Namen und Zonen: deutschsprachiges GW2-Wiki und offizielle
             GW2-Karten-API · Zyklus auf Mitternacht UTC verankert ·</span>
@@ -644,11 +645,13 @@
       <div class="sec">
         <div class="sec-title"><span data-i18n="set.startSystemTitle">Start &amp; System</span></div>
         <div class="sec-checks">
+          <label class="check" title="Startet das Tool nach einem unerwarteten Absturz höchstens zweimal neu." data-i18n-title="set.crashRestartHint"><input id="setCrashRestart" type="checkbox" /> <span data-i18n="set.crashRestart">Nach einem Absturz automatisch neu starten (max. 2 Versuche)</span></label>
           <label class="check"><input id="setAutostart" type="checkbox" /> <span data-i18n="set.autostart">Automatisch mit Windows starten</span></label>
           <label class="check"><input id="setStartMinimized" type="checkbox" /> <span data-i18n="set.startMinimized">Minimiert im Tray starten</span></label>
           <label class="check"><input id="setGlobalHotkeys" type="checkbox" /> <span data-i18n="set.globalHotkeys">Globale Hotkeys aktivieren</span></label>
         </div>
         <div class="muted small sec-note" data-i18n="set.globalHotkeysHint">Strg+Alt+1 … 9 startet oder stoppt Konto 1–9.</div>
+        <div class="muted small sec-note" data-i18n="set.crashRestartHint">Startet das Tool nach einem unerwarteten Absturz höchstens zweimal neu.</div>
       </div>
 
       <!-- ============ 5. Blish HUD ============ -->
@@ -809,13 +812,27 @@
             <input id="setBackupScheduleDays" type="number" min="1" max="14" step="1" value="1" />
             <span class="muted small" data-i18n="set.backupScheduleDaysHint">Abstand zwischen 1 und 14 Tagen.</span>
           </label>
+          <label title="0 = unbegrenzt. Ältere Sicherungen werden automatisch gelöscht." data-i18n-title="set.backupMaxAgeDaysHint"><span data-i18n="set.backupMaxAgeDays">Sicherungen höchstens aufbewahren (Tage, 0 = aus)</span>
+            <input id="setBackupMaxAgeDays" type="number" min="0" max="365" step="1" value="0" />
+            <span class="muted small" data-i18n="set.backupMaxAgeDaysHint">0 = unbegrenzt. Ältere Sicherungen werden automatisch gelöscht.</span>
+          </label>
+          <label title="0 = unbegrenzt. Älteste Sicherungen werden zuerst entfernt (100–100000 MB)." data-i18n-title="set.backupMaxTotalMbHint"><span data-i18n="set.backupMaxTotalMb">Sicherungen insgesamt höchstens (MB, 0 = aus)</span>
+            <input id="setBackupMaxTotalMb" type="number" min="0" max="100000" step="1" value="0" />
+            <span class="muted small" data-i18n="set.backupMaxTotalMbHint">0 = unbegrenzt. Älteste Sicherungen werden zuerst entfernt (100–100000 MB).</span>
+          </label>
+          <label title="Standard 14 Tage. 0 = keine Warnung." data-i18n-title="set.backupWarnDaysHint"><span data-i18n="set.backupWarnDays">Warnung, wenn letzte Sicherung älter ist als (Tage, 0 = aus)</span>
+            <input id="setBackupWarnDays" type="number" min="0" max="365" step="1" value="14" />
+            <span class="muted small" data-i18n="set.backupWarnDaysHint">Standard 14 Tage. 0 = keine Warnung.</span>
+          </label>
           <div class="full-row row" style="flex-wrap:wrap;gap:6px">
             <button id="btnBackupSelftest" type="button" class="btn btn-sm" data-i18n="set.backupSelftest">Sicherungen prüfen</button>
+            <button id="btnBackupExport" type="button" class="btn btn-sm" data-i18n="set.backupExport">Sicherungsliste exportieren</button>
             <button id="btnVollExport" type="button" class="btn btn-sm" data-i18n="set.vollExport">Verschlüsselter Komplett-Export</button>
             <button id="btnVollImport" type="button" class="btn btn-sm" data-i18n="set.vollImport">Verschlüsselter Komplett-Import</button>
           </div>
           <div class="full-row">
             <span id="setBackupSelftestInfo" class="muted small" aria-live="polite"></span>
+            <span id="setBackupExportInfo" class="muted small" aria-live="polite"></span>
             <span id="setVollInfo" class="muted small" aria-live="polite"></span>
           </div>
           <label><span data-i18n="set.backupList">Sicherung</span>
@@ -908,10 +925,14 @@
               <option value="beta" data-i18n="set.updateChannelBeta">Beta</option>
             </select>
           </label>
+          <label class="check" title="Das Update wird im Hintergrund geladen und beim Beenden installiert." data-i18n-title="set.updateAutoDownloadHint"><input id="setUpdateAutoDownload" type="checkbox" /> <span data-i18n="set.updateAutoDownload">Update automatisch im Hintergrund herunterladen</span></label>
         </div>
+        <div class="muted small sec-note" data-i18n="set.updateAutoDownloadHint">Das Update wird im Hintergrund geladen und beim Beenden installiert.</div>
         <div id="setUpdateBetaHint" class="muted small sec-note" style="display:none" data-i18n="set.updateBetaHint">Beta-Versionen können Fehler enthalten und erscheinen früher als stabile Updates.</div>
+        <div id="setUpdateGeladen" class="muted small sec-note update-geladen" style="display:none" role="status" aria-live="polite" data-i18n="set.updateDownloadedReady">Update geladen – Installation beim Beenden/über Knopf</div>
         <div class="row" style="margin-bottom:8px;flex-wrap:wrap">
           <button id="btnUpdateCheck" type="button" class="btn btn-sm" data-i18n="set.updateCheck">Nach Updates suchen</button>
+          <button id="btnUpdateReload" type="button" class="btn btn-sm" data-i18n="set.updateReload" data-i18n-title="set.updateReload">Update-Status aktualisieren</button>
           <button id="btnUpdateSkip" type="button" class="btn btn-sm" style="display:none" data-i18n="set.updateSkip">Diese Version überspringen</button>
           <button id="btnUpdateRollback" type="button" class="btn btn-sm" style="display:none" data-i18n="set.updateRollback">Vorherige Version wiederherstellen</button>
           <span id="setUpdateInfo" class="muted small" aria-live="polite"></span>
@@ -949,6 +970,8 @@
         </div>
         <div id="setLockInfo" class="muted small" aria-live="polite"></div>
         <div class="muted small sec-note" data-i18n="set.lockHint">Bei Inaktivität oder beim Start wird die Oberfläche gesperrt. Das Passwort wird sicher auf diesem Rechner gespeichert.</div>
+        <div class="muted small sec-note" data-i18n="set.lockVaultHint">Bei aktivem Master-Passwort liegen die gespeicherten Zugangsdaten (Passwörter, API-Schlüssel, Discord-Webhook) verschlüsselt im Vault und sind erst nach dem Entsperren nutzbar.</div>
+        <div class="muted small sec-note" data-i18n="set.lockBackgroundHint">Bei aktivem Schloss pausieren Hintergrund-Benachrichtigungen mit Kontobezug; Hotkeys, CLI und Tray-Start wirken erst nach dem Entsperren.</div>
       </div>
 
       <!-- ============ 13. Lizenzhinweise ============ -->
@@ -1021,6 +1044,7 @@
   <script src="js/settings/sicherheit.js"></script>
   <script src="js/web-navigation.js"></script>
   <script src="js/browsers.js"></script>
+  <script src="js/backup-logik.js"></script>
   <script src="js/uebersicht.js"></script>
   <script src="js/alerts.js"></script>
   <script src="js/addons.js"></script>

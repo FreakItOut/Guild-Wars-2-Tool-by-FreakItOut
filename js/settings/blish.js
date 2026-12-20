@@ -60,6 +60,7 @@ async function legeSicherungAn(opts) {
       // Die Auswahlliste neu fuellen - die neue Sicherung soll
       // sofort zum Wiederherstellen bereitstehen.
       try { fuelleAuswahllisten(); } catch (e) { /* egal */ }
+      if (typeof backupStatusNeuLaden === 'function') backupStatusNeuLaden();
     } else {
       const meldung = r && r.code === 'GW2_LAEUFT'
         ? t('set.backupGw2Running')

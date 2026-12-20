@@ -279,6 +279,9 @@ function startReiter() {
       }
       if (view === 'events') startEventTimer();
       else stopEventTimer();
+      if (view === 'accounts' && typeof ladeBackupStatus === 'function') {
+        try { ladeBackupStatus(false); } catch (e) { /* Status ist optional */ }
+      }
       // Wichtig: der Fenstertitel wird auch ausserhalb des
       // Eventtimers aktualisiert. Vorher froze der letzte Countdown
       // ein ("Der Zerschmetterer in 42 min (21:00)") - er stand
@@ -371,6 +374,64 @@ function startEventliste() {
     if (!sel) return;
     if (typeof speichereEventLead === 'function') speichereEventLead(sel.dataset.evLead, Number(sel.value));
   });
+  // Favoriten-Reihenfolge: Pfeil-Knoepfe (barrierefrei) und Drag & Drop.
+  if (evListe) evListe.addEventListener('click', (e) => {
+    const knopf = e.target && e.target.closest
+      ? e.target.closest('[data-ev-fav-hoch], [data-ev-fav-runter]') : null;
+    if (!knopf) return;
+    e.preventDefault();
+    const hoch = !!knopf.dataset.evFavHoch;
+    const key = hoch ? knopf.dataset.evFavHoch : knopf.dataset.evFavRunter;
+    if (key && typeof verschiebeEvFavorit === 'function') verschiebeEvFavorit(key, hoch ? -1 : 1);
+  });
+  if (evListe && !evListe.dataset.favDragGebunden) {
+    evListe.dataset.favDragGebunden = '1';
+    let zugKey = '';
+    const zeileAus = (ziel) => (ziel && ziel.closest ? ziel.closest('[data-key][draggable="true"]') : null);
+    evListe.addEventListener('dragstart', (e) => {
+      const zeile = zeileAus(e.target);
+      if (!zeile) return;
+      zugKey = zeile.dataset.key || '';
+      if (zeile.classList) zeile.classList.add('ev-dragging');
+      try {
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', zugKey);
+        }
+      } catch (err) { /* egal */ }
+    });
+    evListe.addEventListener('dragover', (e) => {
+      if (!zugKey) return;
+      const zeile = zeileAus(e.target);
+      if (!zeile) return;
+      e.preventDefault();
+      try { if (e.dataTransfer) e.dataTransfer.dropEffect = 'move'; } catch (err) { /* egal */ }
+      if (zeile.dataset.key === zugKey) return;
+      evListe.querySelectorAll('.ev-eintrag.ev-drop-ziel').forEach(z => {
+        if (z !== zeile) z.classList.remove('ev-drop-ziel');
+      });
+      if (zeile.classList) zeile.classList.add('ev-drop-ziel');
+    });
+    evListe.addEventListener('drop', (e) => {
+      const zeile = zeileAus(e.target);
+      if (!zugKey || !zeile) return;
+      e.preventDefault();
+      const quelle = zugKey;
+      const ziel = zeile.dataset.key || '';
+      zugKey = '';
+      if (zeile.classList) zeile.classList.remove('ev-drop-ziel');
+      if (quelle && ziel && quelle !== ziel && typeof verschiebeEvFavoritAuf === 'function') {
+        verschiebeEvFavoritAuf(quelle, ziel);
+      }
+    });
+    evListe.addEventListener('dragend', () => {
+      zugKey = '';
+      if (!evListe.querySelectorAll) return;
+      evListe.querySelectorAll('.ev-dragging, .ev-drop-ziel').forEach(z => {
+        if (z.classList) z.classList.remove('ev-dragging', 'ev-drop-ziel');
+      });
+    });
+  }
   if (evListe) evListe.addEventListener('click', async (e) => {
     const knopf = e.target.closest('[data-wp]');
     if (!knopf) return;

@@ -3,6 +3,8 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { BrowserWindow, shell, session, Menu, dialog } = require('electron');
 const log = require('../logging');
+const laufzeit = require('../laufzeit');
+const vault = require('../vault');
 const { loadConfig, saveConfig, dataDirPath } = require('../config');
 const { tMain } = require('../i18n');
 const { webviewKuerzelWeiterleiten, webviewNavigationBremsen, gleicheDomain } = require('../webview');
@@ -285,6 +287,10 @@ function registriere(ctx) {
         webviewTag: true
       }
     }));
+    try {
+      laufzeit.markiere('fensterErstellt');
+      mainWindow.webContents.once('did-finish-load', () => { try { laufzeit.markiere('rendererBereit'); } catch (e) { /* egal */ } });
+    } catch (e) { /* Laufzeitmessung ist optional */ }
     // Die Fensterlage merken.
     //
     // Wichtig: erst beim Schliessen speichern. Bei jedem "move" zu
@@ -323,6 +329,7 @@ function registriere(ctx) {
       });
       mainWindow.webContents.on('render-process-gone', (_e, details) => {
         const grund = (details && details.reason) || 'unbekannt';
+  try { laufzeit.merkeAbsturz({ reason: grund, exitCode: details && details.exitCode, quelle: 'host' }); } catch (e2) { /* egal */ }
   try { logToRenderer('', tMain('app.crashedLog').replace('{grund}', grund)); } catch (e2) { /* egal */ }
   try { dialog.showErrorBox(tMain('app.crashTitle'), tMain('app.crashText').replace('{grund}', grund)); } catch (e2) { /* egal */ }
       });
@@ -401,6 +408,10 @@ function registriere(ctx) {
   // Eine Aktion aus dem Tray an den Renderer schicken (Konto starten
   // oder beenden).
   function trayAktion(accountId, aktion) {
+    if (vault.istGesperrt()) {
+      log.logHinweis('main.tray', 'Tray-Aktion ignoriert: gesperrt');
+      return;
+    }
     const w = ensureWindow();
     if (!w) return;
     // Wichtig: ist das Fenster gerade erst erzeugt, ist der Renderer

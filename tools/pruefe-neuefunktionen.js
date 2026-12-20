@@ -80,6 +80,23 @@ app.whenReady().then(async () => {
     }
     r.dashText = dash ? dash.textContent : '';
 
+    // 1b. Tagesuebersicht: Zeile zur letzten Sicherung (Heuristik mit
+    // injiziertem Status; die Hauptprozess-API wird zusaetzlich geprueft).
+    const backupZeile = document.getElementById('dailyBackupStatus');
+    r.backupZeileDa = !!backupZeile;
+    if (backupZeile && typeof backupStatusAnzeige === 'function') {
+      backupStatusAnzeige({ anzahl: 2, letzteMs: Date.now(), alterTage: 0, defekt: false, defektName: null }, Date.now());
+      r.backupZeileHeute = /Letzte Sicherung: heute|Last backup: today/.test(backupZeile.textContent || '');
+      r.backupZeileOhneWarnung = !backupZeile.classList.contains('backup-warn');
+      backupStatusAnzeige({ anzahl: 1, letzteMs: Date.now() - 20 * 86400000, alterTage: 20, defekt: false, defektName: null }, Date.now());
+      r.backupZeileAltWarnung = backupZeile.classList.contains('backup-warn');
+      backupStatusAnzeige({ anzahl: 1, letzteMs: Date.now(), alterTage: 0, defekt: true, defektName: 'kaputt.zip' }, Date.now());
+      r.backupZeileDefekt = /kaputt\.zip/.test(backupZeile.textContent || '');
+      backupStatusAnzeige({ anzahl: 0, letzteMs: null, alterTage: null, defekt: false, defektName: null }, Date.now());
+      r.backupZeileKeine = backupZeile.classList.contains('backup-warn');
+      backupStatusAnzeige(null);
+    }
+
     // 2. Preisalarme: Karte im Handelsreiter, Leerzustand, kein Absturz.
     const tradeTab = document.querySelector('.tab-btn[data-view="trading"]');
     if (tradeTab) tradeTab.click();
@@ -92,6 +109,31 @@ app.whenReady().then(async () => {
       await warte(200);
     }
     r.alarmText = alarmKarte ? alarmKarte.textContent : '';
+    // Sparkline-Umschalter 24 h / 7 Tage und Wiedervorwarnung.
+    const r24 = document.getElementById('btnAlertRange24');
+    const r7 = document.getElementById('btnAlertRange7d');
+    const rearm = document.getElementById('alertRearm');
+    r.alarmRangeDa = !!(r24 && r7 && rearm);
+    if (r24 && r7) {
+      r.rangeStart24 = r24.getAttribute('aria-pressed') === 'true' && r7.getAttribute('aria-pressed') === 'false';
+      r7.click();
+      await warte(300);
+      r.rangeUmgeschaltet = r7.getAttribute('aria-pressed') === 'true' && r24.getAttribute('aria-pressed') === 'false';
+      r24.click();
+      await warte(200);
+    }
+    if (rearm) {
+      const optionen = Array.from(rearm.options || []).map(o => o.value);
+      r.rearmOptionen = optionen.join(',');
+      rearm.value = '2';
+      rearm.dispatchEvent(new Event('change', { bubbles: true }));
+      await warte(300);
+      const cfgAlarm = await window.api.getConfig();
+      r.rearmGespeichert = cfgAlarm.alertRearmPercent === 2;
+      rearm.value = '1';
+      rearm.dispatchEvent(new Event('change', { bubbles: true }));
+      await warte(200);
+    }
     // Ein leerer Alarm wird nicht angelegt - und es gibt keine Meldung
     // an die Aussenwelt.
     const addBtn = document.getElementById('btnAlertAdd');
@@ -146,7 +188,9 @@ app.whenReady().then(async () => {
     await warte(400);
     const ids = ['setWebKeepAlive', 'setWebUnload',
       'setDiscordWebhook', 'setDiscordNotify', 'btnExportSettings', 'btnImportSettings',
-      'btnDiscordTest'];
+      'btnDiscordTest', 'setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload',
+      'setUpdateGeladen', 'setBackupMaxAgeDays', 'setBackupMaxTotalMb',
+      'setBackupWarnDays', 'btnBackupExport'];
     r.settingFelder = ids.filter(id => !document.getElementById(id));
     r.setKeepAlive = (document.getElementById('setWebKeepAlive') || {}).value;
     r.setUnload = (document.getElementById('setWebUnload') || {}).value;
@@ -251,6 +295,17 @@ app.whenReady().then(async () => {
     alarmText: out.alarmText.indexOf('Noch kein Alarm') >= 0,
     alarmInfo: out.alarmInfo.length > 0,
     alarmConfigLeer: out.alarmConfig === '[]',
+    alarmRangeDa: out.alarmRangeDa === true,
+    rangeStart24: out.rangeStart24 === true,
+    rangeUmgeschaltet: out.rangeUmgeschaltet === true,
+    rearmOptionen: out.rearmOptionen === '0,0.5,1,2,5',
+    rearmGespeichert: out.rearmGespeichert === true,
+    backupZeileDa: out.backupZeileDa === true,
+    backupZeileHeute: out.backupZeileHeute === true,
+    backupZeileOhneWarnung: out.backupZeileOhneWarnung === true,
+    backupZeileAltWarnung: out.backupZeileAltWarnung === true,
+    backupZeileDefekt: out.backupZeileDefekt === true,
+    backupZeileKeine: out.backupZeileKeine === true,
     addonKarteDa: out.addonKarteDa === true,
     addonKarteSichtbar: out.addonKarteSichtbar === true,
     addonBtnDa: out.addonBtnDa === true,

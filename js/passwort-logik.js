@@ -6,10 +6,12 @@
 
 // Uebersetzungs-Schluessel zu einem Fehlercode aus dem Hauptprozess.
 function passwortFehlerSchluessel(fehler) {
-  const code = String(fehler || '');
+  const code = String(fehler || '').toLowerCase();
   if (code === 'passwort-kurz') return 'pass.tooShort';
-  if (code === 'falsch' || code === 'PASSWORT_FALSCH') return 'pass.wrong';
-  if (code === 'kein-safeStorage' || code === 'kein-safestorage') return 'pass.noSafeStorage';
+  if (code === 'falsch' || code === 'passwort_falsch') return 'pass.wrong';
+  if (code === 'kein-safestorage') return 'pass.noSafeStorage';
+  if (code === 'gesperrt') return 'pass.gesperrt';
+  if (code === 'vault-fehler') return 'pass.vaultError';
   if (code === 'format' || code === 'datei-format') return 'pass.badFormat';
   if (code === 'nicht-eingerichtet') return 'pass.notConfigured';
   return '';

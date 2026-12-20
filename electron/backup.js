@@ -520,6 +520,118 @@ async function wiederherstellen(quelle, passwort, nurProfil) {
   return { ok: true, ordner: ziel, dateien, profile };
 }
 
+// ============================================================
+// Aufbewahrung / Hygiene
+// ============================================================
+function holeAufbewahrung(cfg) {
+  const c = cfg && typeof cfg === 'object' ? cfg : {};
+  let keep = MAX_AUTOSICHERUNGEN;
+  const n = Number(c.backupAutoKeep);
+  if (Number.isFinite(n) && n >= 1 && n <= 30) keep = Math.round(n);
+  const alter = Number(c.backupMaxAgeDays);
+  const maxAgeDays = Number.isFinite(alter) && alter > 0 ? alter : 0;
+  const total = Number(c.backupMaxTotalMb);
+  const maxTotalMb = Number.isFinite(total) && total > 0 ? total : 0;
+  return { keep, maxAgeDays, maxTotalMb };
+}
+
+function istAutomatischeSicherung(s) {
+  return !!(s && /^auto-/i.test(String(s.name || '')));
+}
+
+function istSicherungVerschluesselt(s) {
+  if (!s) return false;
+  if (s.verschluesselt) return true;
+  if (/\.zip\.enc$/i.test(String(s.name || ''))) return true;
+  try {
+    return s.art !== 'ordner' && krypto.istDateiVerschluesselt(s.ordner);
+  } catch (e) { return false; }
+}
+
+function pfadImSicherungsordner(pfad) {
+  try {
+    const ziel = path.resolve(String(pfad || ''));
+    const basen = [basisPfad(), path.join(dataDirPath(), ORDNER)].map(b => path.resolve(b));
+    return basen.some(b => ziel === b || ziel.startsWith(b + path.sep));
+  } catch (e) { return false; }
+}
+
+// Einen Sicherungseintrag (ZIP/verschluesselte ZIP/Ordner) samt Sidecar
+// loeschen - nur wenn er im Sicherungsordner liegt.
+function entferneSicherungEintrag(s) {
+  try {
+    if (!s || !s.ordner) return false;
+    const voll = path.resolve(String(s.ordner));
+    if (!pfadImSicherungsordner(voll)) return false;
+    if (s.art === 'ordner') {
+      fs.rmSync(voll, { recursive: true, force: true });
+    } else {
+      if (fs.existsSync(voll)) fs.unlinkSync(voll);
+    }
+    try { if (fs.existsSync(voll + '.manifest.json')) fs.unlinkSync(voll + '.manifest.json'); } catch (e) { /* Sidecar */ }
+    return true;
+  } catch (e) {
+    log.trotz(e, 'backup.aufraeumen');
+    return false;
+  }
+}
+
+// Automatische Sicherungen aufraeumen:
+//   1. aelter als backupMaxAgeDays Tage loeschen (0 = aus)
+//   2. danach aelteste automatische loeschen, bis Anzahl <= backupAutoKeep
+//      UND Gesamtgroesse aller Sicherungen <= backupMaxTotalMb (0 = aus)
+// Manuelle Sicherungen und verschluesselte ohne Passwort bleiben immer.
+function raeumeAutomatischeAuf(cfgArg, optionen) {
+  const o = optionen || {};
+  let cfg = cfgArg;
+  if (!cfg || typeof cfg !== 'object') {
+    try { cfg = loadConfig(); } catch (e) { cfg = {}; }
+  }
+  const jetzt = Number.isFinite(Number(o.jetzt)) ? Number(o.jetzt) : Date.now();
+  const passwort = o.passwort || '';
+  const regeln = holeAufbewahrung(cfg);
+  const geloescht = [];
+  const geloeschtPfade = [];
+  function entferne(s) {
+    if (istSicherungVerschluesselt(s) && !passwort) return false;
+    if (entferneSicherungEintrag(s)) {
+      geloescht.push(String(s.name || path.basename(String(s.ordner || ''))));
+      geloeschtPfade.push(String(s.ordner || ''));
+      return true;
+    }
+    return false;
+  }
+  // 1. Altersgrenze (nur automatische).
+  if (regeln.maxAgeDays > 0) {
+    const grenze = jetzt - regeln.maxAgeDays * 24 * 3600 * 1000;
+    const autos = liste().filter(istAutomatischeSicherung);
+    for (const s of autos) {
+      if (!(Number(s.zeit) < grenze)) continue;
+      entferne(s);
+    }
+  }
+  // 2. Anzahl und Gesamtgroesse.
+  const maxBytes = regeln.maxTotalMb > 0 ? regeln.maxTotalMb * 1024 * 1024 : 0;
+  let schutz = 0;
+  while (schutz++ < 10000) {
+    const aktuell = liste();
+    const autos = aktuell.filter(istAutomatischeSicherung);
+    const gesamt = aktuell.reduce((summe, s) => summe + (Number(s.groesse) || 0), 0);
+    const zuViele = autos.length > regeln.keep;
+    const zuGross = maxBytes > 0 && gesamt > maxBytes;
+    if (!zuViele && !zuGross) break;
+    const kandidat = autos
+      .filter(s => !(istSicherungVerschluesselt(s) && !passwort))
+      .sort((a, b) => Number(a.zeit) - Number(b.zeit))[0];
+    if (!kandidat) break;
+    if (!entferne(kandidat)) break;
+  }
+  if (geloescht.length) {
+    log.logHinweis('backup', 'Sicherungen entfernt (' + geloescht.length + '): ' + geloescht.join(', '));
+  }
+  return { ok: true, geloescht, geloeschtPfade, regeln };
+}
+
 // Die automatische Sicherung beim ersten Start des Tages.
 //
 // Wichtig: nur die kleinen Dateien. Die Profile sind je rund 60 MB -
@@ -530,22 +642,17 @@ async function automatischeSicherung() {
     const basis = basisPfad();
     const heute = new Date().toISOString().slice(0, 10);
     const vorhanden = fs.existsSync(basis) ? fs.readdirSync(basis) : [];
-    // Gab es heute schon eine? Dann nichts tun.
+    // Gab es heute schon eine? Dann nichts tun (aber alte aufraeumen).
     const vonHeute = vorhanden.filter(n => n.indexOf(heute) >= 0);
-    if (vonHeute.length) return { ok: true, uebersprungen: true };
-    const r = await erstelleZip(false, true);
-    // Und die Zahl begrenzen. Die Einstellung steht in der Config,
-    // damit der Nutzer sie ohne neuen Build aendern kann.
-    let max = MAX_AUTOSICHERUNGEN;
-    try {
-      const n = Number(loadConfig().backupAutoKeep);
-      if (Number.isFinite(n) && n >= 1 && n <= 30) max = Math.round(n);
-    } catch (e) { /* dann gilt der Standard */ }
-    const autos = liste().filter(s => s.name.indexOf('auto-') === 0);
-    for (let i = 0; i < autos.length - max; i++) {
-      try { fs.unlinkSync(autos[i].ordner); } catch (e) { /* nicht erreichbar */ }
-      try { fs.unlinkSync(autos[i].ordner + '.manifest.json'); } catch (e) { /* Sidecar */ }
+    if (vonHeute.length) {
+      let auf = { geloescht: [] };
+      try { auf = raeumeAutomatischeAuf(loadConfig()); } catch (e) { /* egal */ }
+      return { ok: true, uebersprungen: true, geloescht: auf.geloescht };
     }
+    const r = await erstelleZip(false, true);
+    let auf = { geloescht: [] };
+    try { auf = raeumeAutomatischeAuf(loadConfig()); } catch (e) { log.trotz(e, 'backup.aufraeumen'); }
+    if (r && typeof r === 'object') r.geloescht = auf.geloescht;
     return r;
   } catch (e) {
     return { ok: false, fehler: e.message };
@@ -596,16 +703,9 @@ async function geplanteSicherung(cfgArg) {
       return { ok: true, uebersprungen: true, grund: 'zu-frueh' };
     }
     const r = await erstelleZip(true, true);
-    let max = MAX_AUTOSICHERUNGEN;
-    try {
-      const n = Number(loadConfig().backupAutoKeep);
-      if (Number.isFinite(n) && n >= 1 && n <= 30) max = Math.round(n);
-    } catch (e) { /* Standard */ }
-    const autos2 = liste().filter(s => /^auto-/i.test(String(s.name || '')));
-    for (let i = 0; i < autos2.length - max; i++) {
-      try { fs.unlinkSync(autos2[i].ordner); } catch (e) { /* nicht erreichbar */ }
-      try { fs.unlinkSync(autos2[i].ordner + '.manifest.json'); } catch (e) { /* Sidecar */ }
-    }
+    let auf = { geloescht: [] };
+    try { auf = raeumeAutomatischeAuf(loadConfig()); } catch (e) { log.trotz(e, 'backup.aufraeumen'); }
+    if (r && typeof r === 'object') r.geloescht = auf.geloescht;
     return r;
   } catch (e) {
     log.trotz(e, 'backup.plan');
@@ -747,11 +847,147 @@ function speicherplatz() {
   return out;
 }
 
+// ============================================================
+// Status der neuesten Sicherung (backup:status)
+// ============================================================
+let _letztePruefung = { schluessel: '', defekt: false, defektName: null, geprueft: false };
+
+function statusSchluessel(eintrag) {
+  if (!eintrag) return '';
+  return String(eintrag.name || '') + '|' + Number(eintrag.zeit || 0) + '|' + Number(eintrag.groesse || 0);
+}
+
+async function pruefeEintragSicherung(s, passwort) {
+  const name = String(s.name || '');
+  try {
+    if (s.art === 'ordner') {
+      const dateien = fs.readdirSync(s.ordner);
+      if (!dateien.length) return { defekt: true, geprueft: true, grund: 'Ordner ist leer' };
+      for (const d of dateien) fs.accessSync(path.join(s.ordner, d), fs.constants.R_OK);
+      return { defekt: false, geprueft: true };
+    }
+    const verschluesselt = istSicherungVerschluesselt(s);
+    let arbeitsDatei = s.ordner;
+    let temp = '';
+    try {
+      if (verschluesselt) {
+        if (!passwort) return { defekt: false, geprueft: false, uebersprungen: true };
+        temp = s.ordner + '.status-' + process.pid;
+        try { await krypto.entschluessleDatei(s.ordner, temp, passwort); }
+        catch (e) { return { defekt: true, geprueft: true, grund: 'Passwort falsch oder Datei beschaedigt' }; }
+        arbeitsDatei = temp;
+      }
+      const eintraegeZip = zip.listeZip(arbeitsDatei);
+      const manifestBuf = await zip.leseZipEintrag(arbeitsDatei, 'manifest.json');
+      if (!manifestBuf) return { defekt: true, geprueft: true, grund: 'Manifest fehlt' };
+      let manifest = null;
+      try { manifest = JSON.parse(manifestBuf.toString('utf8')); }
+      catch (e) { return { defekt: true, geprueft: true, grund: 'Manifest unlesbar' }; }
+      const soll = Array.isArray(manifest && manifest.dateien) ? manifest.dateien : [];
+      const probe = await zip.pruefeZipDatei(arbeitsDatei, soll);
+      if (!probe.ok) return { defekt: true, geprueft: true, grund: probe.fehler };
+      const sollNamen = new Set(soll.map(d => path.basename(String(d.name || ''))));
+      const unbekannt = eintraegeZip.find(e => {
+        const bn = path.basename(String(e.name || ''));
+        return bn !== 'manifest.json' && !sollNamen.has(bn);
+      });
+      if (unbekannt) return { defekt: true, geprueft: true, grund: 'Eintrag nicht im Manifest: ' + unbekannt.name };
+      return { defekt: false, geprueft: true };
+    } finally {
+      if (temp) { try { fs.unlinkSync(temp); } catch (e) { /* egal */ } }
+    }
+  } catch (e) {
+    return { defekt: true, geprueft: true, grund: e.message, name };
+  }
+}
+
+// Die neueste Sicherung pruefen und das Ergebnis merken. Wird beim
+// Start einmal aufgerufen; backup:status prueft nicht erneut.
+async function pruefeNeuesteSicherung(opts) {
+  const o = opts || {};
+  const passwort = o.passwort || '';
+  const alle = liste();
+  const neueste = alle.length ? alle[alle.length - 1] : null;
+  if (!neueste) {
+    _letztePruefung = { schluessel: '', defekt: false, defektName: null, geprueft: false };
+    return { ok: true, anzahl: 0, letzteMs: null, letzteName: null, alterTage: null, defekt: false, defektName: null, geprueft: false };
+  }
+  const r = await pruefeEintragSicherung(neueste, passwort);
+  _letztePruefung = {
+    schluessel: statusSchluessel(neueste),
+    defekt: !!r.defekt,
+    defektName: r.defekt ? String(neueste.name || '') : null,
+    geprueft: !!r.geprueft,
+  };
+  if (r.defekt) {
+    log.logHinweis('backup', 'Neueste Sicherung defekt: ' + String(neueste.name || '')
+      + (r.grund ? ' (' + r.grund + ')' : ''));
+  }
+  return { ok: true, ...status() };
+}
+
+function planeStartPruefung(opts) {
+  const o = opts || {};
+  const delayMs = Number.isFinite(Number(o.delayMs)) ? Math.max(0, Number(o.delayMs)) : 20000;
+  const timer = setTimeout(() => {
+    pruefeNeuesteSicherung(o).catch(e => log.trotz(e, 'backup.startpruefung'));
+  }, delayMs);
+  if (timer && typeof timer.unref === 'function') timer.unref();
+  return timer;
+}
+
+function status() {
+  const alle = liste();
+  const neueste = alle.length ? alle[alle.length - 1] : null;
+  const schluessel = statusSchluessel(neueste);
+  const passend = !!schluessel && _letztePruefung.schluessel === schluessel;
+  const defekt = !!(passend && _letztePruefung.defekt);
+  const letzteMs = neueste ? Number(neueste.zeit) : null;
+  return {
+    anzahl: alle.length,
+    letzteMs,
+    letzteName: neueste ? String(neueste.name || '') : null,
+    alterTage: letzteMs !== null ? Math.max(0, Math.floor((Date.now() - letzteMs) / (24 * 3600 * 1000))) : null,
+    defekt,
+    defektName: defekt ? (_letztePruefung.defektName || (neueste ? String(neueste.name || '') : null)) : null,
+    geprueft: !!(passend && _letztePruefung.geprueft),
+  };
+}
+
+// ============================================================
+// Sicherungsliste fuer den Export (backup:exportListe)
+// ============================================================
+function listeFuerExport() {
+  return liste()
+    .slice()
+    .sort((a, b) => Number(b.zeit) - Number(a.zeit))
+    .map(s => ({
+      name: String(s.name || ''),
+      groesse: Number(s.groesse) || 0,
+      datum: new Date(Number(s.zeit) || 0).toISOString(),
+      typ: istAutomatischeSicherung(s) ? 'auto' : 'manuell',
+      verschluesselt: istSicherungVerschluesselt(s),
+    }));
+}
+
+function exportDaten() {
+  return {
+    typ: 'gw2-tool-sicherungen',
+    version: 1,
+    exportiert: new Date().toISOString(),
+    sicherungen: listeFuerExport(),
+  };
+}
+
 module.exports = {
   erstelleOrdner, erstelleZip, liste, profileListe, wiederherstellen,
   automatischeSicherung, speicherplatz, basisPfad, raeumeTempAuf,
   erlaube, quellErlaubt,
   sichereFallsNoetig, geplanteSicherung, starteZeitplan, stoppeZeitplan,
   pruefeSicherungen,
+  holeAufbewahrung, raeumeAutomatischeAuf,
+  raeumeAuf: raeumeAutomatischeAuf, aufraeumen: raeumeAutomatischeAuf,
+  pruefeNeuesteSicherung, planeStartPruefung, status,
+  listeFuerExport, exportDaten,
   MAX_AUTOSICHERUNGEN, KLEINE_DATEIEN,
 };

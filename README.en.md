@@ -6,7 +6,9 @@
 [![Latest release](https://img.shields.io/github/v/release/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut?label=Release)](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[Public repository](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut) · [Changelog](CHANGELOG.en.md) · License: [MIT](LICENSE)
+[Live website](https://freakitout.github.io/Guild-Wars-2-Tool-by-FreakItOut/) · [Public repository](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut) · [Changelog](CHANGELOG.en.md) · License: [MIT](LICENSE)
+
+[Contributing](CONTRIBUTING.md) · [Report a vulnerability privately](SECURITY.md)
 
 A Windows utility for **Guild Wars 2** that manages, starts and
 monitors multiple accounts — with built-in websites, notifications and
@@ -730,6 +732,20 @@ and does not hang.
   to the step summary. No auto-fix, no push.
 - **Third-party notices**: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
   is included in the package via `build.files`.
+
+### Release artifact provenance
+
+After building, the release workflow creates GitHub build-provenance
+attestations for `dist/*.exe`, `dist/*.zip` and `dist/*.blockmap`. You can
+verify that an artifact came from this repository's release workflow:
+
+```bash
+gh attestation verify "<file>" --repo FreakItOut/Guild-Wars-2-Tool-by-FreakItOut
+```
+
+This requires an authenticated, current GitHub CLI. Attestation does not
+replace checking `SHA256SUMS.txt` or a code signature; it proves the build
+artifact's provenance.
 
 ### After the build
 

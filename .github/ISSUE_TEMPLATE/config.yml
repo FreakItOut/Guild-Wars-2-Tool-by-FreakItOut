@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sicherheitslücke privat melden
+    url: https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut/security/advisories/new
+    about: Für mögliche Sicherheitslücken bitte GitHub Private Vulnerability Reporting nutzen und kein öffentliches Issue erstellen.
+  - name: Dokumentation und Downloads
+    url: https://freakitout.github.io/Guild-Wars-2-Tool-by-FreakItOut/
+    about: Installation, Funktionen, Screenshots, Prüfsummen und Links zur Dokumentation.

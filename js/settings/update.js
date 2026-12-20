@@ -12,6 +12,7 @@
 // Deshalb wird in dem Fall die Release-Seite angeboten.
 let _updateVerfuegbar = null;
 let _updateRollbackInfo = null;
+let _updateGeladen = false;
 
 // Kanal-Auswahl und Beta-Hinweis laden/aktualisieren.
 function zeigeBetaHinweis() {
@@ -23,7 +24,56 @@ function zeigeBetaHinweis() {
 
 function sammleUpdateFelder() {
   const sel = document.getElementById('setUpdateChannel');
-  return { updateChannel: (sel && sel.value === 'beta') ? 'beta' : 'stable' };
+  const auto = document.getElementById('setUpdateAutoDownload');
+  return {
+    updateChannel: (sel && sel.value === 'beta') ? 'beta' : 'stable',
+    updateAutoDownload: !!(auto && auto.checked),
+  };
+}
+
+// Sichtbarer Zustand "Update geladen" und aktiver Installieren-Knopf.
+function updateGeladenAnzeigen(an, text) {
+  _updateGeladen = !!an;
+  const hinweis = document.getElementById('setUpdateGeladen');
+  if (hinweis) {
+    hinweis.style.display = an ? '' : 'none';
+    if (an && typeof text === 'string') hinweis.textContent = text;
+  }
+  const install = document.getElementById('btnUpdateInstall');
+  if (install) {
+    install.disabled = !an;
+    if (an) install.style.display = '';
+  }
+  if (an) {
+    const aktionen = document.getElementById('setUpdateAktionen');
+    if (aktionen) aktionen.style.display = 'flex';
+  }
+}
+
+// Update-Status neu laden (z. B. nach einem automatischen Download).
+async function updateStatusAktualisieren(zeigeMeldung) {
+  const cfg = (typeof config !== 'undefined' && config) ? config : {};
+  let neu = null;
+  try {
+    if (typeof window !== 'undefined' && window.api && typeof window.api.getConfig === 'function') {
+      neu = await window.api.getConfig();
+    }
+  } catch (e) { logError('settings.update', e); }
+  if (neu && typeof neu === 'object') {
+    config = Object.assign({}, cfg, neu);
+  }
+  const aktuell = (typeof config !== 'undefined' && config) ? config : cfg;
+  _updateGeladen = !!(aktuell && aktuell.updateDownloaded);
+  updateGeladenAnzeigen(_updateGeladen);
+  if (zeigeMeldung) {
+    const info = document.getElementById('setUpdateInfo');
+    if (info) {
+      info.textContent = _updateGeladen
+        ? t('set.updateDownloadedReady')
+        : t('set.updateReloadDone');
+    }
+  }
+  return _updateGeladen;
 }
 
 async function ladeUpdateRollbackInfo() {
@@ -58,6 +108,12 @@ function ladeUpdateFelder() {
   const cfg = (typeof config !== 'undefined' && config) ? config : {};
   const sel = document.getElementById('setUpdateChannel');
   if (sel) sel.value = cfg.updateChannel === 'beta' ? 'beta' : 'stable';
+  const auto = document.getElementById('setUpdateAutoDownload');
+  if (auto) auto.checked = !!cfg.updateAutoDownload;
+  _updateGeladen = !!cfg.updateDownloaded;
+  updateGeladenAnzeigen(_updateGeladen);
+  const info = document.getElementById('setUpdateInfo');
+  if (info && _updateGeladen) info.textContent = t('set.updateDownloadedReady');
   const skip = document.getElementById('btnUpdateSkip');
   if (skip) skip.style.display = _updateVerfuegbar ? '' : 'none';
   zeigeBetaHinweis();
@@ -65,8 +121,9 @@ function ladeUpdateFelder() {
 }
 
 function zeigeUpdateAktionen(an) {
+  const zeigen = !!(an || _updateGeladen);
   const aktionen = document.getElementById('setUpdateAktionen');
-  if (aktionen) aktionen.style.display = an ? 'flex' : 'none';
+  if (aktionen) aktionen.style.display = zeigen ? 'flex' : 'none';
   const skip = document.getElementById('btnUpdateSkip');
   if (skip) skip.style.display = an ? '' : 'none';
 }
@@ -194,6 +251,8 @@ async function ladeUpdateHerunter() {
       }
       return;
     }
+    if (typeof config !== 'undefined' && config) config.updateDownloaded = true;
+    updateGeladenAnzeigen(true);
     info.textContent = t('set.updateDownloaded');
   } catch (e) {
     logError('settings.update', e);
@@ -227,11 +286,24 @@ const btnUpdateCheck = document.getElementById('btnUpdateCheck');
 if (btnUpdateCheck) btnUpdateCheck.addEventListener('click', () => { pruefeUpdate(true); });
 const btnUpdateDownload = document.getElementById('btnUpdateDownload');
 if (btnUpdateDownload) btnUpdateDownload.addEventListener('click', ladeUpdateHerunter);
-// Fortschritt aus dem Hauptprozess.
+// Fortschritt aus dem Hauptprozess. Meldet das Backend einen fertigen
+// (auch automatischen) Download, wird der Zustand "Update geladen"
+// sichtbar und der Installieren-Knopf aktiv.
 if (window.api && typeof window.api.onUpdateProgress === 'function') {
   window.api.onUpdateProgress((d) => {
+    if (!d) return;
     const info = document.getElementById('setUpdateInfo');
-    if (!info || !d) return;
+    const prozent = Number(d.prozent || 0);
+    const fertig = d.fertig === true || d.erledigt === true || d.status === 'fertig'
+      || d.status === 'downloaded' || d.phase === 'fertig'
+      || (d.auto === true && prozent >= 100);
+    if (fertig) {
+      if (typeof config !== 'undefined' && config) config.updateDownloaded = true;
+      updateGeladenAnzeigen(true);
+      if (info) info.textContent = t('set.updateDownloadedReady');
+      return;
+    }
+    if (!info) return;
     const mb = (n) => (Math.round(Number(n || 0) / 1048576 * 10) / 10).toFixed(1);
     info.textContent = t('set.updateProgress')
       .replace('{percent}', d.prozent || 0)
@@ -253,6 +325,15 @@ const btnUpdateRollback = document.getElementById('btnUpdateRollback');
 if (btnUpdateRollback) btnUpdateRollback.addEventListener('click', updateRollbackAusfuehren);
 const selUpdateChannel = document.getElementById('setUpdateChannel');
 if (selUpdateChannel) selUpdateChannel.addEventListener('change', zeigeBetaHinweis);
+const btnUpdateReload = document.getElementById('btnUpdateReload');
+if (btnUpdateReload) {
+  btnUpdateReload.addEventListener('click', async () => {
+    const info = document.getElementById('setUpdateInfo');
+    if (info) info.textContent = t('set.updateChecking');
+    await updateStatusAktualisieren(true);
+    if (info && !_updateGeladen) info.textContent = t('set.updateReloadDone');
+  });
+}
 // Nach window legen, damit die anderen Dateien die Funktionen finden.
 //
 // Wichtig: Die Dateien teilen sich den globalen Scope. Ohne das
@@ -265,6 +346,8 @@ if (typeof window !== 'undefined') {
   window.ladeUpdateRollbackInfo = ladeUpdateRollbackInfo;
   window.pruefeUpdate = pruefeUpdate;
   window.sammleUpdateFelder = sammleUpdateFelder;
+  window.updateGeladenAnzeigen = updateGeladenAnzeigen;
+  window.updateStatusAktualisieren = updateStatusAktualisieren;
   window.updateRollbackAusfuehren = updateRollbackAusfuehren;
   window.updateVersionUeberspringen = updateVersionUeberspringen;
   window.zeigeBetaHinweis = zeigeBetaHinweis;

@@ -21,11 +21,13 @@ const settings = [
 ].join('\n');
 
 test('Einstellungen: Start & System Felder und systemRefresh', () => {
-  for (const id of ['setAutostart', 'setStartMinimized', 'setGlobalHotkeys']) {
+  for (const id of ['setAutostart', 'setStartMinimized', 'setGlobalHotkeys', 'setCrashRestart']) {
     assert.ok(html.includes('id="' + id + '"'), 'Feld fehlt: ' + id);
   }
   assert.ok(/set\.globalHotkeysHint/.test(html));
-  assert.ok(/autostart:/.test(settings) && /startMinimized:/.test(settings) && /globalHotkeys:/.test(settings));
+  assert.ok(/set\.crashRestart/.test(html) && /set\.crashRestartHint/.test(html));
+  assert.ok(/autostart:/.test(settings) && /startMinimized:/.test(settings) && /globalHotkeys:/.test(settings)
+    && /crashRestart:/.test(settings));
   assert.ok(/typeof window\.api\.systemRefresh === 'function'/.test(lies('js', 'settings', 'system.js')),
     'systemRefresh wird mit typeof geprueft');
   assert.ok(/systemRefreshAufrufen\(\)/.test(lies('js', 'settings', 'theme.js')),
@@ -53,11 +55,19 @@ test('Einstellungen: Updates mit Kanal, Skip und Rollback', () => {
   assert.ok(/btnUpdateSkip/.test(html) && /style="display:none"/.test(
     html.slice(html.indexOf('id="btnUpdateSkip"') - 120, html.indexOf('id="btnUpdateSkip"') + 160)));
   assert.ok(/updateChannel/.test(update));
+  assert.ok(/id="setUpdateAutoDownload"/.test(html));
+  assert.ok(/updateAutoDownload/.test(update), 'Update-Auto-Download wird gespeichert');
+  assert.ok(/updateDownloaded/.test(update) && /id="setUpdateGeladen"/.test(html),
+    'geladenes Update hat sichtbaren Zustand');
+  assert.ok(/btnUpdateReload/.test(html) && /updateStatusAktualisieren/.test(update),
+    'Update-Status laesst sich neu laden');
 });
 
 test('Einstellungen: Sicherung, Selbsttest und Komplett-Transfer', () => {
   for (const id of ['setBackupScheduleEnabled', 'setBackupScheduleDays',
-    'btnBackupSelftest', 'btnVollExport', 'btnVollImport']) {
+    'setBackupMaxAgeDays', 'setBackupMaxTotalMb', 'setBackupWarnDays',
+    'btnBackupSelftest', 'btnBackupExport', 'setBackupExportInfo',
+    'btnVollExport', 'btnVollImport']) {
     assert.ok(html.includes('id="' + id + '"'), 'Element fehlt: ' + id);
   }
   const theme = lies('js', 'settings', 'theme.js');
@@ -65,7 +75,11 @@ test('Einstellungen: Sicherung, Selbsttest und Komplett-Transfer', () => {
     'Tagesanzahl wird auf 1-14 geprueft');
   assert.ok(/backupScheduleInvalid/.test(theme));
   const sicherung = lies('js', 'settings', 'sicherung.js');
+  assert.ok(/backupMaxAgeDays/.test(sicherung) && /backupMaxTotalMb/.test(sicherung)
+    && /backupWarnDays/.test(sicherung) && /backupExportListe/.test(sicherung),
+    'Aufbewahrungsgrenzen, Warnschwelle und Export sind verdrahtet');
   assert.ok(/typeof window\.api\.backupSelftest !== 'function'/.test(sicherung));
+  assert.ok(/typeof window\.api\.backupExportListe !== 'function'/.test(sicherung));
   assert.ok(/backupSelftestResult/.test(sicherung));
   assert.ok(/typeof window\.api\.vollExport !== 'function'/.test(sicherung));
   assert.ok(/typeof window\.api\.vollImport !== 'function'/.test(sicherung));

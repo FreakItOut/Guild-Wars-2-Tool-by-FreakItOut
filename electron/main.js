@@ -17,6 +17,7 @@ const dunkel = require('./dunkelmodus');
 // dieselbe Datei wie die Renderer-Fehler ("rendererfehler.log"),
 // damit alles an einem Ort liegt.
 const log = require('./logging');
+const laufzeit = require('./laufzeit');
 const update = require('./update');
 const system = require('./system');
 
@@ -256,7 +257,7 @@ if (!einzigeInstanz) {
   });
 }
 
-if (einzigeInstanz) app.whenReady().then(() => {
+if (einzigeInstanz) app.whenReady().then(() => { try { laufzeit.markiere('appReady'); } catch (e) { /* egal */ }
   // Die Sprache aus der Config laden. Vorher stand hier fest "de" -
   // alle Meldungen des Hauptprozesses waren damit deutsch, auch wenn
   // der Nutzer Englisch gewaehlt hatte.
@@ -277,7 +278,7 @@ if (einzigeInstanz) app.whenReady().then(() => {
   evplan.startWächter({
     loadConfig, saveConfig,
     logToRenderer,
-    getWindow: () => mainWindow,
+    getWindow: () => ensureWindow(),
     // Wichtig: die Desktop-Meldung entfaellt nur, wenn der
     // Eventtimer-REITER sichtbar ist. Vorher genuegte es, dass das
     // Tool-Fenster in irgendeinem Reiter im Vordergrund war - der
@@ -345,6 +346,7 @@ if (einzigeInstanz) app.whenReady().then(() => {
       if (!r.ok) log.logHinweis('main.beenden', 'Config-Sicherung nicht moeglich: ' + (r.fehler || r.grund || '?'));
     } catch (e) { log.trotz(e, 'main.beenden'); }
     try { system.meldeHotkeysAb(); } catch (e) { log.trotz(e, 'main.beenden'); }
+    try { launchSteuerung.alleRetriesAbbrechen(); } catch (e) { log.trotz(e, 'main.beenden'); }
     try { require('./backup').stoppeZeitplan(); } catch (e) { log.trotz(e, 'main.beenden'); }
   });
   // Beim Beenden nachfragen, wenn GW2 noch laeuft.
@@ -394,7 +396,7 @@ if (einzigeInstanz) app.whenReady().then(() => {
         if (r && r.ok && !r.uebersprungen) logToRenderer('', 'Automatische Sicherung angelegt: ' + path.basename(r.ordner));
       }).catch(() => { /* die Sicherung darf den Start nie verhindern */ });
     }
-    backup.starteZeitplan();
+    backup.starteZeitplan(); backup.planeStartPruefung();
   } catch (e) { /* die Sicherung darf den Start nie verhindern */ }
 
   // Den Cache des eingebetteten Browsers aufraeumen.
@@ -436,6 +438,7 @@ if (einzigeInstanz) app.whenReady().then(() => {
       try {
         contents.on('render-process-gone', (_e, details) => {
           const grund = (details && details.reason) || '?';
+          try { laufzeit.merkeAbsturz({ reason: grund, exitCode: details && details.exitCode, quelle: 'webview' }); } catch (e) { /* egal */ }
           try { logToRenderer('', tMain('web.crashedLog').replace('{grund}', grund)); }  catch (e) { log.trotz(e, 'main.webview'); }
         });
       }  catch (e) { log.trotz(e, 'main.webview'); }
@@ -632,7 +635,7 @@ ipcMain.handle('i18n:setLang', (_, lang) => { ladeMainSprache(lang); return true
   // einer Minute, danach alle 6 Stunden. Der Start wird dadurch
   // nicht verzoegert.
   try {
-    update.planeUpdatePruefungen();
+    update.planeUpdatePruefungen({ oeffneFenster: () => ensureWindow() });
     const protokoll = update.pruefeUpdateProtokoll();
     if (protokoll && protokoll.ok === false) {
       try { logToRenderer('', tMain('update.installFailed')); } catch (e) { /* egal */ }
@@ -664,7 +667,7 @@ ipcMain.handle('account:setPassword', (_, accountId, password) => {
 // ============================================================
 // Der komplette Start-/Stopp-Block liegt in launch.js. Hier werden nur
 // die Hilfsfunktionen aus dem Hauptprozess uebergeben.
-registerLaunch({
+const launchSteuerung = registerLaunch({
   launches,
   statusToRenderer,
   logToRenderer,

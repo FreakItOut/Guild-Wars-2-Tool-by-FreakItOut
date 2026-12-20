@@ -104,8 +104,8 @@ test('neu-b-alerts: Pruefung merkt Stufen, Verlauf und Fehlerfall', async () => 
   api.holeJson = async (url) => (/commerce\/prices/.test(String(url)) ? preisAntwort : [{ id: 1, name: 'Test-Item' }]);
 });
 
-test('neu-b-alerts: Verlauf wird auf 30 Eintraege begrenzt', async () => {
-  const alt = Array.from({ length: 30 }, (_, i) => ({ t: i + 1, preis: 50 + i }));
+test('neu-b-alerts: Verlauf wird auf 1008 Eintraege begrenzt', async () => {
+  const alt = Array.from({ length: 1008 }, (_, i) => ({ t: i + 1, preis: 50 + i }));
   setzeAlarme([{
     id: 301, name: 'Grenze', ziel: 10, richtung: 'below',
     stufen: [{ ziel: 10, richtung: 'below', benachrichtigt: true }],
@@ -114,7 +114,7 @@ test('neu-b-alerts: Verlauf wird auf 30 Eintraege begrenzt', async () => {
   preisAntwort = [{ id: 301, sells: { unit_price: 77 } }];
   await alerts.pruefe();
   const a = alerts.liste().find(x => x.id === 301);
-  assert.strictEqual(a.verlauf.length, 30);
+  assert.strictEqual(a.verlauf.length, 1008);
   assert.strictEqual(a.verlauf[a.verlauf.length - 1].preis, 77);
   assert.strictEqual(a.verlauf[0].t, 2);
 });

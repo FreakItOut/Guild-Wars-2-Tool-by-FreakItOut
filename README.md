@@ -6,7 +6,9 @@
 [![Neueste Release](https://img.shields.io/github/v/release/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut?label=Release)](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut/releases/latest)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-blue.svg)](LICENSE)
 
-[Öffentliches Repository](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut) · [Changelog](CHANGELOG.md) · Lizenz: [MIT](LICENSE)
+[Live-Webseite](https://freakitout.github.io/Guild-Wars-2-Tool-by-FreakItOut/) · [Öffentliches Repository](https://github.com/FreakItOut/Guild-Wars-2-Tool-by-FreakItOut) · [Changelog](CHANGELOG.md) · Lizenz: [MIT](LICENSE)
+
+[Mitmachen](CONTRIBUTING.md) · [Sicherheitslücke privat melden](SECURITY.md)
 
 Ein Windows-Werkzeug für **Guild Wars 2**, das mehrere Konten verwaltet,
 startet und überwacht — mit eingebauten Webseiten, Benachrichtigungen
@@ -828,6 +830,20 @@ npm run check
   Ergebnis in die Step-Zusammenfassung. Kein Auto-Fix, kein Push.
 - **Drittanbieter-Hinweise**: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
   wird über `build.files` in das Paket aufgenommen.
+
+### Herkunft der Release-Dateien
+
+Der Release-Workflow erstellt nach dem Build für `dist/*.exe`, `dist/*.zip`
+und `dist/*.blockmap` GitHub-Build-Provenance-Attestations. Damit lässt sich
+prüfen, ob eine Datei aus dem Release-Workflow dieses Repositories stammt:
+
+```bash
+gh attestation verify "<datei>" --repo FreakItOut/Guild-Wars-2-Tool-by-FreakItOut
+```
+
+Dafür wird die aktuelle GitHub CLI mit Anmeldung benötigt. Die Attestation
+ersetzt weder den Abgleich mit `SHA256SUMS.txt` noch eine Codesignatur; sie
+belegt die Herkunft des Build-Artefakts.
 
 ### Signierung
 

@@ -24,7 +24,7 @@ const ziel = path.join(jsOrdner, 'symbole.js');
 // Die Reihenfolge ist wichtig (siehe index.html).
 const DATEIEN = [
   'gemeinsam.js', 'i18n.js', 'core.js', 'accounts.js', 'setup.js',
-  'settings.js', 'browsers.js', 'uebersicht.js', 'alerts.js', 'addons.js',
+  'settings.js', 'browsers.js', 'backup-logik.js', 'uebersicht.js', 'alerts.js', 'addons.js',
   'befehlspalette.js', 'eventtimer-logik.js', 'eventtimer.js',
   'shortcuts.js', 'start.js', 'app.js', 'tabbar.js', 'boot-theme.js',
   'passwort-logik.js', 'lock-logik.js', 'lock.js', 'web-sitzung.js', 'web-navigation.js',

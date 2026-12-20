@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const { tMain } = require('../i18n');
 const log = require('../logging');
+const vaultModul = require('../vault');
 
 /**
  * Das Modul registrieren.
@@ -219,8 +220,12 @@ function registriere(g) {
     try { gleicheProfileNamen(cfg); }  catch (e) { log.trotz(e, 'config.speichern'); }
 
     // Der Inhalt wird nur einmal berechnet - er wird fuer die Datei
-    // und fuer den Vergleich mit der Sicherung gebraucht.
-    const inhalt = JSON.stringify(cfg, null, 2);
+    // und fuer den Vergleich mit der Sicherung gebraucht. Bei aktivem
+    // Schloss werden Geheimnisse nur im Vault (bzw. Overlay) gehalten
+    // und nie im Klartext oder als safeStorage-Blob geschrieben.
+    let zumSchreiben = cfg;
+    try { zumSchreiben = vaultModul.vorbereitenSpeichern(cfg); } catch (e) { log.trotz(e, 'vault.speichern'); }
+    const inhalt = JSON.stringify(zumSchreiben, null, 2);
 
     // Sicherung der vorherigen Config. Nur wenn sie lesbar ist - eine
     // kaputte Sicherung hilft niemandem, und beim Start wird sie als

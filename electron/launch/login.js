@@ -106,6 +106,7 @@ function registriere(zustand) {
         // Wichtig: der Status "laeuft" wird erst gesetzt, wenn der
         // Klick wirklich geklappt hat (siehe unten).
         if (res.ok) {
+          try { if (zustand.neustartPlaner) zustand.neustartPlaner.zuruecksetzen(accountId); } catch (e) { /* egal */ }
           try { statusToRenderer(accountId, 'running', { pid: pidNum }); } catch (e) { /* das Fenster kann schon weg sein */ }
           // Wichtig: der Klick ist AUSGEFUEHRT - das ist nicht dasselbe
           // wie eine erfolgreiche Anmeldung. Der Klick kann den

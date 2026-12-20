@@ -43,6 +43,16 @@ app.whenReady().then(async () => {
     // Der Dunkelmodus der Webseiten ist Standard (die Test-Config
     // enthaelt den Schluessel nicht - der Standardwert muss greifen).
     r.dunkelStandard = (document.getElementById('setDarkWeb') || {}).checked === true;
+    // Runde 2: neue Felder und Hinweise sind vorhanden.
+    r.neuFelderDa = ['setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload',
+      'setUpdateGeladen', 'setBackupMaxAgeDays', 'setBackupMaxTotalMb',
+      'setBackupWarnDays', 'btnBackupExport', 'setBackupExportInfo']
+      .filter(id => !document.getElementById(id));
+    r.autoUpdateDa = !!document.getElementById('setUpdateAutoDownload');
+    r.crashDa = !!document.getElementById('setCrashRestart');
+    const lockStatusEl = document.getElementById('setLockStatus');
+    r.lockVaultHinweis = !!(lockStatusEl && lockStatusEl.closest('.sec')
+      && /vault/i.test(lockStatusEl.closest('.sec').textContent || ''));
 
     // 1. Die Abschnitte und ihre Reihenfolge.
     const abschnitte = Array.from(modal.querySelectorAll('.sec')).map(s => {
@@ -106,9 +116,12 @@ app.whenReady().then(async () => {
       'btnUpdateDownload', 'btnUpdateInstall', 'btnUpdateReleases',
       'setAutostart', 'setStartMinimized', 'setGlobalHotkeys', 'setWebRestoreTabs',
       'setUpdateChannel', 'btnUpdateSkip', 'btnUpdateRollback',
-      'setBackupScheduleEnabled', 'setBackupScheduleDays', 'btnBackupSelftest',
+      'setBackupScheduleEnabled', 'setBackupScheduleDays',
+      'setBackupMaxAgeDays', 'setBackupMaxTotalMb', 'setBackupWarnDays',
+      'btnBackupExport', 'setBackupExportInfo', 'btnBackupSelftest',
       'btnVollExport', 'btnVollImport', 'setLockStatus', 'setLockTimeout',
-      'btnLockSetzen', 'btnLockAus', 'btnLockJetzt', 'btnLizenz'];
+      'btnLockSetzen', 'btnLockAus', 'btnLockJetzt', 'btnLizenz',
+      'setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload', 'setUpdateGeladen'];
     r.fehlend = noetig.filter(id => !document.getElementById(id));
 
     // 5. Die Abschnitte: die wichtigen Dinge muessen im richtigen
@@ -176,6 +189,10 @@ app.whenReady().then(async () => {
 
   const ok = out.unsichtbar.length === 0
     && out.dunkelStandard === true
+    && out.neuFelderDa.length === 0
+    && out.autoUpdateDa === true
+    && out.crashDa === true
+    && out.lockVaultHinweis === true
     && out.doppelt.length === 0
     && out.fehlend.length === 0
     && out.ueberragend.length === 0

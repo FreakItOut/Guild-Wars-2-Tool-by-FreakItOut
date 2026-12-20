@@ -48,6 +48,7 @@ async function ladeSicherheitsStatus() {
     status = {
       eingerichtet: !!cfg.lockEnabled,
       timeoutMinuten: cfg.lockTimeoutMinutes,
+      entsperrt: true,
     };
   }
   sicherheitStatusAnzeigen(status);
@@ -130,7 +131,18 @@ async function sicherheitSperreDeaktivieren() {
 function sicherheitJetztSperren() {
   const sel = document.getElementById('setLockTimeout');
   const min = Number(sel ? sel.value : 15);
-  if (typeof jetztSperren === 'function') jetztSperren(min);
+  if (typeof jetztSperren === 'function') {
+    jetztSperren(min);
+    return;
+  }
+  // Rueckfall, falls die Sperr-Logik noch nicht bereit ist: der
+  // Hauptprozess muss trotzdem sofort sperren.
+  if (typeof window !== 'undefined' && window.api && typeof window.api.lockSperren === 'function') {
+    try {
+      const r = window.api.lockSperren();
+      if (r && typeof r.catch === 'function') r.catch(e => logError('settings.dialog', e));
+    } catch (e) { logError('settings.dialog', e); }
+  }
 }
 
 async function oeffneLizenzDialog() {

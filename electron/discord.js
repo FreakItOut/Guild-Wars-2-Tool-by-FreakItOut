@@ -85,6 +85,10 @@ function sende(text, override, versuch) {
 // Nur senden, wenn der Nutzer es eingeschaltet hat.
 function sendeWennAktiv(text) {
   try {
+    if (require('./vault').istGesperrt()) {
+      log.logHinweis('discord', 'Discord-Meldung unterdrueckt (gesperrt)');
+      return Promise.resolve({ ok: false, grund: 'gesperrt' });
+    }
     const cfg = loadConfig();
     if (!cfg || !cfg.discordNotify) return Promise.resolve({ ok: false, grund: 'aus' });
   } catch (e) {

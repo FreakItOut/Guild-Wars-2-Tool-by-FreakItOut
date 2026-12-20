@@ -14,7 +14,7 @@ const { tMain } = require('./i18n');
 const api = require('./api');
 
 const API = 'https://api.guildwars2.com/v2';
-const MAX_VERLAUF = 30;
+const MAX_VERLAUF = 1008;
 const MELDE_ABSTAND_MS = 60 * 1000;
 
 // Letzte Meldezeit je Alarm (gegen Spam, nicht in der Config).
@@ -253,9 +253,12 @@ async function pruefe() {
     return { ok: false, fehler: e.message, geprueft: 0, treffer: 0 };
   }
   let melden = true;
+  let rearmProzent = 1;
   try {
     const cfg = loadConfig();
     melden = cfg.notifyEnabled !== false && !inQuietHours(cfg);
+    const roh = Number(cfg.alertRearmPercent);
+    rearmProzent = Number.isFinite(roh) ? Math.max(0, roh) : 1;
   } catch (e) { /* dann melden */ }
   const jetzt = Date.now();
   let treffer = 0;
@@ -266,14 +269,24 @@ async function pruefe() {
     const neueStufen = [];
     const stufen = a.stufen.map((s, idx) => {
       const r = trifftZu(s, p);
-      if (!r.treffer) {
-        return { ...s, benachrichtigt: false };
+      if (r.treffer) {
+        irgendeinTreffer = true;
+        if (!s.benachrichtigt) neueStufen.push({ idx, stufe: s, preis: r.preis });
+        return { ...s };
       }
-      irgendeinTreffer = true;
-      if (!s.benachrichtigt) neueStufen.push({ idx, stufe: s, preis: r.preis });
-      return { ...s };
+      // Bedingung nicht (mehr) erfuellt. Ohne Wiedervorwarnung (0) wird
+      // sofort wieder scharf; mit Prozentwert erst, wenn der Preis
+      // deutlich zurueckgelaufen ist.
+      if (!s.benachrichtigt) return { ...s, benachrichtigt: false };
+      if (rearmProzent <= 0) return { ...s, benachrichtigt: false };
+      if (!r.preis) return { ...s };
+      const schwelle = s.richtung === 'above'
+        ? s.ziel * (1 - rearmProzent / 100)
+        : s.ziel * (1 + rearmProzent / 100);
+      const zurueck = s.richtung === 'above' ? r.preis <= schwelle : r.preis >= schwelle;
+      return { ...s, benachrichtigt: zurueck ? false : true };
     });
-    // Verlauf: aktueller niedrigster Verkaufspreis (Kupfer), max. 30.
+    // Verlauf: aktueller niedrigster Verkaufspreis (Kupfer), max. 1008.
     let verlauf = Array.isArray(a.verlauf) ? a.verlauf.slice() : [];
     const aktuellerPreis = p ? (Number(p.kauf) || Number(p.verkauf) || 0) : 0;
     if (p && aktuellerPreis > 0) {

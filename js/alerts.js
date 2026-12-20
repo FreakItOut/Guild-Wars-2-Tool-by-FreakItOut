@@ -26,6 +26,16 @@ function preisalarmKarte() {
     pruefen: 'alerts.checkNow',
     zweite: 'alerts.secondLabel',
     zweitePlatzhalter: 'alerts.secondTargetPlaceholder',
+    zeitraum: 'alerts.rangeLabel',
+    zeit24: 'alerts.range24',
+    zeit7: 'alerts.range7d',
+    rearm: 'alerts.rearmLabel',
+    rearmAus: 'alerts.rearmOff',
+    rearm05: 'alerts.rearm05',
+    rearm1: 'alerts.rearm1',
+    rearm2: 'alerts.rearm2',
+    rearm5: 'alerts.rearm5',
+    rearmHinweis: 'alerts.rearmHint',
   };
   karte.innerHTML = ''
     + '<div class="section-head">'
@@ -49,6 +59,23 @@ function preisalarmKarte() {
     + '    <option value="above" data-i18n="' + K.steigen + '">Verkaufen, wenn der Preis steigt</option>'
     + '  </select>'
     + '</div>'
+    + '<div class="row alert-form alert-form-options">'
+    + '  <div class="alert-range" role="group" aria-label="Zeitraum des Verlaufs" data-i18n-aria-label="' + K.zeitraum + '">'
+    + '    <span class="muted small" data-i18n="' + K.zeitraum + '">Zeitraum des Verlaufs</span>'
+    + '    <button id="btnAlertRange24" type="button" class="btn btn-sm alert-range-btn" data-alert-range="24h" aria-pressed="true" data-i18n="' + K.zeit24 + '" title="24 h" data-i18n-title="' + K.zeit24 + '">24 h</button>'
+    + '    <button id="btnAlertRange7d" type="button" class="btn btn-sm alert-range-btn" data-alert-range="7d" aria-pressed="false" data-i18n="' + K.zeit7 + '" title="7 Tage" data-i18n-title="' + K.zeit7 + '">7 Tage</button>'
+    + '  </div>'
+    + '  <label class="alert-rearm"><span data-i18n="' + K.rearm + '">Wiedervorwarnung</span>'
+    + '    <select id="alertRearm" class="btn btn-sm" aria-label="Wiedervorwarnung" data-i18n-aria-label="' + K.rearm + '" title="Wiedervorwarnung" data-i18n-title="' + K.rearm + '">'
+    + '      <option value="0" data-i18n="' + K.rearmAus + '">0 % (aus/sofort)</option>'
+    + '      <option value="0.5" data-i18n="' + K.rearm05 + '">0,5 %</option>'
+    + '      <option value="1" selected data-i18n="' + K.rearm1 + '">1 %</option>'
+    + '      <option value="2" data-i18n="' + K.rearm2 + '">2 %</option>'
+    + '      <option value="5" data-i18n="' + K.rearm5 + '">5 %</option>'
+    + '    </select>'
+    + '  </label>'
+    + '</div>'
+    + '<span id="alertRearmHint" class="muted small" data-i18n="' + K.rearmHinweis + '">Erneut melden, wenn sich der Preis um 1 % von der Schwelle entfernt hat.</span>'
     + '<span id="alertInfo" class="muted small" aria-live="polite"></span>'
     + '<div id="alertListe" class="alert-list"></div>';
   return karte;
@@ -235,11 +262,47 @@ function goldZuKupfer(text) {
   return Math.round(n * 10000);
 }
 
-// Inline-Sparkline aus dem Preisverlauf (Kupfer, max. 30 Punkte).
+// Zeitfenster der Sparkline: 24 Stunden oder 7 Tage, hoechstens 1008 Punkte.
+const ALARM_FENSTER = { '24h': 24 * 60 * 60 * 1000, '7d': 7 * 24 * 60 * 60 * 1000 };
+const ALARM_MAX_VERLAUF = 1008;
+const ALARM_REARM_WERTE = [0, 0.5, 1, 2, 5];
+let _alarmFenster = '24h';
+let _alarmRearm = 1;
+
+function alarmFensterMs(fenster) {
+  return ALARM_FENSTER[fenster] || ALARM_FENSTER['24h'];
+}
+
+// Nur Eintraege aus verlauf, deren Zeitpunkt im gewaehlten Fenster liegt.
+function alarmVerlaufFiltern(verlauf, fenster, jetztMs) {
+  const liste = Array.isArray(verlauf) ? verlauf : [];
+  const jetzt = Number.isFinite(Number(jetztMs)) ? Number(jetztMs) : Date.now();
+  const grenze = jetzt - alarmFensterMs(fenster || _alarmFenster);
+  const gefiltert = liste.filter(p => {
+    const zeit = Number(p && p.t);
+    const preis = Number(p && p.preis);
+    return Number.isFinite(zeit) && zeit >= grenze && Number.isFinite(preis) && preis >= 0;
+  });
+  return gefiltert.slice(-ALARM_MAX_VERLAUF);
+}
+
+function alarmRearmNormalisieren(wert) {
+  if (wert === undefined || wert === null || String(wert).trim() === '') return 1;
+  const n = Number(wert);
+  return ALARM_REARM_WERTE.includes(n) ? n : 1;
+}
+
+function alarmZahlText(wert) {
+  const s = String(wert);
+  const en = (typeof currentLang === 'string' && currentLang === 'en')
+    || (typeof spracheIstEn === 'function' && spracheIstEn());
+  return en ? s : s.replace('.', ',');
+}
+
+// Inline-Sparkline aus dem Preisverlauf (Kupfer, gefiltert nach Zeitfenster).
 // Die Farbe kommt per CSS (.alert-spark) aus dem Theme-Akzent.
-function alarmSparkline(verlauf) {
-  const roh = Array.isArray(verlauf) ? verlauf.slice(-30) : [];
-  const werte = roh.map(p => Number(p && p.preis)).filter(v => Number.isFinite(v) && v >= 0);
+function alarmSparkline(verlauf, fenster, jetztMs) {
+  const werte = alarmVerlaufFiltern(verlauf, fenster, jetztMs).map(p => Number(p.preis));
   if (!werte.length) return '';
   const breite = 72;
   const hoehe = 22;
@@ -264,9 +327,8 @@ function alarmSparkline(verlauf) {
     + '</svg>';
 }
 
-function alarmVerlaufText(verlauf) {
-  const roh = Array.isArray(verlauf) ? verlauf.slice(-30) : [];
-  const werte = roh.map(p => Number(p && p.preis)).filter(v => Number.isFinite(v) && v >= 0);
+function alarmVerlaufText(verlauf, fenster, jetztMs) {
+  const werte = alarmVerlaufFiltern(verlauf, fenster, jetztMs).map(p => Number(p.preis));
   if (!werte.length) return t('alerts.historyNone');
   const anzeige = (k) => (typeof goldAnzeige === 'function') ? goldAnzeige(k) : (Math.round(k) + ' K');
   const text = werte.length === 1
@@ -302,9 +364,56 @@ function alarmZeitText(wert) {
   } catch (e) { return d.toISOString().slice(11, 16); }
 }
 
+function alarmFensterButtonsAktualisieren() {
+  const b24 = document.getElementById('btnAlertRange24');
+  const b7 = document.getElementById('btnAlertRange7d');
+  if (b24) b24.setAttribute('aria-pressed', _alarmFenster === '24h' ? 'true' : 'false');
+  if (b7) b7.setAttribute('aria-pressed', _alarmFenster === '7d' ? 'true' : 'false');
+}
+
+function alarmRearmHintAktualisieren() {
+  const hint = document.getElementById('alertRearmHint');
+  if (!hint) return;
+  const wert = alarmRearmNormalisieren(_alarmRearm);
+  hint.textContent = wert === 0
+    ? t('alerts.rearmHintOff')
+    : t('alerts.rearmHint').replace('{percent}', alarmZahlText(wert));
+}
+
+function alarmRearmFeldSetzen() {
+  const sel = document.getElementById('alertRearm');
+  const cfg = (typeof config !== 'undefined' && config) ? config : {};
+  const wert = alarmRearmNormalisieren(cfg.alertRearmPercent);
+  _alarmRearm = wert;
+  if (sel) sel.value = String(wert);
+  alarmRearmHintAktualisieren();
+}
+
+async function alarmRearmSpeichern(wert) {
+  const norm = alarmRearmNormalisieren(wert);
+  _alarmRearm = norm;
+  const sel = document.getElementById('alertRearm');
+  if (sel) sel.value = String(norm);
+  alarmRearmHintAktualisieren();
+  try {
+    if (typeof window !== 'undefined' && window.api && typeof window.api.setConfig === 'function') {
+      const neu = await window.api.setConfig({ alertRearmPercent: norm });
+      if (typeof config !== 'undefined') {
+        config = Object.assign({}, (config || {}), neu || {}, { alertRearmPercent: norm });
+      }
+      const info = document.getElementById('alertInfo');
+      if (info) info.textContent = t('alerts.rearmSaved');
+    }
+  } catch (e) {
+    logError('alerts.karte', e);
+  }
+  return norm;
+}
+
 async function ladePreisalarme() {
   const liste = document.getElementById('alertListe');
   if (!liste) return;
+  alarmFensterButtonsAktualisieren();
   liste.innerHTML = '<span class="muted small">' + esc(t('alerts.loading')) + '</span>';
   let r = null;
   try {
@@ -322,8 +431,8 @@ async function ladePreisalarme() {
   }
   liste.innerHTML = r.alarme.map(a => {
     const preis = a.richtung === 'above' ? a.verkaufText : a.kaufText;
-    const spark = alarmSparkline(a.verlauf);
-    const verlaufText = alarmVerlaufText(a.verlauf);
+    const spark = alarmSparkline(a.verlauf, _alarmFenster);
+    const verlaufText = alarmVerlaufText(a.verlauf, _alarmFenster);
     const stumm = Number(a.stummBis) > Date.now()
       ? '<span class="alert-snoozed muted small">' + esc(t('alerts.snoozedUntil').replace('{time}', alarmZeitText(a.stummBis))) + '</span>'
       : '';
@@ -331,7 +440,7 @@ async function ladePreisalarme() {
       + '  <div class="alert-main">'
       + '    <strong>' + esc(a.name) + '</strong>'
       + '    <span class="muted small">' + esc(t('alerts.current')) + ': ' + esc(preis || '–') + '</span>'
-      + (spark ? '    <span class="alert-spark-text muted small">' + esc(verlaufText) + '</span>' : '')
+      + '    <span class="alert-spark-text muted small">' + esc(verlaufText) + '</span>'
       + stumm
       + '  </div>'
       + '  <div class="alert-stufen">' + alarmStufenHtml(a) + '</div>'
@@ -387,6 +496,24 @@ async function alarmHinzufuegen() {
 function initPreisalarme() {
   const karte = document.getElementById('alertListe');
   if (!karte) return;
+  alarmFensterButtonsAktualisieren();
+  const alarmKarte = document.getElementById('alertKarte');
+  if (alarmKarte && !alarmKarte.dataset.gebunden) {
+    alarmKarte.dataset.gebunden = '1';
+    alarmKarte.addEventListener('click', (e) => {
+      const knopf = e.target && e.target.closest ? e.target.closest('[data-alert-range]') : null;
+      if (!knopf) return;
+      _alarmFenster = knopf.dataset.alertRange === '7d' ? '7d' : '24h';
+      alarmFensterButtonsAktualisieren();
+      ladePreisalarme();
+    });
+  }
+  const rearmFeld = document.getElementById('alertRearm');
+  alarmRearmFeldSetzen();
+  if (rearmFeld && !rearmFeld.dataset.gebunden) {
+    rearmFeld.dataset.gebunden = '1';
+    rearmFeld.addEventListener('change', () => { alarmRearmSpeichern(rearmFeld.value); });
+  }
   const hinzu = document.getElementById('btnAlertAdd');
   if (hinzu && !hinzu.dataset.gebunden) {
     hinzu.dataset.gebunden = '1';
@@ -444,4 +571,10 @@ function initPreisalarme() {
   tpRechnen();
   initItemSuche();
   ladePreisalarme();
+}
+
+if (typeof window !== 'undefined') {
+  /* __exportiert */
+  window.alarmFensterButtonsAktualisieren = alarmFensterButtonsAktualisieren;
+  window.alarmRearmHintAktualisieren = alarmRearmHintAktualisieren;
 }

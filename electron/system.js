@@ -8,6 +8,12 @@ const log = require('./logging');
 
 let _ctx = null;
 
+// Ist der Hauptprozess gerade gesperrt? Dann duerfen Hotkeys, CLI und
+// Tray keinen Login starten.
+function istGesperrt() {
+  try { return require('./vault').istGesperrt(); } catch (e) { return false; }
+}
+
 function autostartOptionen(cfg, env, execPath) {
   const umgebung = env || process.env || {};
   const exe = umgebung.PORTABLE_EXECUTABLE_FILE || execPath || process.execPath;
@@ -143,7 +149,10 @@ function registriereHotkeys(ctx, opts) {
     const konto = konten[i];
     try {
       const ok = gs.register(taste, () => {
-        try { if (typeof quelle.kontoUmschalten === 'function') quelle.kontoUmschalten(konto.id); } catch (e) { log.trotz(e, 'system.hotkey'); }
+        try {
+          if (istGesperrt()) { log.logHinweis('system.hotkey', 'Hotkey ignoriert: gesperrt'); return; }
+          if (typeof quelle.kontoUmschalten === 'function') quelle.kontoUmschalten(konto.id);
+        } catch (e) { log.trotz(e, 'system.hotkey'); }
       });
       if (ok) { anzahl++; registriert.push({ taste, id: konto.id }); }
       else log.logHinweis('system.hotkey', 'Hotkey bereits belegt: ' + taste);
@@ -166,6 +175,10 @@ function starteKontoAusArgumenten(argv, ctx) {
   } catch (e) {
     log.trotz(e, 'system.startkonto');
     return { ok: false, fehler: e.message };
+  }
+  if (istGesperrt()) {
+    log.logHinweis('system.startkonto', 'Start per Argument ignoriert: gesperrt');
+    return { ok: false, grund: 'gesperrt' };
   }
   const konto = findeKonto(cfg, wunsch);
   if (!konto) {

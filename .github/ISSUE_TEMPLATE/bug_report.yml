@@ -1,0 +1,85 @@
+name: Fehlerbericht
+description: Einen nachvollziehbaren Fehler im Guild Wars 2 Tool melden
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für deine Mithilfe. Bitte entferne vor dem Absenden alle Passwörter, API-Schlüssel, Discord-Webhooks und anderen privaten Daten aus Texten, Screenshots und Dateien. Lade niemals `Local.dat`, Kontosicherungen oder vollständige Exporte hoch.
+  - type: textarea
+    id: description
+    attributes:
+      label: Was ist passiert?
+      description: Beschreibe das Problem kurz und nenne den betroffenen Bereich der App.
+      placeholder: Beim Start eines Kontos ...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Schritte zur Reproduktion
+      description: Nenne die kleinstmögliche Schrittfolge, mit der sich der Fehler nachstellen lässt.
+      placeholder: |
+        1. Einstellungen öffnen
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Erwartetes Verhalten
+      description: Was hätte stattdessen passieren sollen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Tatsächliches Verhalten
+      description: Was ist stattdessen passiert? Gib Fehlermeldungen möglichst im Wortlaut an.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version der App
+      description: Die Version steht in der Kopfzeile unter dem Titel beziehungsweise in den Einstellungen.
+      placeholder: z. B. 1.2.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows-Version
+      description: Nenne Windows-Version und Build, etwa aus `winver`.
+      placeholder: z. B. Windows 11 24H2, Build 26100
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installationsart
+      options:
+        - Portable EXE
+        - Setup / installierte Version
+        - Entwicklungsstart über npm
+        - Andere / unbekannt
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Protokoll oder Diagnose
+      description: Unter Info & Diagnose kannst du einen Diagnosebericht erzeugen. Geheimnisse werden dort redigiert; prüfe den Bericht trotzdem vor dem Hochladen und entferne private Pfade oder sonstige Angaben, die du nicht teilen möchtest.
+      placeholder: Relevante, bereits geprüfte und redigierte Auszüge aus dem Diagnosebericht
+    validations:
+      required: false
+  - type: checkboxes
+    id: secrets
+    attributes:
+      label: Prüfung auf sensible Daten
+      options:
+        - label: Ich habe alle Angaben und Anhänge auf Passwörter, API-Schlüssel, Webhooks, `Local.dat` und andere sensible Daten geprüft.
+          required: true

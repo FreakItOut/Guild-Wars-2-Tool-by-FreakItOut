@@ -46,6 +46,7 @@ async function frischeGw2Pids(maxAlterMs = 15000) {
 // gemeldet. Eine alte PID aus der Config kann zu einem fremden
 // Prozess gehoeren - das wuerde im Menue falsch angezeigt.
 function trayKonten(ctx) {
+  if (istGesperrt()) return [];
   let cfg = { accounts: [] };
   try { cfg = ctx.loadConfig(); } catch (e) { return []; }
   const laufend = new Set(_statusCache.pids);
@@ -65,27 +66,49 @@ function trayKonten(ctx) {
   return out;
 }
 
+function istGesperrt() {
+  try { return require('./vault').istGesperrt(); } catch (e) { return false; }
+}
+
 // Tooltip-Text fuer das Tray-Icon.
 // tMain wird benutzt, wenn die Schluessel existieren; sonst gilt der
 // deutsche Fallback.
-function tooltipText(konten, t) {
+function tooltipText(konten, t, gesperrt) {
   const tfn = typeof t === 'function' ? t : tMain;
   const basis = 'Guild Wars 2 Tool by FreakItOut';
-  const laufend = (Array.isArray(konten) ? konten : [])
-    .filter(k => k && k.running && k.name)
-    .map(k => String(k.name));
   const hole = (key) => {
     try {
       const wert = tfn(key);
       return wert && wert !== key ? String(wert) : '';
     } catch (e) { return ''; }
   };
+  const gelockt = typeof gesperrt === 'boolean' ? gesperrt : istGesperrt();
+  if (gelockt) {
+    let uebersetzt = '';
+    try {
+      const wert = tfn === tMain ? tMain('tray.tooltipLocked') : tfn('tray.tooltipLocked');
+      if (wert && wert !== 'tray.tooltipLocked') uebersetzt = String(wert);
+    } catch (e) { uebersetzt = ''; }
+    return uebersetzt || hole('tray.tooltipLocked') || (basis + ' \u2013 gesperrt');
+  }
+  const laufend = (Array.isArray(konten) ? konten : [])
+    .filter(k => k && k.running && k.name)
+    .map(k => String(k.name));
   if (laufend.length) {
-    const vorlage = hole('tray.tooltipRunning')
-      || (basis + ' \u2013 laufend: {konten}');
+    let vorlage = '';
+    try {
+      const wert = tfn === tMain ? tMain('tray.tooltipRunning') : tfn('tray.tooltipRunning');
+      if (wert && wert !== 'tray.tooltipRunning') vorlage = String(wert);
+    } catch (e) { vorlage = ''; }
+    if (!vorlage) vorlage = hole('tray.tooltipRunning') || (basis + ' \u2013 laufend: {konten}');
     return vorlage.replace('{konten}', laufend.join(', '));
   }
-  return hole('tray.tooltipNone') || (basis + ' \u2013 kein Konto laeuft');
+  let text = '';
+  try {
+    const wert = tfn === tMain ? tMain('tray.tooltipNone') : tfn('tray.tooltipNone');
+    if (wert && wert !== 'tray.tooltipNone') text = String(wert);
+  } catch (e) { text = ''; }
+  return text || hole('tray.tooltipNone') || (basis + ' \u2013 kein Konto laeuft');
 }
 
 // Erstellt das Tray-Icon. Gibt das Tray-Objekt zurueck (oder null,
@@ -134,6 +157,14 @@ function createTray(getWindow, aktionen, ctx) {
     // im Menue - vorher waren es feste deutsche Texte ohne Konten.
     const menueBauen = () => {
       const eintraege = [];
+      // Gesperrt: keine Kontonamen, keine Konten-Aktionen - nur Fenster
+      // anzeigen und beenden.
+      if (istGesperrt()) {
+        eintraege.push({ label: tMain('tray.show'), click: () => { fensterZeigen(); } });
+        eintraege.push({ type: 'separator' });
+        eintraege.push({ label: tMain('tray.quit'), click: () => { app.quit(); } });
+        return Menu.buildFromTemplate(eintraege);
+      }
       const a = aktionen && typeof aktionen === 'function' ? aktionen() : null;
 
       eintraege.push({ label: tMain('tray.show'), click: () => { fensterZeigen(); } });
@@ -208,13 +239,34 @@ function createTray(getWindow, aktionen, ctx) {
       const upd = (() => {
         try { return require('./update').verfuegbaresUpdate(); } catch (e) { return null; }
       })();
+      let cfgTray = {};
+      try {
+        if (ctx && typeof ctx.loadConfig === 'function') cfgTray = ctx.loadConfig() || {};
+      } catch (e) { cfgTray = {}; }
+      const downloadGeladen = !!(cfgTray && cfgTray.updateDownloaded && cfgTray.updateDownloaded.pfad);
       if (upd && upd.version) {
         eintraege.push({
           label: tMain('tray.updateAvailable').replace('{version}', upd.version),
           click: () => { try { shell.openExternal(upd.seite); }  catch (e) { log.trotz(e, 'tray.aktion'); } },
         });
-        eintraege.push({ type: 'separator' });
       }
+      if (downloadGeladen) {
+        let installText = '';
+        try {
+          const wert = tMain('tray.updateInstall');
+          if (wert && wert !== 'tray.updateInstall') installText = String(wert);
+        } catch (e) { installText = ''; }
+        eintraege.push({
+          label: installText || 'Update installieren',
+          click: () => {
+            try {
+              const r = require('./update').starteUpdateInstallation();
+              if (r && typeof r.catch === 'function') r.catch(e => log.trotz(e, 'tray.aktion'));
+            } catch (e) { log.trotz(e, 'tray.aktion'); }
+          },
+        });
+      }
+      if ((upd && upd.version) || downloadGeladen) eintraege.push({ type: 'separator' });
       eintraege.push({ label: tMain('tray.quit'), click: () => { app.quit(); } });
       return Menu.buildFromTemplate(eintraege);
     };
@@ -222,8 +274,9 @@ function createTray(getWindow, aktionen, ctx) {
     // Tooltip alle ~10 Sekunden aktualisieren.
     const tooltipSetzen = () => {
       try {
-        const a = aktionen && typeof aktionen === 'function' ? aktionen() : null;
-        appTray.setToolTip(tooltipText(a && a.konten));
+        const gelockt = istGesperrt();
+        const a = (!gelockt && aktionen && typeof aktionen === 'function') ? aktionen() : null;
+        appTray.setToolTip(tooltipText(a && a.konten, undefined, gelockt));
       } catch (e) { log.trotz(e, 'tray.tooltip'); }
     };
     tooltipSetzen();

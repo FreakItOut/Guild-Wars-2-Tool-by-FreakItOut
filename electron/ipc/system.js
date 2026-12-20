@@ -6,6 +6,7 @@ const path = require('path');
 const { ipcMain, dialog, app, safeStorage } = require('electron');
 const { loadConfig, saveConfig, dataDirPath } = require('../config');
 const schloss = require('../schloss');
+const vault = require('../vault');
 const voll = require('../volltransfer');
 const log = require('../logging');
 
@@ -48,10 +49,11 @@ function registriere(ctx) {
       const t = Number(cfg.lockTimeoutMinutes);
       return {
         eingerichtet: !!cfg.lockEnabled,
+        entsperrt: !vault.istGesperrt(),
         timeoutMinuten: Number.isFinite(t) && t > 0 ? t : 15,
       };
     } catch (e) {
-      return { eingerichtet: false, timeoutMinuten: 15 };
+      return { eingerichtet: false, entsperrt: true, timeoutMinuten: 15 };
     }
   });
 
@@ -60,14 +62,10 @@ function registriere(ctx) {
       const pw = String(passwort === undefined || passwort === null ? '' : passwort);
       if (schloss.passwortKurz(pw)) return { ok: false, fehler: 'passwort-kurz' };
       const cfg = loadConfig();
-      cfg.lockHash = schloss.hashePasswort(pw);
-      cfg.lockEnabled = true;
-      if (!Number(cfg.lockTimeoutMinutes)) cfg.lockTimeoutMinutes = 15;
+      const r = vault.einrichten(cfg, pw);
+      if (!r.ok) return r;
       saveConfig(cfg);
-      return {
-        ok: true,
-        status: { eingerichtet: true, timeoutMinuten: Number(cfg.lockTimeoutMinutes) || 15 },
-      };
+      return { ok: true, entsperrt: true, status: { ...r.status, entsperrt: true } };
     } catch (e) {
       return { ok: false, fehler: e.message };
     }
@@ -76,14 +74,10 @@ function registriere(ctx) {
   ipcMain.handle('lock:aendern', (_, alt, neu) => {
     try {
       const cfg = loadConfig();
-      if (!cfg.lockEnabled || !cfg.lockHash) return { ok: false, fehler: 'nicht-eingerichtet' };
-      if (!schloss.pruefePasswort(alt, cfg.lockHash)) return { ok: false, fehler: 'falsch' };
-      const pw = String(neu === undefined || neu === null ? '' : neu);
-      if (schloss.passwortKurz(pw)) return { ok: false, fehler: 'passwort-kurz' };
-      cfg.lockHash = schloss.hashePasswort(pw);
-      cfg.lockEnabled = true;
+      const r = vault.aendern(cfg, alt, neu);
+      if (!r.ok) return r;
       saveConfig(cfg);
-      return { ok: true };
+      return { ok: true, entsperrt: !vault.istGesperrt(), status: r.status };
     } catch (e) {
       return { ok: false, fehler: e.message };
     }
@@ -92,10 +86,8 @@ function registriere(ctx) {
   ipcMain.handle('lock:aus', (_, passwort) => {
     try {
       const cfg = loadConfig();
-      if (!cfg.lockEnabled || !cfg.lockHash) return { ok: false, fehler: 'nicht-eingerichtet' };
-      if (!schloss.pruefePasswort(passwort, cfg.lockHash)) return { ok: false, fehler: 'falsch' };
-      cfg.lockEnabled = false;
-      cfg.lockHash = '';
+      const r = vault.aus(cfg, passwort);
+      if (!r.ok) return r;
       saveConfig(cfg);
       return { ok: true };
     } catch (e) {
@@ -106,8 +98,17 @@ function registriere(ctx) {
   ipcMain.handle('lock:pruefen', (_, passwort) => {
     try {
       const cfg = loadConfig();
-      if (!cfg.lockEnabled || !cfg.lockHash) return { ok: false, fehler: 'nicht-eingerichtet' };
-      if (!schloss.pruefePasswort(passwort, cfg.lockHash)) return { ok: false, fehler: 'falsch' };
+      const r = vault.entsperren(cfg, passwort);
+      if (!r.ok) return r;
+      return { ok: true, entsperrt: true, status: { ...r.status, entsperrt: true } };
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
+
+  ipcMain.handle('lock:sperren', () => {
+    try {
+      vault.sperren();
       return { ok: true };
     } catch (e) {
       return { ok: false, fehler: e.message };
@@ -119,12 +120,13 @@ function registriere(ctx) {
   // ============================================================
   ipcMain.handle('vollExport:speichern', async (_, passwort) => {
     try {
+      if (vault.istGesperrt()) return { ok: false, fehler: 'gesperrt' };
       const pw = String(passwort === undefined || passwort === null ? '' : passwort);
       if (pw.length < 8) return { ok: false, fehler: 'passwort-kurz' };
       const cfg = loadConfig();
       let theme = null;
       try { theme = JSON.parse(fs.readFileSync(path.join(dataDirPath(), THEME_FILE), 'utf8')); } catch (e) { theme = null; }
-      const container = voll.exportiereContainer(cfg, theme, pw, safeStorage);
+      const container = voll.exportiereContainer(cfg, theme, pw, safeStorage || vault.holeSafeStorage());
       if (!container || container.typ !== voll.TYP) return container || { ok: false, fehler: 'fehler' };
       const w = mainWindow && mainWindow();
       const opt = {
@@ -156,8 +158,13 @@ function registriere(ctx) {
         return { ok: false, abgebrochen: true };
       }
       const roh = fs.readFileSync(auswahl.filePaths[0], 'utf8');
-      const r = voll.importiereContainer(roh, pw, safeStorage);
+      const r = voll.importiereContainer(roh, pw, safeStorage || vault.holeSafeStorage());
       if (!r || !r.ok) return r || { ok: false, fehler: 'format' };
+      // Ein Import darf nie aussperren: Schloss des Imports nicht uebernehmen.
+      r.config.lockEnabled = false;
+      r.config.lockHash = '';
+      r.config.vault = null;
+      vault.nachImport();
       saveConfig(r.config);
       if (r.theme) {
         try {
@@ -166,7 +173,7 @@ function registriere(ctx) {
       }
       try {
         const sys = require('../system');
-        if (sys.istAktiv()) sys.systemRefresh();
+        if (typeof sys.systemRefresh === 'function') sys.systemRefresh();
       } catch (e) { log.trotz(e, 'ipc.vollImport'); }
       return { ok: true, anzahlKonten: r.anzahlKonten };
     } catch (e) {

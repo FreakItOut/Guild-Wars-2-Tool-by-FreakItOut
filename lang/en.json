@@ -25,7 +25,9 @@
     "badFormat": "The file has an invalid format.",
     "notConfigured": "No lock is configured.",
     "unknownError": "Error: {error}",
-    "same": "The new password must differ from the current one."
+    "same": "The new password must differ from the current one.",
+    "gesperrt": "The app is locked. Please unlock it first.",
+    "vaultError": "The encrypted vault could not be opened."
   },
   "app": {
     "tagline": "Multiple accounts · Auto-login · Blish HUD · Websites",
@@ -130,7 +132,10 @@
     "lead5": "5 min",
     "lead10": "10 min",
     "lead15": "15 min",
-    "lead30": "30 min"
+    "lead30": "30 min",
+    "favMoveUp": "Move favorite up",
+    "favMoveDown": "Move favorite down",
+    "favDragTitle": "Drag to change the order of favorites"
   },
   "acc": {
     "search": "Search account …",
@@ -641,7 +646,27 @@
     "licenseHint": "License text and notices for used libraries and content.",
     "licenseLoading": "Loading license notices …",
     "licenseFailed": "Could not load license notices: {error}",
-    "dialogDescription": "All tool settings. Use the search to filter sections."
+    "dialogDescription": "All tool settings. Use the search to filter sections.",
+    "lockVaultHint": "With an active master password, saved credentials (passwords, API keys, Discord webhook) are stored encrypted in the vault and can only be used after unlocking.",
+    "lockBackgroundHint": "When the lock is active, background notifications related to accounts are paused; hotkeys, CLI and tray start only work after unlocking.",
+    "crashRestart": "Automatically restart after a crash (max. 2 attempts)",
+    "crashRestartHint": "Restarts the tool after an unexpected crash at most twice.",
+    "updateAutoDownload": "Download updates automatically in the background",
+    "updateAutoDownloadHint": "The update is downloaded in the background and installed on exit.",
+    "updateDownloadedReady": "Update downloaded – installs on exit or via button",
+    "updateReload": "Refresh update status",
+    "updateReloadDone": "Update status refreshed.",
+    "backupMaxAgeDays": "Keep backups at most (days, 0 = off)",
+    "backupMaxAgeDaysHint": "0 = unlimited. Older backups are deleted automatically.",
+    "backupMaxTotalMb": "Keep backups total at most (MB, 0 = off)",
+    "backupMaxTotalMbHint": "0 = unlimited. Oldest backups are removed first (100–100000 MB).",
+    "backupWarnDays": "Warn if last backup is older than (days, 0 = off)",
+    "backupWarnDaysHint": "Default 14 days. 0 = no warning.",
+    "backupLimitsInvalid": "Enter valid values for the retention limits (age: 0 or 1–365, size: 0 or 100–100000, warning: 0 or 1–365).",
+    "backupExport": "Export backup list",
+    "backupExportDone": "Exported {count} backups to {path}.",
+    "backupExportCanceled": "Backup list export canceled.",
+    "backupExportFailed": "Could not export backup list: {error}"
   },
   "btn": {
     "back": "Back",
@@ -988,7 +1013,9 @@
     "dataFolder": "Open data folder",
     "updateAvailable": "Update available: {version}",
     "tooltipRunning": "Guild Wars 2 Tool by FreakItOut – running: {konten}",
-    "tooltipNone": "Guild Wars 2 Tool by FreakItOut – no account running"
+    "tooltipNone": "Guild Wars 2 Tool by FreakItOut – no account running",
+    "tooltipLocked": "Guild Wars 2 Tool by FreakItOut – locked",
+    "updateInstall": "Install update"
   },
   "update": {
     "availableTitle": "Update available",
@@ -1081,7 +1108,12 @@
     "noKeyOne": "This account does not have an API key yet.",
     "openSettings": "Open settings",
     "error": "Could not load the overview.",
-    "account": "Account"
+    "account": "Account",
+    "backupToday": "Last backup: today · {count} backups",
+    "backupDays": "Last backup: {days} days ago · {count} backups",
+    "backupNone": "No backups yet – please create one in the settings.",
+    "backupDefekt": "Backup corrupted: {name}",
+    "backupOld": "Last backup is {days} days old – please create a new backup."
   },
   "palette": {
     "title": "Command palette (Ctrl+K)",
@@ -1136,7 +1168,19 @@
     "snoozed": "Alert muted for one hour.",
     "snoozedUntil": "muted until {time}",
     "history": "History: {text}",
-    "historyNone": "no history"
+    "historyNone": "No history yet",
+    "rangeLabel": "History range",
+    "range24": "24 h",
+    "range7d": "7 days",
+    "rearmLabel": "Re-alert",
+    "rearmOff": "0% (off/immediately)",
+    "rearm05": "0.5%",
+    "rearm1": "1%",
+    "rearm2": "2%",
+    "rearm5": "5%",
+    "rearmHint": "Alert again when the price has moved {percent}% away from the threshold.",
+    "rearmHintOff": "0% = alert again as soon as the threshold is reached again.",
+    "rearmSaved": "Re-alert setting saved."
   },
   "items": {
     "title": "Search items",
@@ -1201,6 +1245,8 @@
     "wrong": "Wrong password. Please try again.",
     "empty": "Please enter a password.",
     "tooShort": "The password is too short.",
-    "noSafeStorage": "Secure storage is not available."
+    "noSafeStorage": "Secure storage is not available.",
+    "gesperrt": "The app is locked. Please unlock it first.",
+    "vaultError": "The encrypted vault could not be opened."
   }
 }

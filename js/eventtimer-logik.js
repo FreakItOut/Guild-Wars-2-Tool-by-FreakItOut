@@ -138,6 +138,49 @@ function sortiereErweiterungen(a, b) {
   return ia - ib;
 }
 
+// Verschiebt einen Favoriten in der gespeicherten Reihenfolge um
+// delta Schritte (-1 = nach oben, +1 = nach unten). Liefert eine neue
+// Liste; ungueltige Schluessel oder Raender aendern nichts.
+function favoritenVerschieben(liste, key, delta) {
+  const arr = Array.isArray(liste) ? liste.map(String) : [];
+  const i = arr.indexOf(String(key || ''));
+  const schritt = Number(delta);
+  if (i < 0 || !Number.isInteger(schritt) || schritt === 0) return arr;
+  const j = i + schritt;
+  if (j < 0 || j >= arr.length) return arr;
+  const kopie = arr.slice();
+  const zw = kopie[i];
+  kopie[i] = kopie[j];
+  kopie[j] = zw;
+  return kopie;
+}
+
+// Setzt einen Favoriten an die Position eines anderen (Drag & Drop).
+function favoritenAnPositionSetzen(liste, quellKey, zielKey) {
+  const arr = Array.isArray(liste) ? liste.map(String) : [];
+  const von = arr.indexOf(String(quellKey || ''));
+  const nach = arr.indexOf(String(zielKey || ''));
+  if (von < 0 || nach < 0 || von === nach) return arr;
+  const kopie = arr.slice();
+  kopie.splice(von, 1);
+  kopie.splice(nach, 0, String(quellKey));
+  return kopie;
+}
+
+// Sortiert eine Ereignisliste nach der gespeicherten Favoriten-
+// Reihenfolge. Nicht enthaltene Favoriten behalten ihre relative
+// Reihenfolge am Ende.
+function favoritenReihenfolgeSortieren(ereignisse, favoriten) {
+  const liste = Array.isArray(ereignisse) ? ereignisse.slice() : [];
+  const folge = Array.isArray(favoriten) ? favoriten.map(String) : [];
+  const index = new Map();
+  folge.forEach((k, i) => { if (!index.has(k)) index.set(k, i); });
+  return liste
+    .map((ev, pos) => ({ ev, pos, idx: index.has(String(ev && ev.key)) ? index.get(String(ev.key)) : Number.MAX_SAFE_INTEGER }))
+    .sort((a, b) => (a.idx - b.idx) || (a.pos - b.pos))
+    .map(x => x.ev);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     EXP_REIHENFOLGE,
@@ -149,5 +192,8 @@ if (typeof module !== 'undefined' && module.exports) {
     sortiereErweiterungen,
     spawnMinuten,
     letzterSpawn,
+    favoritenVerschieben,
+    favoritenAnPositionSetzen,
+    favoritenReihenfolgeSortieren,
   };
 }

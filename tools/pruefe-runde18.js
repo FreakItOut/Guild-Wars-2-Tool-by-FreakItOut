@@ -50,6 +50,9 @@ app.whenReady().then(async () => {
     await warte(100);
     r.sucheSichtbar = secs.filter(s => !s.classList.contains('hidden')).length;
     r.discordSichtbar = !document.getElementById('setDiscordWebhook').closest('.sec').classList.contains('hidden');
+    // "Webhook" steht inzwischen auch im Vault-Hinweis des Sicherheits-
+    // Abschnitts ("Discord-Webhook"). Beide Abschnitte gehoeren sichtbar.
+    r.sicherheitSichtbar = !document.getElementById('setLockStatus').closest('.sec').classList.contains('hidden');
     r.diagVersteckt = document.getElementById('setDiagText').closest('.sec').classList.contains('hidden');
     r.suchInfo = (document.getElementById('setSearchInfo') || {}).textContent || '';
     suche.value = '';
@@ -95,7 +98,9 @@ app.whenReady().then(async () => {
     + ' / Version ' + out.diagVersion + ' / Pfade ' + out.diagPfade
     + ' / ohne Kontodaten ' + out.diagKeineKontodaten);
   console.log('Suche:           ' + out.sucheSichtbar + ' von ' + out.abschnitte
-    + ' sichtbar, Discord ' + out.discordSichtbar + ', Diagnose versteckt ' + out.diagVersteckt);
+    + ' sichtbar, Discord ' + out.discordSichtbar
+    + ', Sicherheit ' + out.sicherheitSichtbar
+    + ', Diagnose versteckt ' + out.diagVersteckt);
   console.log('Suchinfo:        ' + out.suchInfo);
   console.log('Nach dem Leeren: ' + out.alleWiederDa + ' Abschnitte');
   console.log('Aria:            Palette "' + out.ariaPalette + '", Theme "' + out.ariaTheme + '"');
@@ -107,7 +112,7 @@ app.whenReady().then(async () => {
   console.log('Notify:          ' + out.notifyEnabled + ' / Ton ' + out.notifySound);
 
   const ok = out.diagDa && out.diagVersion && out.diagPfade && out.diagKeineKontodaten
-    && out.sucheSichtbar === 1 && out.discordSichtbar && out.diagVersteckt
+    && out.sucheSichtbar === 2 && out.discordSichtbar && out.sicherheitSichtbar && out.diagVersteckt
     && out.alleWiederDa === out.abschnitte
     && !!out.ariaPalette && !!out.ariaTheme
     && out.liveLog === 'polite' && out.liveStatus === 'polite'

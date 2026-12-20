@@ -264,6 +264,47 @@ async function toggleEvFavorit(key) {
   } catch (e) { logError('eventtimer.plan', e); }
 }
 
+// Neue Favoriten-Reihenfolge speichern (Array-Reihenfolge = Anzeige).
+async function speichereEvFavoritenReihenfolge(liste) {
+  const neu = Array.isArray(liste) ? liste.map(String).slice(0, 100) : [];
+  try {
+    if (typeof window === 'undefined' || !window.api || typeof window.api.setConfig !== 'function') return false;
+    const gespeichert = await window.api.setConfig({ eventFavorites: neu });
+    config = Object.assign({}, (typeof config !== 'undefined' && config) ? config : {}, gespeichert || {}, {
+      eventFavorites: neu,
+    });
+    zeichneEventliste();
+    return true;
+  } catch (e) {
+    // Fehler bleiben still: die Liste zeigt die bisherige Reihenfolge.
+    logError('eventtimer.plan', e);
+    return false;
+  }
+}
+
+async function verschiebeEvFavorit(key, delta) {
+  const k = String(key || '');
+  if (!k) return false;
+  const liste = evFavoriten().map(String);
+  const neu = (typeof favoritenVerschieben === 'function')
+    ? favoritenVerschieben(liste, k, delta)
+    : liste;
+  if (neu.length === liste.length && neu.every((v, i) => v === liste[i])) return false;
+  return speichereEvFavoritenReihenfolge(neu);
+}
+
+async function verschiebeEvFavoritAuf(quellKey, zielKey) {
+  const quelle = String(quellKey || '');
+  const ziel = String(zielKey || '');
+  if (!quelle || !ziel || quelle === ziel) return false;
+  const liste = evFavoriten().map(String);
+  const neu = (typeof favoritenAnPositionSetzen === 'function')
+    ? favoritenAnPositionSetzen(liste, quelle, ziel)
+    : liste;
+  if (neu.length === liste.length && neu.every((v, i) => v === liste[i])) return false;
+  return speichereEvFavoritenReihenfolge(neu);
+}
+
 // ICS-Export: die naechsten Termine als Kalenderdatei.
 //
 // Bewusst nur der jeweils naechste Termin je Event - der Plan wiederholt
@@ -338,19 +379,30 @@ function zeichneEventliste() {
   const aktives = document.activeElement;
   const fokusKey = (aktives && ziel.contains(aktives) && aktives.dataset)
     ? (aktives.dataset.wp || aktives.dataset.key
+      || (aktives.dataset.evFavHoch ? 'hoch:' + aktives.dataset.evFavHoch : '')
+      || (aktives.dataset.evFavRunter ? 'runter:' + aktives.dataset.evFavRunter : '')
       || (aktives.dataset.evLead ? 'lead:' + aktives.dataset.evLead : '') || '') : '';
+  const gruppe = (document.getElementById('evGruppe') || {}).value || 'all';
 
-  const liste = evFilterwerte().sort((a, b) => {
-    const la = laeuftGerade(a) ? 0 : 1, lb = laeuftGerade(b) ? 0 : 1;
-    if (la !== lb) return la - lb;
-    const fa = istEvFavorit(a.key) ? 0 : 1, fb = istEvFavorit(b.key) ? 0 : 1;
-    if (fa !== fb) return fa - fb;
-    const sa = naechsterSpawn(a), sb = naechsterSpawn(b);
-    if (sa && sb) return sa - sb;
-    if (sa) return -1;
-    if (sb) return 1;
-    return `${evZone(a)}${evName(a)}`.localeCompare(`${evZone(b)}${evName(b)}`, spracheIstEn() ? 'en' : 'de');
-  });
+  // Im Filter "Favoriten" gilt die gespeicherte Reihenfolge. In "Alle"
+  // und "Eigene" bleibt die normale Sortierung (laufend, Favorit, Zeit).
+  const gefiltert = evFilterwerte();
+  let liste;
+  if (gruppe === 'fav' && typeof favoritenReihenfolgeSortieren === 'function') {
+    liste = favoritenReihenfolgeSortieren(gefiltert, evFavoriten());
+  } else {
+    liste = gefiltert.sort((a, b) => {
+      const la = laeuftGerade(a) ? 0 : 1, lb = laeuftGerade(b) ? 0 : 1;
+      if (la !== lb) return la - lb;
+      const fa = istEvFavorit(a.key) ? 0 : 1, fb = istEvFavorit(b.key) ? 0 : 1;
+      if (fa !== fb) return fa - fb;
+      const sa = naechsterSpawn(a), sb = naechsterSpawn(b);
+      if (sa && sb) return sa - sb;
+      if (sa) return -1;
+      if (sb) return 1;
+      return `${evZone(a)}${evName(a)}`.localeCompare(`${evZone(b)}${evName(b)}`, spracheIstEn() ? 'en' : 'de');
+    });
+  }
 
   if (!liste.length) {
     ziel.innerHTML = '<div class="muted small">' + t('ev.noMatch') + '</div>';
@@ -363,9 +415,12 @@ function zeichneEventliste() {
   // immer weiter wachsen.
   _evCountElems.clear();
 
+  const favoritenReihe = evFavoriten().map(String);
   ziel.innerHTML = liste.map(e => {
     const s = naechsterSpawn(e);
     const aktiv = laeuftGerade(e);
+    const istFav = istEvFavorit(e.key);
+    const favIndex = favoritenReihe.indexOf(String(e.key));
     // Wichtig: bei einem laufenden Event ist "s" der NAECHSTE Spawn -
     // nicht das Ende des laufenden. Vorher stand dort "laeuft gerade
     // . endet <naechster Spawn>": die Uhrzeit war falsch, und der
@@ -378,12 +433,20 @@ function zeichneEventliste() {
     const lead = eventLead(e.key);
     const leadOptionen = EV_LEAD_MINUTEN.map(m =>
       `<option value="${m}"${lead === m ? ' selected' : ''}>${esc(t(EV_LEAD_TEXTE[m] || 'ev.leadOff'))}</option>`).join('');
-    return `<div class="ev-eintrag ${aktiv ? 'ev-eintrag-aktiv' : ''}" data-key="${esc(e.key)}">
-      <div class="ev-e-staat"><button type="button" class="ev-e-fav" data-fav="${esc(e.key)}"
-          title="${esc(istEvFavorit(e.key) ? t('ev.favRemove') : t('ev.favAdd'))}"
-          aria-label="${esc(istEvFavorit(e.key) ? t('ev.favRemove') : t('ev.favAdd'))}">${istEvFavorit(e.key) ? '★' : '☆'}</button>
+    const favoritSteuerung = istFav
+      ? `<div class="ev-fav-order">
+          <button type="button" class="btn btn-sm ev-fav-move" data-ev-fav-hoch="${esc(e.key)}"
+            aria-label="${esc(t('ev.favMoveUp'))}" title="${esc(t('ev.favMoveUp'))}"${favIndex <= 0 ? ' disabled' : ''}>↑</button>
+          <button type="button" class="btn btn-sm ev-fav-move" data-ev-fav-runter="${esc(e.key)}"
+            aria-label="${esc(t('ev.favMoveDown'))}" title="${esc(t('ev.favMoveDown'))}"${favIndex < 0 || favIndex >= favoritenReihe.length - 1 ? ' disabled' : ''}>↓</button>
+        </div>`
+      : '';
+    return `<div class="ev-eintrag ${aktiv ? 'ev-eintrag-aktiv' : ''}" data-key="${esc(e.key)}"${istFav ? ' draggable="true" data-ev-draggable="1"' : ''}>
+      <div class="ev-e-staat">${istFav ? `<span class="ev-fav-griff" title="${esc(t('ev.favDragTitle'))}" aria-hidden="true">⋮⋮</span>` : ''}<button type="button" class="ev-e-fav" data-fav="${esc(e.key)}"
+          title="${esc(istFav ? t('ev.favRemove') : t('ev.favAdd'))}"
+          aria-label="${esc(istFav ? t('ev.favRemove') : t('ev.favAdd'))}">${istFav ? '★' : '☆'}</button>
         <span class="ev-e-typ">${esc(evTyp(e))}</span>
-        ${e.exp !== '—' ? `<span class="ev-e-exp">${esc(e.exp)}</span>` : ''}</div>
+        ${e.exp !== '—' ? `<span class="ev-e-exp">${esc(e.exp)}</span>` : ''}${favoritSteuerung}</div>
       <div class="ev-e-haupt">
         <div class="ev-e-name">${esc(evName(e))}</div>
         <div class="ev-e-zone">${esc(evZone(e))}${kurz}</div>
@@ -411,9 +474,14 @@ function zeichneEventliste() {
   // Und jetzt die Scrollposition und den Fokus wiederherstellen.
   ziel.scrollTop = scrollTop;
   if (fokusKey) {
-    const sel = String(fokusKey).startsWith('lead:')
-      ? '[data-ev-lead="' + String(fokusKey.slice(5)).replace(/"/g, '\\"') + '"]'
-      : '[data-wp="' + String(fokusKey).replace(/"/g, '\\"') + '"]';
+    const roh = String(fokusKey);
+    const sel = roh.startsWith('lead:')
+      ? '[data-ev-lead="' + roh.slice(5).replace(/"/g, '\\"') + '"]'
+      : roh.startsWith('hoch:')
+        ? '[data-ev-fav-hoch="' + roh.slice(5).replace(/"/g, '\\"') + '"]'
+        : roh.startsWith('runter:')
+          ? '[data-ev-fav-runter="' + roh.slice(7).replace(/"/g, '\\"') + '"]'
+          : '[data-wp="' + roh.replace(/"/g, '\\"') + '"]';
     const el = ziel.querySelector(sel);
     if (el && el.focus) { try { el.focus(); } catch (e) { /* egal */ } }
   }
@@ -591,6 +659,51 @@ if (typeof window !== 'undefined' && window.api && window.api.onMiniAnfrage) {
   window.api.onMiniAnfrage(() => {
     try { zeichneEventliste(); } catch (e) { logError('eventtimer.zeichnen', e); }
   });
+}
+
+// Klick auf eine Event-/Weltboss-Benachrichtigung: ins Hauptfenster
+// holen, offene Dialoge schliessen, Event-Reiter aktivieren und die
+// Eventliste fokussieren. Defensiv, falls einzelne Elemente fehlen.
+function eventReiterAktivieren() {
+  try {
+    const modale = document.querySelectorAll('.modal');
+    modale.forEach(m => {
+      if (m.classList && m.classList.contains('hidden')) return;
+      if (typeof modalSchliessen === 'function') {
+        try { modalSchliessen(m); } catch (e) { logError('eventtimer.zeichnen', e); }
+      }
+    });
+  } catch (e) { logError('eventtimer.zeichnen', e); }
+  try {
+    const knopf = document.querySelector('.tab-btn[data-view="events"]');
+    if (knopf && typeof knopf.click === 'function') {
+      knopf.click();
+    } else {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const aktiv = b.dataset && b.dataset.view === 'events';
+        if (b.classList) b.classList.toggle('active', aktiv);
+        if (aktiv) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+      });
+      document.querySelectorAll('.view[data-view]').forEach(s => {
+        if (s.classList) s.classList.toggle('hidden', !s.dataset || s.dataset.view !== 'events');
+      });
+    }
+  } catch (e) { logError('eventtimer.zeichnen', e); }
+  try {
+    const liste = document.getElementById('evListe');
+    if (liste) {
+      if (!liste.hasAttribute('tabindex')) liste.setAttribute('tabindex', '-1');
+      if (typeof liste.focus === 'function') liste.focus();
+    }
+  } catch (e) { logError('eventtimer.zeichnen', e); }
+}
+
+if (typeof window !== 'undefined' && window.api && typeof window.api.onEventZeige === 'function') {
+  try {
+    window.api.onEventZeige(() => {
+      try { eventReiterAktivieren(); } catch (e) { logError('eventtimer.zeichnen', e); }
+    });
+  } catch (e) { logError('eventtimer.zeichnen', e); }
 }
 
 const btnAddOwnEvent = document.getElementById('btnAddOwnEvent');

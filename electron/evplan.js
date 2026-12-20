@@ -439,11 +439,51 @@ function zeigeWarnung(ctx, boss, min) {
     if (Notification.isSupported()) {
       let ton = true;
       try { ton = typeof ctx.notifySound === 'function' ? ctx.notifySound() : true; } catch (e) { ton = true; }
-      new Notification({ title: titel, body: text, silent: !ton }).show();
+      const n = new Notification({ title: titel, body: text, silent: !ton });
+      n.on('click', () => { eventFensterUndZeige(ctx); });
+      n.show();
     }
   } catch (e) { /* die Meldung ist optional */ }
   // Zusaetzlich in Discord (falls eingeschaltet).
   try { if (typeof ctx.discord === 'function') ctx.discord(titel + ': ' + text); } catch (e) { /* egal */ }
+}
+
+// Fenster holen/fokussieren und dem Renderer sagen, dass er in den
+// Event-Reiter wechseln soll. Der Aufruf geht erst raus, wenn das
+// Fenster (wieder) geladen ist - sonst ginge er ins Leere.
+function sendeEventZeige(win) {
+  try {
+    const w = win;
+    if (!w || (typeof w.isDestroyed === 'function' && w.isDestroyed())) return false;
+    const senden = () => {
+      try {
+        if (typeof w.isDestroyed === 'function' && w.isDestroyed()) return;
+        w.webContents.send('ev:zeige');
+      } catch (e) { log.trotz(e, 'evplan.zeige'); }
+    };
+    try {
+      if (w.webContents.isLoading()) w.webContents.once('did-finish-load', senden);
+      else senden();
+    } catch (e) { senden(); }
+    return true;
+  } catch (e) {
+    log.trotz(e, 'evplan.zeige');
+    return false;
+  }
+}
+
+function eventFensterUndZeige(ctx) {
+  try {
+    const hole = (ctx && typeof ctx.holeFenster === 'function')
+      ? ctx.holeFenster
+      : (ctx && ctx.getWindow);
+    const w = typeof hole === 'function' ? hole() : null;
+    if (!w || (typeof w.isDestroyed === 'function' && w.isDestroyed())) return;
+    if (w.isMinimized && w.isMinimized()) w.restore();
+    w.show();
+    w.focus();
+    sendeEventZeige(w);
+  } catch (e) { log.trotz(e, 'evplan.waechter'); }
 }
 
 // Die Meldung anzeigen.
@@ -500,12 +540,7 @@ function zeigeMeldung(ctx, boss, marker) {
       silent: !ton,
       icon: path.join(__dirname, '..', 'logo.png'),
     });
-    n.on('click', () => {
-      try {
-        const w = ctx.getWindow && ctx.getWindow();
-        if (w && !w.isDestroyed()) { w.show(); w.focus(); }
-      }  catch (e) { log.trotz(e, 'evplan.waechter'); }
-    });
+    n.on('click', () => { eventFensterUndZeige(ctx); });
     n.show();
   }  catch (e) { log.trotz(e, 'evplan.waechter'); }
 }
@@ -539,4 +574,4 @@ function stopWächter() {
   _wächterCtx = null;
 }
 
-module.exports = { holePlan, holeJson, weltBosse, pruefeSpawns, startWächter, stopWächter, EV_PLAN_MAX_AGE };
+module.exports = { holePlan, holeJson, weltBosse, pruefeSpawns, startWächter, stopWächter, EV_PLAN_MAX_AGE, sendeEventZeige, eventFensterUndZeige };

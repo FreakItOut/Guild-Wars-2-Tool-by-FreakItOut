@@ -1,0 +1,39 @@
+name: Funktionswunsch
+description: Eine Verbesserung oder neue Funktion vorschlagen
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte beschreibe zuerst den Anwendungsfall. Sicherheitslücken gehören nicht in ein öffentliches Issue; nutze dafür die private Meldung über den Security-Bereich.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Welches Problem soll gelöst werden?
+      description: Beschreibe den Anwendungsfall und wann dir die Funktion helfen würde.
+      placeholder: Wenn ich mehrere Konten ..., muss ich derzeit ...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Gewünschte Lösung
+      description: Wie könnte die Bedienung aus deiner Sicht aussehen?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativen oder Workarounds
+      description: Hast du andere Lösungen ausprobiert oder bereits einen Workaround?
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Zusätzlicher Kontext
+      description: Ergänze bei Bedarf Mockups oder Screenshots ohne Kontodaten, API-Schlüssel und andere private Informationen.
+    validations:
+      required: false

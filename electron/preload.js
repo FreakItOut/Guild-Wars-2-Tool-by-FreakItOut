@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('api', {
   setWebDark: (id, an) => ipcRenderer.invoke('web:darkMode', { id, an }),
   createBackup: (opts) => ipcRenderer.invoke('backup:create', opts),
   backupSelftest: () => ipcRenderer.invoke('backup:selftest'),
+  backupStatus: () => ipcRenderer.invoke('backup:status'),
+  backupExportListe: () => ipcRenderer.invoke('backup:exportListe'),
   saveLocalData: (daten) => ipcRenderer.invoke('local:save', daten),
   exportStatsCsv: () => ipcRenderer.invoke('stats:exportCsv'),
   exportAccountsCsv: () => ipcRenderer.invoke('stats:exportAccountsCsv'),
@@ -109,6 +111,7 @@ contextBridge.exposeInMainWorld('api', {
   onShortcutKey: (cb) => ipcRenderer.on('shortcut:key', (_e, data) => cb(data)),
   onLog: (cb) => ipcRenderer.on('launch:log', (_e, data) => cb(data)),
   onStatus: (cb) => ipcRenderer.on('launch:status', (_e, data) => cb(data)),
+  onEventZeige: (cb) => ipcRenderer.on('ev:zeige', () => cb()),
   // Aktionen aus dem Tray-Menue (Konto starten oder beenden).
   onTrayAction: (cb) => ipcRenderer.on('tray:action', (_e, data) => cb(data)),
   // Die Befehlspalette. Sie ist ein eigenes Fenster - der Renderer
@@ -141,6 +144,7 @@ contextBridge.exposeInMainWorld('api', {
   lockAendern: (alt, neu) => ipcRenderer.invoke('lock:aendern', alt, neu),
   lockAus: (p) => ipcRenderer.invoke('lock:aus', p),
   lockPruefen: (p) => ipcRenderer.invoke('lock:pruefen', p),
+  lockSperren: () => ipcRenderer.invoke('lock:sperren'),
   vollExport: (passwort) => ipcRenderer.invoke('vollExport:speichern', passwort),
   vollImport: (passwort) => ipcRenderer.invoke('vollImport:laden', passwort),
   lizenzen: () => ipcRenderer.invoke('app:lizenzen')

@@ -8,7 +8,7 @@
 // normalen Symbolen zu unterscheiden. Ohne sie wuerde er jedes
 // Symbol als "unbekannt" melden.
 //
-// Erzeugt aus 40 Dateien.
+// Erzeugt aus 41 Dateien.
 window.__gw2Symbole = {
   // gemeinsam.js
   'groesseText': true, 'neueId': true, 'profilName': true,
@@ -35,13 +35,18 @@ window.__gw2Symbole = {
   'holeZoom': true, 'mitApiKey': true, 'ohneApiKey': true, 'setupBrowser': true, 'setzeZoom': true, 'tabFuerView': true,
   'webKnopf': true, 'webPartitions': true, 'webSektion': true, 'webViewElement': true, 'webWerkzeugleiste': true, 'wendeZoomAn': true,
   'zoomKey': true,
+  // backup-logik.js
+  'BACKUP_WARN_STANDARD_TAGE': true, 'backupStatusBewerten': true, 'backupWarnTageNormalisieren': true,
   // uebersicht.js
-  '_dailyLaeuft': true, '_dailyZeit': true, '_dashLaeuft': true, '_dashZeit': true, 'dashKachel': true, 'goldAnzeige': true,
-  'initUebersicht': true, 'ladeDashboard': true, 'ladeTagesuebersicht': true,
+  '_backupStatusLaeuft': true, '_backupStatusZeit': true, '_dailyLaeuft': true, '_dailyZeit': true, '_dashLaeuft': true, '_dashZeit': true,
+  'backupStatusAnzeige': true, 'dashKachel': true, 'goldAnzeige': true, 'initUebersicht': true, 'ladeBackupStatus': true, 'ladeDashboard': true,
+  'ladeTagesuebersicht': true,
   // alerts.js
-  'ITEM_SUCHE_VERZOEGERUNG': true, '_itemSucheTimer': true, 'alarmHinzufuegen': true, 'alarmSparkline': true, 'alarmStufenHtml': true, 'alarmVerlaufText': true,
-  'alarmZeitText': true, 'goldZuKupfer': true, 'initItemSuche': true, 'initPreisalarme': true, 'itemSucheKarte': true, 'ladePreisalarme': true,
-  'preisalarmKarte': true, 'sucheArtikel': true, 'tpGebuehren': true, 'tpRechnen': true, 'tpRechnerKarte': true,
+  'ALARM_FENSTER': true, 'ALARM_MAX_VERLAUF': true, 'ALARM_REARM_WERTE': true, 'ITEM_SUCHE_VERZOEGERUNG': true, '_alarmFenster': true, '_alarmRearm': true,
+  '_itemSucheTimer': true, 'alarmFensterButtonsAktualisieren': true, 'alarmFensterMs': true, 'alarmHinzufuegen': true, 'alarmRearmFeldSetzen': true, 'alarmRearmHintAktualisieren': true,
+  'alarmRearmNormalisieren': true, 'alarmRearmSpeichern': true, 'alarmSparkline': true, 'alarmStufenHtml': true, 'alarmVerlaufFiltern': true, 'alarmVerlaufText': true,
+  'alarmZahlText': true, 'alarmZeitText': true, 'goldZuKupfer': true, 'initItemSuche': true, 'initPreisalarme': true, 'itemSucheKarte': true,
+  'ladePreisalarme': true, 'preisalarmKarte': true, 'sucheArtikel': true, 'tpGebuehren': true, 'tpRechnen': true, 'tpRechnerKarte': true,
   // addons.js
   'addonDatum': true, 'addonKarte': true, 'addonZeile': true, 'initAddons': true, 'ladeAddons': true,
   // befehlspalette.js
@@ -49,17 +54,18 @@ window.__gw2Symbole = {
   'paletteEintraegeBauen': true, 'paletteFiltern': true, 'paletteLetzteLaden': true, 'paletteLetzteMerken': true, 'paletteOeffnen': true, 'paletteOeffnenWebseite': true,
   'palettePunkte': true, 'paletteSchliessen': true, 'paletteZeichnen': true,
   // eventtimer-logik.js
-  'EXP_REIHENFOLGE': true, 'aktuellerSpawnBeginn': true, 'laeuftGerade': true, 'letzterSpawn': true, 'naechsterSpawn': true, 'naechsterTagesReset': true,
-  'naechsterWoechentlicherReset': true, 'sortiereErweiterungen': true, 'spawnMinuten': true,
+  'EXP_REIHENFOLGE': true, 'aktuellerSpawnBeginn': true, 'favoritenAnPositionSetzen': true, 'favoritenReihenfolgeSortieren': true, 'favoritenVerschieben': true, 'laeuftGerade': true,
+  'letzterSpawn': true, 'naechsterSpawn': true, 'naechsterTagesReset': true, 'naechsterWoechentlicherReset': true, 'sortiereErweiterungen': true, 'spawnMinuten': true,
   // eventtimer.js
   'EV_LEAD_MINUTEN': true, 'EV_LEAD_TEXTE': true, 'TYP_EN': true, '_erinnerTimer': true, '_erinnert': true, '_evCountElems': true,
   '_evPlan': true, '_evPlanTimerId': true, '_evQuelle': true, '_evTimerId': true, '_evTimerSichtbar': true, '_evZustand': true,
   '_miniSendeZeit': true, '_planCache': true, 'beobachteSichtbarkeit': true, 'btnAddOwnEvent': true, 'dauerBis': true, 'evFavoriten': true,
-  'evFilterwerte': true, 'evName': true, 'evTyp': true, 'evZone': true, 'eventLead': true, 'exportiereIcs': true,
-  'fuelleEvFilter': true, 'gebiet': true, 'icsDatum': true, 'icsTextWert': true, 'invalidatePlanCache': true, 'istEvFavorit': true,
-  'ladeEvPlan': true, 'ladeEventtimer': true, 'passeTimerAnSichtbarkeitAn': true, 'pruefeEigeneErinnerungen': true, 'sendeMiniListe': true, 'speichereEventLead': true,
-  'spracheIstEn': true, 'startEventTimer': true, 'starteEigeneErinnerungen': true, 'startePlanAktualisierung': true, 'stopEventTimer': true, 'tickEventliste': true,
-  'toggleEvFavorit': true, 'uebernimmPlan': true, 'zeichneAlle': true, 'zeichneEventliste': true, 'zeichneResets': true, 'zeitAnzeige': true,
+  'evFilterwerte': true, 'evName': true, 'evTyp': true, 'evZone': true, 'eventLead': true, 'eventReiterAktivieren': true,
+  'exportiereIcs': true, 'fuelleEvFilter': true, 'gebiet': true, 'icsDatum': true, 'icsTextWert': true, 'invalidatePlanCache': true,
+  'istEvFavorit': true, 'ladeEvPlan': true, 'ladeEventtimer': true, 'passeTimerAnSichtbarkeitAn': true, 'pruefeEigeneErinnerungen': true, 'sendeMiniListe': true,
+  'speichereEvFavoritenReihenfolge': true, 'speichereEventLead': true, 'spracheIstEn': true, 'startEventTimer': true, 'starteEigeneErinnerungen': true, 'startePlanAktualisierung': true,
+  'stopEventTimer': true, 'tickEventliste': true, 'toggleEvFavorit': true, 'uebernimmPlan': true, 'verschiebeEvFavorit': true, 'verschiebeEvFavoritAuf': true,
+  'zeichneAlle': true, 'zeichneEventliste': true, 'zeichneResets': true, 'zeitAnzeige': true,
   // shortcuts.js
   'FONT_KEY': true, 'KURZEL_LISTE': true, 'NOTIF_KEY': true, 'benachrichtigungenAktiv': true, 'btnShortcutClose': true, 'btnShortcuts': true,
   'holeSchriftGroesse': true, 'initTastenkuerzel': true, 'setzeBenachrichtigungen': true, 'setzeSchriftGroesse': true, 'tabReihe': true, 'verarbeiteKuerzel': true,
@@ -80,7 +86,7 @@ window.__gw2Symbole = {
   // lock.js
   '_lockFokusVorher': true, '_lockGebunden': true, '_lockLogik': true, '_lockTimer': true, 'bindeLockScreen': true, 'istGesperrt': true,
   'jetztSperren': true, 'lockAktivitaetMerken': true, 'lockEntsperrenVersuchen': true, 'lockFokusInScreen': true, 'lockPruefen': true, 'lockScreenAnzeigen': true,
-  'lockScreenElement': true, 'lockScreenVerstecken': true, 'lockStatusAktualisieren': true, 'lockTastaturBehandeln': true, 'startSperre': true,
+  'lockScreenElement': true, 'lockScreenVerstecken': true, 'lockStatusAktualisieren': true, 'lockTastaturBehandeln': true, 'lockTimerNeuStarten': true, 'startSperre': true,
   // web-sitzung.js
   'WEB_RESTORE_KEY': true, 'WEB_SITZUNG_KEY': true, 'webRestoreAktiv': true, 'webSitzungBereinigen': true, 'webSitzungLesen': true, 'webSitzungText': true,
   // web-navigation.js
@@ -118,17 +124,18 @@ window.__gw2Symbole = {
   // settings/suche.js
   'filtereEinstellungen': true, 'ladeDiagnose': true, 'setSearch': true,
   // settings/update.js
-  '_updateRollbackInfo': true, '_updateVerfuegbar': true, 'btnUpdateCheck': true, 'btnUpdateDownload': true, 'btnUpdateInstall': true, 'btnUpdateReleases': true,
-  'btnUpdateRollback': true, 'btnUpdateSkip': true, 'installiereUpdate': true, 'ladeUpdateFelder': true, 'ladeUpdateHerunter': true, 'ladeUpdateRollbackInfo': true,
-  'pruefeUpdate': true, 'sammleUpdateFelder': true, 'selUpdateChannel': true, 'updateRollbackAusfuehren': true, 'updateVersionUeberspringen': true, 'zeigeBetaHinweis': true,
-  'zeigeUpdateAktionen': true,
+  '_updateGeladen': true, '_updateRollbackInfo': true, '_updateVerfuegbar': true, 'btnUpdateCheck': true, 'btnUpdateDownload': true, 'btnUpdateInstall': true,
+  'btnUpdateReleases': true, 'btnUpdateReload': true, 'btnUpdateRollback': true, 'btnUpdateSkip': true, 'installiereUpdate': true, 'ladeUpdateFelder': true,
+  'ladeUpdateHerunter': true, 'ladeUpdateRollbackInfo': true, 'pruefeUpdate': true, 'sammleUpdateFelder': true, 'selUpdateChannel': true, 'updateGeladenAnzeigen': true,
+  'updateRollbackAusfuehren': true, 'updateStatusAktualisieren': true, 'updateVersionUeberspringen': true, 'zeigeBetaHinweis': true, 'zeigeUpdateAktionen': true,
   // settings/daten.js
   'btnClearWebCache': true, 'btnDeleteAll': true, 'btnDiagBundle': true, 'btnDiagCopy': true, 'btnDiagRefresh': true, 'btnDiagSave': true,
   'btnEmptyTrash': true, 'btnLoadLogFile': true, 'btnOpenLocalDir': true, 'btnOpenLog': true, 'btnOpenProfileDir': true, 'btnPurgeTrash': true,
   'btnTrash': true, 'btnTrashAll': true, 'fuelleLogListe': true, 'logListe': true, 'ordnerOeffnen': true,
   // settings/sicherung.js
-  'btnBackupDir': true, 'btnBackupSelftest': true, 'btnRestoreBackup': true, 'btnRestoreFromFile': true, 'btnVollExport': true, 'btnVollImport': true,
-  'ladeSicherungFelder': true, 'sammleSicherungFelder': true, 'starteBackupSelftest': true, 'starteVollExport': true, 'starteVollImport': true,
+  'backupGrenzenFormularPruefen': true, 'backupGrenzenNormalisieren': true, 'backupGrenzenPruefen': true, 'backupStatusNeuLaden': true, 'btnBackupDir': true, 'btnBackupExport': true,
+  'btnBackupSelftest': true, 'btnRestoreBackup': true, 'btnRestoreFromFile': true, 'btnVollExport': true, 'btnVollImport': true, 'ladeSicherungFelder': true,
+  'sammleSicherungFelder': true, 'starteBackupSelftest': true, 'starteVollExport': true, 'starteVollImport': true,
   // settings/protokoll.js
   'btnClearErrorLog': true, 'btnErrorLog': true, 'btnExportCsv': true, 'zeigeTextFenster': true,
   // settings/blish.js

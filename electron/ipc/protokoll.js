@@ -13,6 +13,7 @@ const { fehlerlogPfad, rotiereFehlerlog } = require('./fehlerlog');
 const { loadConfig, saveConfig, dataDirPath, configPath, pruefeArgumente, profileDirPath, gw2LocalDir, apiKeyFuer, exeDir } = require('../config');
 const { tMain } = require('../i18n');
 const log = require('../logging');
+const laufzeit = require('../laufzeit');
 const { redigiere } = require('../redaktion');
 
 /**
@@ -260,6 +261,15 @@ function registriere(ctx) {
         }));
       } catch (e) { log.trotz(e, 'ipc.diagnose'); }
 
+      let laufzeitBericht = null;
+      try {
+        let metriken = [];
+        try { if (app && typeof app.getAppMetrics === 'function') metriken = app.getAppMetrics(); } catch (e) { metriken = []; }
+        laufzeitBericht = laufzeit.baueBericht({ metriken });
+      } catch (e) {
+        laufzeitBericht = { erstellt: new Date().toISOString(), start: {}, prozesse: [], abstuerze: [] };
+      }
+
       const stempel = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       const ziel = path.join(app.getPath('documents'), 'gw2-tool-bericht-' + stempel + '.zip');
       zip.schreibeZip([
@@ -267,6 +277,7 @@ function registriere(ctx) {
         { name: 'umgebung.json', inhalt: Buffer.from(redigiere(JSON.stringify(umgebung, null, 2)), 'utf8') },
         { name: 'einstellungen.json', inhalt: Buffer.from(redigiere(JSON.stringify(kopie, null, 2)), 'utf8') },
         { name: 'sicherungen.json', inhalt: Buffer.from(redigiere(JSON.stringify(sicherungen, null, 2)), 'utf8') },
+        { name: 'laufzeit.json', inhalt: Buffer.from(redigiere(JSON.stringify(laufzeitBericht, null, 2)), 'utf8') },
         { name: 'protokoll.log', inhalt: Buffer.from(redigiere(protokoll), 'utf8') },
       ], ziel);
       // Wichtig: den Ordner hier oeffnen. Der Renderer darf das nicht

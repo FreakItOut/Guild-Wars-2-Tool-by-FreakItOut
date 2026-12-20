@@ -25,7 +25,9 @@
     "badFormat": "Die Datei hat ein ungültiges Format.",
     "notConfigured": "Es ist keine Sperre eingerichtet.",
     "unknownError": "Fehler: {error}",
-    "same": "Das neue Passwort muss sich vom aktuellen unterscheiden."
+    "same": "Das neue Passwort muss sich vom aktuellen unterscheiden.",
+    "gesperrt": "Die App ist gesperrt. Bitte zuerst entsperren.",
+    "vaultError": "Der verschlüsselte Speicher (Vault) konnte nicht geöffnet werden."
   },
   "app": {
     "tagline": "Mehrere Konten · Auto-Login · Blish HUD · Webseiten",
@@ -130,7 +132,10 @@
     "lead5": "5 Min.",
     "lead10": "10 Min.",
     "lead15": "15 Min.",
-    "lead30": "30 Min."
+    "lead30": "30 Min.",
+    "favMoveUp": "Favorit nach oben",
+    "favMoveDown": "Favorit nach unten",
+    "favDragTitle": "Ziehen, um die Reihenfolge der Favoriten zu ändern"
   },
   "acc": {
     "search": "Konto suchen …",
@@ -641,7 +646,27 @@
     "licenseHint": "Lizenztext und Hinweise zu verwendeten Bibliotheken und Inhalten.",
     "licenseLoading": "Lizenzhinweise werden geladen …",
     "licenseFailed": "Lizenzhinweise konnten nicht geladen werden: {error}",
-    "dialogDescription": "Alle Einstellungen des Tools. Mit der Suche lassen sich Abschnitte filtern."
+    "dialogDescription": "Alle Einstellungen des Tools. Mit der Suche lassen sich Abschnitte filtern.",
+    "lockVaultHint": "Bei aktivem Master-Passwort liegen die gespeicherten Zugangsdaten (Passwörter, API-Schlüssel, Discord-Webhook) verschlüsselt im Vault und sind erst nach dem Entsperren nutzbar.",
+    "lockBackgroundHint": "Bei aktivem Schloss pausieren Hintergrund-Benachrichtigungen mit Kontobezug; Hotkeys, CLI und Tray-Start wirken erst nach dem Entsperren.",
+    "crashRestart": "Nach einem Absturz automatisch neu starten (max. 2 Versuche)",
+    "crashRestartHint": "Startet das Tool nach einem unerwarteten Absturz höchstens zweimal neu.",
+    "updateAutoDownload": "Update automatisch im Hintergrund herunterladen",
+    "updateAutoDownloadHint": "Das Update wird im Hintergrund geladen und beim Beenden installiert.",
+    "updateDownloadedReady": "Update geladen – Installation beim Beenden/über Knopf",
+    "updateReload": "Update-Status aktualisieren",
+    "updateReloadDone": "Update-Status aktualisiert.",
+    "backupMaxAgeDays": "Sicherungen höchstens aufbewahren (Tage, 0 = aus)",
+    "backupMaxAgeDaysHint": "0 = unbegrenzt. Ältere Sicherungen werden automatisch gelöscht.",
+    "backupMaxTotalMb": "Sicherungen insgesamt höchstens (MB, 0 = aus)",
+    "backupMaxTotalMbHint": "0 = unbegrenzt. Älteste Sicherungen werden zuerst entfernt (100–100000 MB).",
+    "backupWarnDays": "Warnung, wenn letzte Sicherung älter ist als (Tage, 0 = aus)",
+    "backupWarnDaysHint": "Standard 14 Tage. 0 = keine Warnung.",
+    "backupLimitsInvalid": "Bitte für die Aufbewahrungsgrenzen gültige Werte angeben (Alter: 0 oder 1–365, Größe: 0 oder 100–100000, Warnung: 0 oder 1–365).",
+    "backupExport": "Sicherungsliste exportieren",
+    "backupExportDone": "{count} Sicherungen nach {path} exportiert.",
+    "backupExportCanceled": "Export der Sicherungsliste abgebrochen.",
+    "backupExportFailed": "Sicherungsliste konnte nicht exportiert werden: {error}"
   },
   "btn": {
     "back": "Zurück",
@@ -988,7 +1013,9 @@
     "dataFolder": "Datenordner öffnen",
     "updateAvailable": "Update verfügbar: {version}",
     "tooltipRunning": "Guild Wars 2 Tool by FreakItOut – laufend: {konten}",
-    "tooltipNone": "Guild Wars 2 Tool by FreakItOut – kein Konto läuft"
+    "tooltipNone": "Guild Wars 2 Tool by FreakItOut – kein Konto läuft",
+    "tooltipLocked": "Guild Wars 2 Tool by FreakItOut – gesperrt",
+    "updateInstall": "Update installieren"
   },
   "update": {
     "availableTitle": "Update verfügbar",
@@ -1081,7 +1108,12 @@
     "noKeyOne": "Dieses Konto hat noch keinen API-Schlüssel.",
     "openSettings": "Einstellungen öffnen",
     "error": "Übersicht konnte nicht geladen werden.",
-    "account": "Konto"
+    "account": "Konto",
+    "backupToday": "Letzte Sicherung: heute · {count} Sicherungen",
+    "backupDays": "Letzte Sicherung: vor {days} Tagen · {count} Sicherungen",
+    "backupNone": "Noch keine Sicherung angelegt – bitte in den Einstellungen eine Sicherung erstellen.",
+    "backupDefekt": "Sicherung defekt: {name}",
+    "backupOld": "Letzte Sicherung ist {days} Tage alt – bitte eine neue Sicherung anlegen."
   },
   "palette": {
     "title": "Befehlspalette (Strg+K)",
@@ -1136,7 +1168,19 @@
     "snoozed": "Alarm für eine Stunde stummgeschaltet.",
     "snoozedUntil": "stumm bis {time}",
     "history": "Verlauf: {text}",
-    "historyNone": "kein Verlauf"
+    "historyNone": "Noch kein Verlauf",
+    "rangeLabel": "Zeitraum des Verlaufs",
+    "range24": "24 h",
+    "range7d": "7 Tage",
+    "rearmLabel": "Wiedervorwarnung",
+    "rearmOff": "0 % (aus/sofort)",
+    "rearm05": "0,5 %",
+    "rearm1": "1 %",
+    "rearm2": "2 %",
+    "rearm5": "5 %",
+    "rearmHint": "Erneut melden, wenn sich der Preis um {percent} % von der Schwelle entfernt hat.",
+    "rearmHintOff": "0 % = sofort wieder melden, sobald die Schwelle erneut erreicht ist.",
+    "rearmSaved": "Wiedervorwarnung gespeichert."
   },
   "items": {
     "title": "Artikel suchen",
@@ -1201,6 +1245,8 @@
     "wrong": "Falsches Passwort. Bitte erneut versuchen.",
     "empty": "Bitte ein Passwort eingeben.",
     "tooShort": "Das Passwort ist zu kurz.",
-    "noSafeStorage": "Die sichere Speicherung ist nicht verfügbar."
+    "noSafeStorage": "Die sichere Speicherung ist nicht verfügbar.",
+    "gesperrt": "Die App ist gesperrt. Bitte zuerst entsperren.",
+    "vaultError": "Der verschlüsselte Speicher konnte nicht geöffnet werden."
   }
 }

@@ -132,6 +132,7 @@ function applyTranslations() {
     if (typeof zeichneResets === 'function') zeichneResets();
     if (typeof aktualisiereTitel === 'function') aktualisiereTitel();
     if (typeof renderClipHistory === 'function') renderClipHistory();
+    if (typeof alarmRearmHintAktualisieren === 'function') alarmRearmHintAktualisieren();
   } catch (e) { logError('i18n.laden', e); }
 }
 

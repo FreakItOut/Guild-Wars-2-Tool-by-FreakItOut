@@ -42,8 +42,9 @@ function registriere(ctx) {
     const cfg = loadConfig();
     const kopie = { ...cfg };
     // Discord-Webhook ist ein Geheimnis (wie der API-Schluessel) und
-    // gehoert nicht in eine teilbare Exportdatei.
-    for (const k of ['accounts', 'apiKey', 'apiKeyEnc', 'localDatDir', 'profileDir', 'discordWebhook', 'discordWebhookEnc']) delete kopie[k];
+    // gehoert nicht in eine teilbare Exportdatei. Vault und Schloss-
+    // Hash bleiben ebenfalls draussen (Schloss wird lokal eingerichtet).
+    for (const k of ['accounts', 'apiKey', 'apiKeyEnc', 'localDatDir', 'profileDir', 'discordWebhook', 'discordWebhookEnc', 'vault', 'lockHash']) delete kopie[k];
     let theme = null;
     try { theme = JSON.parse(fs.readFileSync(path.join(dataDirPath(), THEME_FILE), 'utf8')); } catch (e) { /* egal */ }
     return {
@@ -97,6 +98,7 @@ function registriere(ctx) {
       let anzahl = 0;
       for (const k of Object.keys(DEFAULT_CONFIG)) {
         if (gesperrt.includes(k)) continue;
+        if (k === 'vault' || k === 'lockEnabled' || k === 'lockHash') continue;
         if (!Object.prototype.hasOwnProperty.call(quelle, k)) continue;
         cfg[k] = quelle[k];
         anzahl++;

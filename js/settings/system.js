@@ -16,6 +16,8 @@ function ladeSystemFelder() {
   if (mini) mini.checked = !!cfg.startMinimized;
   const hotkeys = document.getElementById('setGlobalHotkeys');
   if (hotkeys) hotkeys.checked = !!cfg.globalHotkeys;
+  const crash = document.getElementById('setCrashRestart');
+  if (crash) crash.checked = !!cfg.crashRestart;
   const restore = document.getElementById('setWebRestoreTabs');
   if (restore) {
     let wert = null;
@@ -28,10 +30,12 @@ function sammleSystemFelder() {
   const auto = document.getElementById('setAutostart');
   const mini = document.getElementById('setStartMinimized');
   const hotkeys = document.getElementById('setGlobalHotkeys');
+  const crash = document.getElementById('setCrashRestart');
   return {
     autostart: !!(auto && auto.checked),
     startMinimized: !!(mini && mini.checked),
     globalHotkeys: !!(hotkeys && hotkeys.checked),
+    crashRestart: !!(crash && crash.checked),
   };
 }
 

@@ -19,7 +19,6 @@ const {
 const { tMain } = require('../i18n');
 const log = require('../logging');
 const { groesseText, profilName } = require('../../js/gemeinsam.js');
-
 /**
  * Die Funktionen registrieren.
  *
@@ -75,6 +74,7 @@ function registriere(zustand) {
     }
 
     async function starteKontoOhneSperre(accountId) {
+      if (require('../vault').istGesperrt()) throw new Error('gesperrt');
       const cfg = loadConfig();
       const acc = (cfg.accounts || []).find(a => a.id === accountId);
       if (!acc) throw new Error(tMain('err.accountNotFound'));
@@ -457,7 +457,7 @@ function registriere(zustand) {
       return { ok: true, pid: gw2.pid };
     }
 
-    ipcMain.handle('launch:start', async (_, accountId) => starteKonto(accountId));
+    ipcMain.handle('launch:start', async (_, accountId) => { try { if (zustand.neustartPlaner) zustand.neustartPlaner.zuruecksetzen(accountId); } catch (e) { /* egal */ } return starteKonto(accountId); });
 
   // In den Zustand legen, damit die anderen Module sie nutzen
   // koennen. Wichtig: der Konto-Wechsel braucht den Startweg ohne

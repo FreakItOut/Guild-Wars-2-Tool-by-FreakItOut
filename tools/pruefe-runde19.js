@@ -114,6 +114,51 @@ app.whenReady().then(async () => {
     await toggleEvFavorit('test:event');
     await warte(250);
 
+    // 4b. Favoriten-Reihenfolge: Drag-Griff, Pfeil-Knoepfe, Speichern.
+    const k1 = EV_DATEN[0].key;
+    const k2 = EV_DATEN[1].key;
+    await window.api.setConfig({ eventFavorites: [k1, k2] });
+    config = await window.api.getConfig();
+    const evGruppe = document.getElementById('evGruppe');
+    evGruppe.value = 'fav';
+    zeichneEventliste();
+    await warte(250);
+    let zeilen = Array.from(document.querySelectorAll('#evListe .ev-eintrag'));
+    out.favReihenfolgeAnfang = zeilen.map(z => z.dataset.key).join('|');
+    out.favDraggable = zeilen.length === 2 && zeilen.every(z => z.getAttribute('draggable') === 'true');
+    const runterBtn = Array.from(document.querySelectorAll('[data-ev-fav-runter]'))
+      .find(b => b.dataset.evFavRunter === k1);
+    const hochBtn = Array.from(document.querySelectorAll('[data-ev-fav-hoch]'))
+      .find(b => b.dataset.evFavHoch === k1);
+    out.favButtonsAria = !!(runterBtn && hochBtn
+      && (runterBtn.getAttribute('aria-label') || '').length > 0
+      && (hochBtn.getAttribute('aria-label') || '').length > 0);
+    if (runterBtn) runterBtn.click();
+    await warte(350);
+    cfg = await window.api.getConfig();
+    out.favPerButton = Array.isArray(cfg.eventFavorites)
+      && cfg.eventFavorites[0] === k2 && cfg.eventFavorites[1] === k1;
+    // Drag & Drop: erste Zeile auf die zweite ziehen.
+    zeilen = Array.from(document.querySelectorAll('#evListe .ev-eintrag'));
+    if (zeilen.length === 2) {
+      const quelle = zeilen[0];
+      const ziel = zeilen[1];
+      quelle.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }));
+      ziel.dispatchEvent(new Event('dragover', { bubbles: true, cancelable: true }));
+      ziel.dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
+      quelle.dispatchEvent(new Event('dragend', { bubbles: true, cancelable: true }));
+      await warte(350);
+      cfg = await window.api.getConfig();
+      out.favPerDrag = Array.isArray(cfg.eventFavorites)
+        && cfg.eventFavorites[0] === k1 && cfg.eventFavorites[1] === k2;
+    }
+    await window.api.setConfig({ eventFavorites: [] });
+    config = await window.api.getConfig();
+    evGruppe.value = 'all';
+    zeichneEventliste();
+    await warte(150);
+    out.favAufgeraeumt = Array.isArray(config.eventFavorites) && config.eventFavorites.length === 0;
+
     // 5. ICS-Knopf ist vorhanden.
     out.icsDa = !!document.getElementById('btnEvIcs');
     return out;
@@ -135,6 +180,11 @@ app.whenReady().then(async () => {
     && ergebnis.tagsAngezeigt === true
     && ergebnis.favoritGespeichert === true
     && ergebnis.favoritErkannt === true
+    && ergebnis.favDraggable === true
+    && ergebnis.favButtonsAria === true
+    && ergebnis.favPerButton === true
+    && ergebnis.favPerDrag === true
+    && ergebnis.favAufgeraeumt === true
     && ergebnis.icsDa === true
     && datei.quietHoursEnabled === true
     && datei.quietHoursFrom === '23:15'

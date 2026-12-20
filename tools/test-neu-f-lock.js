@@ -21,12 +21,14 @@ test('Sperr-Logik: Timeouts und Status werden normalisiert', () => {
   assert.strictEqual(logik.lockTimeoutNormalisieren(7), 15);
   assert.strictEqual(logik.lockTimeoutNormalisieren(undefined), 15);
   assert.deepStrictEqual(logik.lockStatusNormalisieren({ eingerichtet: true, timeoutMinuten: 30 }),
-    { eingerichtet: true, timeoutMinuten: 30 });
+    { eingerichtet: true, timeoutMinuten: 30, entsperrt: true });
+  assert.deepStrictEqual(logik.lockStatusNormalisieren({ eingerichtet: true, timeoutMinuten: 30, entsperrt: false }),
+    { eingerichtet: true, timeoutMinuten: 30, entsperrt: false });
   // Ohne Antwort gilt die Config als Rueckfall.
   assert.deepStrictEqual(logik.lockStatusNormalisieren(null, { lockEnabled: true, lockTimeoutMinutes: 60 }),
-    { eingerichtet: true, timeoutMinuten: 60 });
+    { eingerichtet: true, timeoutMinuten: 60, entsperrt: true });
   assert.deepStrictEqual(logik.lockStatusNormalisieren(null, {}),
-    { eingerichtet: false, timeoutMinuten: 15 });
+    { eingerichtet: false, timeoutMinuten: 15, entsperrt: true });
 });
 
 test('Sperr-Logik: Inaktivitaet sperrt erst nach der eingestellten Zeit', () => {
@@ -56,7 +58,7 @@ test('Sperr-Logik: Status laden, sperren, entsperren mit Mock-api', async () => 
     onEntsperren: () => { aufrufe.entsperren++; },
   });
   const status = await l.statusLaden();
-  assert.deepStrictEqual(status, { eingerichtet: true, timeoutMinuten: 15 });
+  assert.deepStrictEqual(status, { eingerichtet: true, timeoutMinuten: 15, entsperrt: true });
   assert.strictEqual(l.istGesperrt(), false);
   // Aktivitaet wird nur im entsperrten Zustand gemerkt.
   jetzt += 1000;
@@ -96,6 +98,19 @@ test('Sperr-Logik: ohne eingerichtetes Schloss wird nicht gesperrt', async () =>
   assert.strictEqual(l.istGesperrt(), false);
 });
 
+test('Sperr-Logik: entsperrt=false sperrt beim Start und ruft lockSperren', async () => {
+  const aufrufe = { sperren: 0, anzeigen: 0 };
+  const l = logik.erstelleLockLogik({
+    lockStatus: async () => ({ eingerichtet: true, timeoutMinuten: 15, entsperrt: false }),
+    lockSperren: () => { aufrufe.sperren++; return Promise.resolve({ ok: true }); },
+  }, { onSperren: () => { aufrufe.anzeigen++; } });
+  const status = await l.statusLaden();
+  assert.strictEqual(status.entsperrt, false);
+  assert.strictEqual(l.istGesperrt(), true, 'Start mit gesperrtem Vault sperrt sofort');
+  assert.strictEqual(aufrufe.sperren, 1, 'Hauptprozess wird informiert');
+  assert.strictEqual(aufrufe.anzeigen, 1);
+});
+
 test('Sperrbildschirm: DOM, Aria und Styles sind vorhanden', () => {
   const html = lies('index.html');
   assert.ok(/id="lockScreen"[^>]*role="dialog"[^>]*aria-modal="true"/.test(html),
@@ -125,6 +140,7 @@ test('Sperrbildschirm: Tastensperre, Fokus und Start-Verdrahtung', () => {
   assert.ok(/mousemove/.test(lock) && /mousedown/.test(lock) && /touchstart/.test(lock),
     'Maus, Tastatur und Touch werden als Aktivitaet erkannt');
   assert.ok(/lockPruefen/.test(lock), 'Entsperren laeuft ueber lockPruefen');
+  assert.ok(/lockSperren/.test(lock), 'Hauptprozess wird beim Sperren informiert');
   assert.ok(/inert/.test(lock), 'App dahinter wird waehrend der Sperre deaktiviert');
   const kurz = lies('js', 'shortcuts.js');
   assert.ok(/typeof istGesperrt === 'function' && istGesperrt\(\)/.test(kurz),

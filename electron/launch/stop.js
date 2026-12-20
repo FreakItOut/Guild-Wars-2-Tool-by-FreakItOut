@@ -14,6 +14,7 @@ const gw2log = require('../gw2log');
 const { loadConfig, saveConfig } = require('../config');
 const { tMain } = require('../i18n');
 const log = require('../logging');
+const { hinweisText } = require('../neustart');
 
 /**
  * Die Stopp-Funktionen registrieren.
@@ -122,17 +123,49 @@ function registriere(zustand) {
 
     if (rep.crashed) {
       const c = rep.crashes[rep.crashes.length - 1];
+      // Automatischer Neustart nach Absturz - nur wenn gewuenscht und
+      // nicht vom Nutzer gestoppt/gewechselt/beendet.
+      let hinweisNeustart = '';
+      if (rep.elapsedMs >= 60000 && zustand.neustartPlaner) {
+        // Laenger gelaufene Sitzung: als erfolgreichen Start werten und
+        // die Versuchsreihe zuruecksetzen (kein Endlos-Crashloop).
+        try { zustand.neustartPlaner.zuruecksetzen(accountId); } catch (e) { /* egal */ }
+      }
+      if (!exitInfo.cancelled && cfg && cfg.crashRestart === true) {
+        try {
+          if (require('../vault').istGesperrt()) {
+            logToRenderer(accountId, 'Automatischer Neustart uebersprungen: gesperrt.');
+          } else if (zustand.neustartPlaner) {
+            const plan = zustand.neustartPlaner.plane(accountId);
+            if (plan) {
+              hinweisNeustart = hinweisText(plan.versuch, plan.warteMs);
+              logToRenderer(accountId, hinweisNeustart);
+              log.logHinweis('launch.neustart', 'Neustart geplant: ' + accountId
+                + ' Versuch ' + plan.versuch + '/' + plan.max + ' in ' + Math.round(plan.warteMs / 1000) + ' s');
+            } else {
+              log.logHinweis('launch.neustart', 'Kein weiterer Neustartversuch fuer ' + accountId);
+              logToRenderer(accountId, 'Kein weiterer Neustartversuch.');
+            }
+          }
+        } catch (e) { log.trotz(e, 'launch.neustart'); }
+      }
       logToRenderer(accountId, tMain('crash.header')
         .replace('{error}', rep.exception || tMain('err.unknown'))
         .replace('{when}', c.when || tMain('crash.whenUnknown')));
+      if (!exitInfo.cancelled && cfg && cfg.crashRestart !== true && zustand.neustartPlaner) {
+        try { zustand.neustartPlaner.zuruecksetzen(accountId); } catch (e) { /* egal */ }
+      }
       // Wichtig: der Nutzer wird benachrichtigt.
       //
       // Vorher stand der Absturz nur im Protokoll. Wer gerade
       // spielt, oeffnet das Protokoll nicht - der Absturz fiel
       // dann erst beim naechsten Start auf.
-      try { if (benachrichtigeAbsturz) benachrichtigeAbsturz(accountId, rep.exception || ''); } catch (e) { /* die Meldung ist nicht wichtig */ }
+      try { if (benachrichtigeAbsturz) benachrichtigeAbsturz(accountId, rep.exception || '', hinweisNeustart); } catch (e) { /* die Meldung ist nicht wichtig */ }
       if (rep.crashUptimeMin) logToRenderer(accountId, tMain('crash.uptime').replace('{min}', rep.crashUptimeMin));
-      statusToRenderer(accountId, 'crashed', { exception: rep.exception, when: rep.crashWhen });
+      statusToRenderer(accountId, 'crashed', { exception: rep.exception, when: rep.crashWhen, neustart: hinweisNeustart });
+    } else if (!rep.earlyExit && zustand.neustartPlaner) {
+      // Sauber beendete/lange gelaufene Sitzung: Versuche zuruecksetzen.
+      try { zustand.neustartPlaner.zuruecksetzen(accountId); } catch (e) { /* egal */ }
     } else if (rep.earlyExit && !exitInfo.cancelled) {
       // Wichtig: wenn der Nutzer das Konto selbst gestoppt hat, ist
       // das kein Anmeldefehler. Sonst bekam die Kartenkarte den roten

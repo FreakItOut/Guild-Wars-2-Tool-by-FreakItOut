@@ -336,6 +336,36 @@ function registriere(ctx) {
     }
   });
 
+  // Status der neuesten Sicherung (ohne erneute Pruefung).
+  ipcMain.handle('backup:status', async () => {
+    try {
+      const backup = require('../backup');
+      return backup.status();
+    } catch (e) {
+      return { anzahl: 0, letzteMs: null, letzteName: null, alterTage: null, defekt: false, defektName: null, geprueft: false, fehler: e.message };
+    }
+  });
+
+  // Die Sicherungsliste als JSON-Datei exportieren.
+  ipcMain.handle('backup:exportListe', async () => {
+    try {
+      const w = mainWindow && mainWindow();
+      const opt = {
+        title: 'Sicherungsliste exportieren',
+        defaultPath: path.join(app.getPath('documents'), 'gw2-tool-sicherungen.json'),
+        filters: [{ name: 'JSON', extensions: ['json'] }, { name: 'Text', extensions: ['txt'] }],
+      };
+      const auswahl = w ? await dialog.showSaveDialog(w, opt) : await dialog.showSaveDialog(opt);
+      if (!auswahl || auswahl.canceled || !auswahl.filePath) return { ok: false, abgebrochen: true };
+      const backup = require('../backup');
+      const daten = backup.exportDaten();
+      fs.writeFileSync(auswahl.filePath, JSON.stringify(daten, null, 2), 'utf8');
+      return { ok: true, pfad: auswahl.filePath, anzahl: daten.sicherungen.length };
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
+
   // Eine Sicherungsdatei ausserhalb des Ordners waehlen.
   ipcMain.handle('backup:chooseFile', async () => {
     try {

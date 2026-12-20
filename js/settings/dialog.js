@@ -220,6 +220,7 @@ function openSettings(){
   if (typeof ladeSicherungFelder === 'function') ladeSicherungFelder();
   if (typeof ladeSicherheitsStatus === 'function') ladeSicherheitsStatus();
   if (typeof ladeUpdateFelder === 'function') ladeUpdateFelder();
+  if (typeof ladeBackupStatus === 'function') ladeBackupStatus(true);
   modalOeffnen(m, document.getElementById('setGw2Exe'));
 }
 document.getElementById('btnSettings').addEventListener('click', openSettings);

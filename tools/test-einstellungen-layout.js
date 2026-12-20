@@ -114,7 +114,10 @@ test('die Felder, die der Code braucht, sind alle da', () => {
     'setBackupScheduleEnabled', 'setBackupScheduleDays', 'btnBackupSelftest',
     'btnVollExport', 'btnVollImport', 'setBackupSelftestInfo', 'setVollInfo',
     'setLockStatus', 'setLockTimeout', 'btnLockSetzen', 'btnLockAus',
-    'btnLockJetzt', 'setLockInfo', 'btnLizenz'];
+    'btnLockJetzt', 'setLockInfo', 'btnLizenz',
+    'setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload', 'setUpdateGeladen',
+    'setBackupMaxAgeDays', 'setBackupMaxTotalMb', 'setBackupWarnDays',
+    'btnBackupExport', 'setBackupExportInfo'];
   const fehlen = noetig.filter(id => dialog.indexOf('id="' + id + '"') < 0);
   assert.deepStrictEqual(fehlen, []);
 });
@@ -128,8 +131,9 @@ test('die neuen Einstellungsfelder sind geladen und gespeichert', () => {
     assert.ok(new RegExp('function\\s+' + feld + '\\s*\\(').test(settings),
       feld + ' fehlt');
   }
-  for (const key of ['autostart', 'startMinimized', 'globalHotkeys',
-    'updateChannel', 'backupScheduleEnabled', 'backupScheduleDays',
+  for (const key of ['autostart', 'startMinimized', 'globalHotkeys', 'crashRestart',
+    'updateChannel', 'updateAutoDownload', 'backupScheduleEnabled', 'backupScheduleDays',
+    'backupMaxAgeDays', 'backupMaxTotalMb', 'backupWarnDays',
     'lockTimeoutMinutes']) {
     assert.ok(settings.includes(key), 'Feld wird gespeichert: ' + key);
   }

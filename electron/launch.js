@@ -28,6 +28,7 @@ const { tMain } = require('./i18n');
 const log = require('./logging');
 
 const { erzeugeZustand, alleRetriesAbbrechen } = require('./launch/zustand');
+const { erstelleNeustartPlaner, hinweisText } = require('./neustart');
 const stopModul = require('./launch/stop');
 const spielzeitModul = require('./launch/spielzeit');
 const loginModul = require('./launch/login');
@@ -68,6 +69,39 @@ function registerLaunch(ctx) {
   // brauchen (die Retry-Timer, den Startweg).
   const zustand = erzeugeZustand(ctx);
 
+  // Automatischer Neustart nach Abstuerzen (Backoff/Planer).
+  function starteNachAbsturz(accountId, versuch) {
+    try {
+      if (require('./vault').istGesperrt()) {
+        logToRenderer(accountId, 'Automatischer Neustart uebersprungen: gesperrt.');
+        return;
+      }
+      if (!zustand.startKonto) return;
+      let lauf;
+      try { lauf = zustand.startKonto(accountId); } catch (e) { lauf = Promise.reject(e); }
+      Promise.resolve(lauf).catch((e) => {
+        try { logToRenderer(accountId, 'Automatischer Neustart fehlgeschlagen: ' + ((e && e.message) || e)); } catch (e2) { /* egal */ }
+        try {
+          const cfg = loadConfig();
+          if (cfg && cfg.crashRestart === true) {
+            const naechster = zustand.neustartPlaner.plane(accountId);
+            if (naechster) {
+              logToRenderer(accountId, hinweisText(naechster.versuch, naechster.warteMs));
+              log.logHinweis('launch.neustart', 'Neustart geplant: ' + accountId + ' Versuch ' + naechster.versuch);
+            } else {
+              log.logHinweis('launch.neustart', 'Kein weiterer Neustartversuch fuer ' + accountId);
+              logToRenderer(accountId, 'Kein weiterer Neustartversuch.');
+            }
+          }
+        } catch (e3) { log.trotz(e3, 'launch.neustart'); }
+      });
+    } catch (e) { log.trotz(e, 'launch.neustart'); }
+  }
+
+  zustand.neustartPlaner = erstelleNeustartPlaner({
+    onNeustart: (accountId, versuch) => starteNachAbsturz(accountId, versuch),
+  });
+
   // Die Module registrieren. Jedes legt seine Funktionen in den
   // Zustand - so kennen sie sich gegenseitig, ohne sich zu
   // importieren.
@@ -103,6 +137,7 @@ function registerLaunch(ctx) {
     try {
       const timer = zustand.retryTimer.get(accountId);
       if (timer) { clearTimeout(timer); zustand.retryTimer.delete(accountId); }
+      if (zustand.neustartPlaner) zustand.neustartPlaner.abbrechen(accountId);
     } catch (e) { /* clearTimeout wirft nie */ }
     const l = launches.get(accountId);
     if (!l) {
@@ -197,8 +232,11 @@ function registerLaunch(ctx) {
     // Der Zustand selbst. Wird fuer die Tests gebraucht (und fuer
     // das Abbrechen der Retrys beim Beenden der App).
     zustand: zustand,
-    // Zum Abbrechen der Retrys beim Beenden der App.
-    alleRetriesAbbrechen: () => alleRetriesAbbrechen(zustand),
+    // Zum Abbrechen der Retrys/Neustarts beim Beenden der App.
+    alleRetriesAbbrechen: () => {
+      alleRetriesAbbrechen(zustand);
+      try { if (zustand.neustartPlaner) zustand.neustartPlaner.beenden(); } catch (e) { /* egal */ }
+    },
   };
 }
 

@@ -90,14 +90,20 @@ async function lockEntsperrenVersuchen() {
   if (r && r.ok) {
     if (fehler) fehler.textContent = '';
     if (feld) feld.value = '';
+    // Nach dem Entsperren beginnt die Inaktivitaetszeit neu.
+    lockTimerNeuStarten();
     return;
   }
   const schluessel = (typeof passwortFehlerSchluessel === 'function' && passwortFehlerSchluessel(r && r.fehler))
     || 'lock.wrong';
   if (fehler) {
-    fehler.textContent = schluessel === 'pass.tooShort' ? t('lock.tooShort')
-      : schluessel === 'pass.noSafeStorage' ? t('lock.noSafeStorage')
-        : t('lock.wrong');
+    const texte = {
+      'pass.tooShort': 'lock.tooShort',
+      'pass.noSafeStorage': 'lock.noSafeStorage',
+      'pass.gesperrt': 'lock.gesperrt',
+      'pass.vaultError': 'lock.vaultError',
+    };
+    fehler.textContent = t(texte[schluessel] || 'lock.wrong');
   }
   if (feld) {
     feld.value = '';
@@ -132,6 +138,14 @@ function lockTastaturBehandeln(e) {
 function lockPruefen() {
   if (!_lockLogik) return;
   if (_lockLogik.sollSperren(Date.now())) _lockLogik.sperren();
+}
+
+function lockTimerNeuStarten() {
+  if (_lockLogik && !_lockLogik.istGesperrt()) _lockLogik.aktivitaetMerken(Date.now());
+  if (_lockTimer) clearInterval(_lockTimer);
+  _lockTimer = setInterval(() => {
+    try { lockPruefen(); } catch (e) { logError('core.zustand', e); }
+  }, 60000);
 }
 
 function bindeLockScreen() {
@@ -173,6 +187,8 @@ function startSperre() {
       ? () => window.api.lockStatus() : null,
     lockPruefen: typeof rohApi.lockPruefen === 'function'
       ? (pw) => window.api.lockPruefen(pw) : null,
+    lockSperren: typeof rohApi.lockSperren === 'function'
+      ? () => window.api.lockSperren() : null,
   };
   const cfg = (typeof config !== 'undefined' && config) ? config : null;
   _lockLogik = erstelleLockLogik(api, {
@@ -184,14 +200,10 @@ function startSperre() {
   // Zuerst der Stand aus der Config (falls die Abfrage noch laeuft).
   if (cfg) _lockLogik.statusSetzen({ eingerichtet: cfg.lockEnabled === true, timeoutMinuten: cfg.lockTimeoutMinutes });
   bindeLockScreen();
-  if (!_lockTimer) {
-    _lockTimer = setInterval(() => {
-      try { lockPruefen(); } catch (e) { logError('core.zustand', e); }
-    }, 60000);
-  }
+  if (!_lockTimer) lockTimerNeuStarten();
   return (async () => {
     const status = await _lockLogik.statusLaden();
-    if (status.eingerichtet) _lockLogik.sperren();
+    if (status.eingerichtet && !status.entsperrt) _lockLogik.sperren();
   })();
 }
 
@@ -207,16 +219,33 @@ async function lockStatusAktualisieren() {
   const status = _lockLogik.statusSetzen(roh || {
     eingerichtet: !!(cfg && cfg.lockEnabled),
     timeoutMinuten: cfg && cfg.lockTimeoutMinutes,
+    entsperrt: true,
   });
+  // Meldet der Hauptprozess einen gesperrten Vault, sperrt auch die Oberflaeche.
+  if (status.eingerichtet && status.entsperrt === false && !_lockLogik.istGesperrt()) {
+    _lockLogik.sperren();
+  }
   return status;
 }
 
 function jetztSperren(timeoutMinuten) {
   if (!_lockLogik) return false;
   if (timeoutMinuten !== undefined) {
-    _lockLogik.statusSetzen({ eingerichtet: _lockLogik.zustand().eingerichtet, timeoutMinuten });
+    _lockLogik.statusSetzen({
+      eingerichtet: _lockLogik.zustand().eingerichtet,
+      timeoutMinuten,
+      entsperrt: true,
+    });
   }
-  return _lockLogik.sperren();
+  const ok = _lockLogik.sperren();
+  if (!ok && _lockLogik && typeof window !== 'undefined' && window.api
+    && typeof window.api.lockSperren === 'function') {
+    try {
+      const r = window.api.lockSperren();
+      if (r && typeof r.catch === 'function') r.catch(e => logError('core.zustand', e));
+    } catch (e) { logError('core.zustand', e); }
+  }
+  return ok;
 }
 
 if (typeof window !== 'undefined') {

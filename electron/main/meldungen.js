@@ -6,6 +6,7 @@ const gw2window = require('../gw2window');
 const gw2proc = require('../processes');
 const { loadConfig, inQuietHours, dataDirPath } = require('../config');
 const { tMain } = require('../i18n');
+const vault = require('../vault');
 const { redigiere } = require('../redaktion');
 
 /**
@@ -64,14 +65,20 @@ function registriere(ctx) {
   // Wichtig: der Absturz stand bisher nur im Protokoll. Wer gerade
   // spielt, bekommt die Meldung nicht mit - der Absturz fiel dann
   // erst beim naechsten Start auf.
-  function benachrichtigeAbsturz(accountId, ausnahme) {
+  function benachrichtigeAbsturz(accountId, ausnahme, hinweis) {
     try {
+      if (vault.istGesperrt()) {
+        // Gesperrt: Meldungen mit Kontobezug werden nicht gesendet, nur protokolliert.
+        log.logHinweis('main.meldung', 'Absturzmeldung unterdrueckt (gesperrt): ' + String(accountId || '-'));
+        return;
+      }
       const cfg = loadConfig();
       if (cfg.notifyEnabled === false) return;
       const acc = (cfg.accounts || []).find(a => a.id === accountId);
       const name = (acc && acc.name) || accountId || '';
       const titel = tMain('notify.crashed');
-      const text = ausnahme ? (name + ' - ' + ausnahme) : name;
+      let text = ausnahme ? (name + ' - ' + ausnahme) : name;
+      if (hinweis) text += ' - ' + hinweis;
       zeigeDesktopMeldung(titel, text, cfg.notifySound !== false);
     } catch (e) { /* die Meldung ist nicht wichtig */ }
   }
@@ -356,6 +363,10 @@ function registriere(ctx) {
     try {
       if (getMainWindow() && !getMainWindow().isDestroyed() && !getMainWindow().isMinimized()) return;
       if (state !== 'running' && state !== 'loginfailed' && state !== 'error') return;
+      if (vault.istGesperrt()) {
+        log.logHinweis('main.meldung', 'Kontomeldung unterdrueckt (gesperrt): ' + state);
+        return;
+      }
       const cfg = loadConfig();
       if (cfg.notifyEnabled === false) return;
       const acc = (cfg.accounts || []).find(a => a.id === accountId);

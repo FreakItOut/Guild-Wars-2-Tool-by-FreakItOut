@@ -86,6 +86,10 @@ const _g = {
   } catch (e) { /* egal */ }
 })();
 
+const vault = require('./vault');
+// Beim Neuladen der Fassade (Tests) den Vault-Zustand frisch beginnen.
+try { vault.zuruecksetzen(); } catch (e) { /* egal */ }
+
 const pfade = require('./config/pfade');
 const argumente = require('./config/argumente');
 const kopieren = require('./config/kopieren');
@@ -185,4 +189,5 @@ module.exports = {
   inQuietHours: _konto.inQuietHours,
   entschluessleKonten: _konto.entschluessleKonten,
   apiKeyFuer: _konto.apiKeyFuer,
+  istGesperrt: vault.istGesperrt,
 };

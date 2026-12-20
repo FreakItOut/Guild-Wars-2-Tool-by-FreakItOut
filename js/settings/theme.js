@@ -165,6 +165,15 @@ document.getElementById('setSave').addEventListener('click', async () => {
     if (backupTageFeld) backupTageFeld.focus();
     return;
   }
+  if (typeof backupGrenzenFormularPruefen === 'function') {
+    const pruef = backupGrenzenFormularPruefen();
+    if (!pruef.ok) {
+      showError(t(pruef.key), t(pruef.hinweis));
+      const feld = document.getElementById(pruef.feld);
+      if (feld) feld.focus();
+      return;
+    }
+  }
 
   // Startargumente pruefen. Ein Tippfehler (-windowd statt -windowed)
   // faellt sonst erst auf, wenn sich GW2 unerwartet verhaelt. Das

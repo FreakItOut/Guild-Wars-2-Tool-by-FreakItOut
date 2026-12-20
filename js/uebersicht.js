@@ -12,6 +12,70 @@ let _dashZeit = 0;
 let _dashLaeuft = false;
 let _dailyZeit = 0;
 let _dailyLaeuft = false;
+let _backupStatusZeit = 0;
+let _backupStatusLaeuft = false;
+
+// Die Zeile zur letzten Sicherung in der Tagesuebersicht.
+// Ohne backupStatus()-Antwort bleibt sie still leer.
+function backupStatusAnzeige(status, jetztMs) {
+  const el = document.getElementById('dailyBackupStatus');
+  if (!el) return null;
+  const cfg = (typeof config !== 'undefined' && config) ? config : {};
+  const bewertung = (typeof backupStatusBewerten === 'function')
+    ? backupStatusBewerten(status, cfg.backupWarnDays, jetztMs)
+    : null;
+  if (!bewertung) {
+    el.textContent = '';
+    el.classList.remove('backup-warn');
+    if (el.dataset) el.dataset.warnung = '';
+    return null;
+  }
+  let text = '';
+  if (bewertung.anzahl > 0 && status && status.letzteMs !== null && status.letzteMs !== undefined) {
+    const tage = (bewertung.alterTage !== null) ? Math.max(0, Math.floor(bewertung.alterTage)) : 0;
+    const key = tage === 0 ? 'dash.backupToday' : 'dash.backupDays';
+    text = t(key)
+      .replace('{days}', tage)
+      .replace('{count}', bewertung.anzahl);
+  } else {
+    text = t('dash.backupNone');
+  }
+  if (bewertung.grund === 'defekt') {
+    text += ' ' + t('dash.backupDefekt').replace('{name}', bewertung.defektName || '?');
+  } else if (bewertung.grund === 'alt') {
+    const tage = (bewertung.alterTage !== null) ? Math.max(0, Math.floor(bewertung.alterTage)) : 0;
+    text += ' ' + t('dash.backupOld').replace('{days}', tage);
+  }
+  el.textContent = text;
+  if (el.classList) el.classList.toggle('backup-warn', !!bewertung.warnung);
+  if (el.dataset) el.dataset.warnung = bewertung.grund || '';
+  return bewertung;
+}
+
+async function ladeBackupStatus(erzwingen) {
+  const el = document.getElementById('dailyBackupStatus');
+  if (!el) return null;
+  if (_backupStatusLaeuft) return null;
+  if (!erzwingen && _backupStatusZeit && Date.now() - _backupStatusZeit < 5 * 60000) return null;
+  if (typeof window === 'undefined' || !window.api || typeof window.api.backupStatus !== 'function') {
+    el.textContent = '';
+    if (el.classList) el.classList.remove('backup-warn');
+    return null;
+  }
+  _backupStatusLaeuft = true;
+  try {
+    const status = await window.api.backupStatus();
+    _backupStatusZeit = Date.now();
+    return backupStatusAnzeige(status);
+  } catch (e) {
+    // Die Sicherungsanzeige ist optional - Fehler bleiben still.
+    el.textContent = '';
+    if (el.classList) el.classList.remove('backup-warn');
+    return null;
+  } finally {
+    _backupStatusLaeuft = false;
+  }
+}
 
 function goldAnzeige(kupfer) {
   const n = Math.max(0, Math.round(Number(kupfer) || 0));
@@ -147,8 +211,12 @@ function initUebersicht() {
   const knopf = document.getElementById('dashRefresh');
   if (knopf) knopf.addEventListener('click', () => ladeDashboard(true));
   const dailyBtn = document.getElementById('dailyRefresh');
-  if (dailyBtn) dailyBtn.addEventListener('click', () => ladeTagesuebersicht(true));
+  if (dailyBtn) dailyBtn.addEventListener('click', () => {
+    ladeTagesuebersicht(true);
+    ladeBackupStatus(true);
+  });
   ladeTagesuebersicht(false);
+  ladeBackupStatus(false);
   // Die Uebersicht veraltet sonst nach dem ersten Laden. Beim
   // Zurueckkommen ins Fenster und alle fuenf Minuten nachziehen.
   try {
@@ -185,6 +253,7 @@ function initUebersicht() {
     langSel.addEventListener('change', () => {
       if (typeof ladeDashboard === 'function') ladeDashboard(true);
       if (typeof ladeTagesuebersicht === 'function') ladeTagesuebersicht(true);
+      if (typeof ladeBackupStatus === 'function') ladeBackupStatus(true);
     });
   }
 

@@ -35,7 +35,7 @@
 const KONTEXTE = {
   'addons': ['pruefen', 'installieren'],
   'arc-install': ['laden', 'schreiben', 'installieren'],
-  'backup': ['erstellen', 'wiederherstellen', 'listen', 'vorher', 'plan'],
+  'backup': ['erstellen', 'wiederherstellen', 'listen', 'vorher', 'plan', 'aufraeumen', 'startpruefung'],
   'blish': ['info', 'start', 'stop', 'profil'],
   'config': [
     'laden', 'speichern', 'sicherung', 'sicherungWeiter', 'sichereBeimBeenden',
@@ -44,7 +44,7 @@ const KONTEXTE = {
     'system',
   ],
   'discord': ['senden', 'test'],
-  'evplan': ['laden', 'pruefen', 'speichern', 'waechter', 'boss'],
+  'evplan': ['laden', 'pruefen', 'speichern', 'waechter', 'boss', 'zeige'],
   'gw2auto': ['skript', 'login', 'ausfuehren'],
   'gw2log': ['lesen', 'analysieren', 'kuerzen'],
   'gw2window': ['skript', 'fenster', 'titel'],
@@ -59,7 +59,7 @@ const KONTEXTE = {
     'start', 'stop', 'wechsel', 'setup', 'kill', 'restart',
     'profil', 'profilSichern', 'profilLaden', 'profilWiederherstellen',
     'login', 'loginRetry', 'klick', 'blish', 'spielzeit', 'zustand', 'watcher',
-    'steamStart',
+    'steamStart', 'neustart',
   ],
   'logging': ['schreiben', 'rotation'],
   'main': [
@@ -78,7 +78,8 @@ const KONTEXTE = {
   'setup': ['pfad', 'assistent'],
   'tray': ['erzeugen', 'menue', 'aktion', 'ordner', 'anzeigen', 'tooltip'],
   'update': ['pruefen', 'download', 'install', 'release', 'plan', 'summen',
-    'aufraeumen', 'rollback', 'backup'],
+    'aufraeumen', 'rollback', 'backup', 'meldung', 'auto'],
+  'vault': ['speichern', 'einrichten'],
   'zip': ['lesen', 'schreiben'],
   // Die Renderer-Dateien. Sie haben ihr eigenes Kuerzel-Namen-
   // schema, damit sie sich nicht mit dem Hauptprozess mischen.

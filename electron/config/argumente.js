@@ -6,9 +6,10 @@ const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 // Wichtig: safeStorage wird fuer die Verschluesselung der
-// Zugangsdaten benutzt. Ohne den Import war es "safeStorage is not
-// defined".
-const { safeStorage } = require('electron');
+// Zugangsdaten benutzt. Der Zugriff laeuft ueber vault.js, damit
+// derselbe (auch im Test gemockte) safeStorage wie beim Vault benutzt
+// wird. In Node ist safeStorage nicht verfuegbar.
+const { holeSafeStorage } = require('../vault');
 const { tMain } = require('../i18n');
 const log = require('../logging');
 
@@ -139,8 +140,11 @@ function registriere(g) {
   function encryptText(text) {
     if (!text) return null;
     try {
-      if (!safeStorage.isEncryptionAvailable()) return null;
-      return safeStorage.encryptString(text).toString('base64');
+      const safeStorage = holeSafeStorage();
+      if (!safeStorage || !safeStorage.isEncryptionAvailable()) return null;
+      const enc = safeStorage.encryptString(text);
+      if (!enc) return null;
+      return Buffer.isBuffer(enc) ? enc.toString('base64') : Buffer.from(enc).toString('base64');
     } catch (e) { return null; }
   }
 
@@ -153,7 +157,8 @@ function registriere(g) {
   function decryptText(b64) {
     if (!b64) return '';
     try {
-      if (!safeStorage.isEncryptionAvailable()) return '';
+      const safeStorage = holeSafeStorage();
+      if (!safeStorage || !safeStorage.isEncryptionAvailable()) return '';
       return safeStorage.decryptString(Buffer.from(b64, 'base64'));
     } catch (e) { return ''; }
   }

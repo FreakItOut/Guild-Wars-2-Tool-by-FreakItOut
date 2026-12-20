@@ -118,6 +118,22 @@ function istUebersprungen(version, cfg, manuell) {
   return String(version || '').trim().replace(/^v/i, '') === skip;
 }
 
+// Soll ein automatisch gefundenes Update im Hintergrund geladen werden?
+// Nur wenn eingeschaltet, verfuegbar, nicht uebersprungen und nicht
+// bereits in passender Version geladen.
+function sollAutoDownload(info, cfg) {
+  try {
+    if (!cfg || cfg.updateAutoDownload !== true) return false;
+    if (!info || info.ok === false || !info.verfuegbar || !info.version) return false;
+    if (istUebersprungen(info.version, cfg, false)) return false;
+    const geladen = cfg.updateDownloaded;
+    if (geladen && String(geladen.version || '') === String(info.version)) return false;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 // Pfad der unvollstaendigen Download-Datei.
 function teilDatei(ziel) {
   return String(ziel || '') + '.part';
@@ -195,7 +211,7 @@ function rollbackBakSchreiben(bakExistiert, aktuelleVersion, bakVersion) {
 module.exports = {
   vergleicheVersionen, waehleAsset, waehleFuerInstallation, summeFuer,
   kanalFuer, releasesApiUrl, releaseVersion, waehleNeuesteRelease,
-  istUebersprungen, teilDatei, rangeAnfrage, parseContentRange,
+  istUebersprungen, sollAutoDownload, teilDatei, rangeAnfrage, parseContentRange,
   gesamtGroesse, fortschrittAnteil, portableUpdateZiel,
   istEigeneUpdateDatei, istEigenerDownload, rollbackBakSchreiben,
 };

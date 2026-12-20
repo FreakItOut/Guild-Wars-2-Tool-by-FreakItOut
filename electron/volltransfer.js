@@ -11,6 +11,7 @@
 // salt/iv/tag in Hex, daten (AES-256-GCM-Chiffrat) in Base64.
 // Schluessel: scrypt (N=16384, r=8, p=1, keylen 32).
 const crypto = require('crypto');
+const vaultModul = require('./vault');
 
 const TYP = 'gw2-tool-voll';
 const VERSION = 1;
@@ -129,6 +130,10 @@ function normalisiereConfig(roh) {
     const b = out.miniBounds;
     out.miniBounds = (b && typeof b === 'object' && !Array.isArray(b)) ? b : null;
   }
+  if (Object.prototype.hasOwnProperty.call(out, 'vault')) {
+    const v = out.vault;
+    out.vault = (v && typeof v === 'object' && !Array.isArray(v)) ? v : null;
+  }
   return out;
 }
 
@@ -143,6 +148,7 @@ function normalisiereTheme(theme) {
 
 // Container bauen (ohne Datei/Dialog).
 function exportiereContainer(cfg, theme, passwort, safeStorageLike) {
+  if (vaultModul.istGesperrt()) return { ok: false, fehler: 'gesperrt' };
   const pw = String(passwort === undefined || passwort === null ? '' : passwort);
   if (pw.length < 8) return { ok: false, fehler: 'passwort-kurz' };
   if (!bereit(safeStorageLike)) return { ok: false, fehler: 'kein-safeStorage' };
@@ -205,6 +211,10 @@ function importiereContainer(json, passwort, safeStorageLike) {
   }
   try {
     const config = normalisiereConfig(verschluessleBaum(kopiere(datenObj.config), safeStorageLike));
+    // Ein Import uebernimmt niemals das Schloss (inkl. Vault) der Quelle.
+    config.lockEnabled = false;
+    config.lockHash = '';
+    config.vault = null;
     const theme = normalisiereTheme(datenObj.theme);
     return {
       ok: true,

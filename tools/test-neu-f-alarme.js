@@ -47,20 +47,21 @@ function ladeAlerts(domApi) {
 
 test('Alarme: Sparkline ist Inline-SVG mit aria-hidden und Theme-Farbe', () => {
   const { sandbox } = ladeAlerts();
+  const jetzt = Date.now();
   const spark = vm.runInContext('alarmSparkline', sandbox);
-  const svg = spark([{ t: 1, preis: 100 }, { t: 2, preis: 250 }, { t: 3, preis: 180 }]);
+  const svg = spark([{ t: jetzt - 3000, preis: 100 }, { t: jetzt - 2000, preis: 250 }, { t: jetzt - 1000, preis: 180 }]);
   assert.ok(/^<svg class="alert-spark"/.test(svg), 'Inline-SVG mit Klasse');
   assert.ok(/aria-hidden="true"/.test(svg), 'fuer Screenreader versteckt');
   assert.ok(/<polyline/.test(svg), 'Linienzug');
   assert.ok(!/😀|📈/.test(svg), 'keine Emojis');
   assert.strictEqual(spark([]), '');
-  assert.ok(/<circle/.test(spark([{ t: 1, preis: 100 }])), 'einzelner Punkt wird gezeichnet');
-  // Maximal 30 Punkte: 40 Werte -> 30 Punkte.
-  const viele = Array.from({ length: 40 }, (_, i) => ({ t: i, preis: 100 + i }));
+  assert.ok(/<circle/.test(spark([{ t: jetzt - 1000, preis: 100 }])), 'einzelner Punkt wird gezeichnet');
+  // Maximal 1008 Punkte im Zeitfenster.
+  const viele = Array.from({ length: 1200 }, (_, i) => ({ t: jetzt - 200000 + i, preis: 100 + i }));
   const punkte = (/points="([^"]+)"/.exec(spark(viele)) || ['', ''])[1].trim().split(/\s+/);
-  assert.strictEqual(punkte.length, 30, 'Verlauf wird auf 30 Punkte begrenzt');
+  assert.strictEqual(punkte.length, 1008, 'Verlauf wird auf 1008 Punkte begrenzt');
   const text = vm.runInContext('alarmVerlaufText', sandbox)(
-    [{ t: 1, preis: 10000 }, { t: 2, preis: 25000 }]);
+    [{ t: jetzt - 2000, preis: 10000 }, { t: jetzt - 1000, preis: 25000 }]);
   assert.strictEqual(text, 'Verlauf: 1 G 0 S – 2 G 50 S');
   const css = lies('styles.css');
   assert.ok(/\.alert-spark\s*\{[^}]*color:\s*var\(--accent\)/.test(css),
@@ -96,7 +97,7 @@ test('Alarme: Liste mit Stufen, Verlauf, Snooze und stumm bis', async () => {
         { ziel: 800000, richtung: 'below', zielText: '80 G 0 S' },
       ],
       stummBis: jetzt + 3600000,
-      verlauf: [{ t: 1, preis: 900000 }, { t: 2, preis: 950000 }],
+      verlauf: [{ t: jetzt - 2000, preis: 900000 }, { t: jetzt - 1000, preis: 950000 }],
     },
     { id: 7, name: 'Alter Alarm', richtung: 'above', zielText: '3 G 0 S', kaufText: '1 G 0 S', verkaufText: '2 G 0 S' },
   ];
