@@ -38,21 +38,47 @@ app.whenReady().then(async () => {
     const out = {};
     const box = document.getElementById('usageHeatmap');
     const sum = document.getElementById('usageSummary');
-    const zaehler = () => box.querySelectorAll('.hm-col').length;
+    const zaehler = () => box ? box.querySelectorAll('.hm-col').length : 0;
+    // Unter CI-Last sind feste Wartezeiten zu kurz: bis zu 8 s auf den
+    // erwarteten Zustand warten, statt blind zu schlafen.
+    const warteBis = async (bedingung, maxMs) => {
+      const ende = Date.now() + (maxMs || 8000);
+      while (Date.now() < ende) {
+        try { if (await bedingung()) return true; } catch (e) { /* weiter warten */ }
+        await new Promise(r => setTimeout(r, 100));
+      }
+      try { return !!(await bedingung()); } catch (e) { return false; }
+    };
+    const modal = () => document.getElementById('settingsModal');
+    const sichtbar = (el) => !!el && el.offsetParent !== null;
 
-    // 1. Standard: 7 Tage
+    // 1. Standard: 7 Tage (auch das erste Zeichnen abwarten)
+    await warteBis(() => zaehler() === 7 && (sum.textContent || '').includes('7 Tage'), 8000);
     out.spalten7 = zaehler();
     out.text7 = sum.textContent;
     out.kompakt7 = box.classList.contains('kompakt');
 
     // 2. Auf 30 Tage umstellen - ueber den echten Dialog
     document.getElementById('btnSettings').click();
-    await new Promise(r => setTimeout(r, 300));
     const auswahl = document.getElementById('setHeatmapDays');
-    out.auswahlSichtbar = !!auswahl && auswahl.offsetParent !== null;
+    const offen30 = await warteBis(() => modal() && !modal().classList.contains('hidden')
+      && sichtbar(auswahl), 8000);
+    out.auswahlSichtbar = offen30 && sichtbar(auswahl);
+    if (!auswahl || !modal()) {
+      out.fehler = 'Dialog oder Auswahlfeld fehlt';
+      return out;
+    }
     auswahl.value = '30';
+    auswahl.dispatchEvent(new Event('change', { bubbles: true }));
     document.getElementById('setSave').click();
-    await new Promise(r => setTimeout(r, 600));
+    await warteBis(async () => {
+      const cfg = await window.api.getConfig();
+      return modal().classList.contains('hidden')
+        && cfg && cfg.heatmapDays === 30
+        && zaehler() === 30
+        && (sum.textContent || '').includes('30 Tage')
+        && box.classList.contains('kompakt') === true;
+    }, 10000);
 
     out.spalten30 = zaehler();
     out.text30 = sum.textContent;
@@ -61,10 +87,20 @@ app.whenReady().then(async () => {
 
     // 3. Und wieder auf 7 Tage zurueck
     document.getElementById('btnSettings').click();
-    await new Promise(r => setTimeout(r, 300));
-    document.getElementById('setHeatmapDays').value = '7';
+    const auswahl2 = document.getElementById('setHeatmapDays');
+    await warteBis(() => modal() && !modal().classList.contains('hidden')
+      && sichtbar(auswahl2), 8000);
+    if (auswahl2) auswahl2.value = '7';
+    if (auswahl2) auswahl2.dispatchEvent(new Event('change', { bubbles: true }));
     document.getElementById('setSave').click();
-    await new Promise(r => setTimeout(r, 600));
+    await warteBis(async () => {
+      const cfg = await window.api.getConfig();
+      return modal().classList.contains('hidden')
+        && cfg && cfg.heatmapDays === 7
+        && zaehler() === 7
+        && (sum.textContent || '').includes('7 Tage')
+        && box.classList.contains('kompakt') === false;
+    }, 10000);
     out.spaltenZurueck = zaehler();
     out.configZurueck = (await window.api.getConfig()).heatmapDays;
     return out;
@@ -85,6 +121,17 @@ app.whenReady().then(async () => {
     && ergebnis.spaltenZurueck === 7
     && ergebnis.configZurueck === 7;
 
+  if (!ok) {
+    console.log('FEHL ' + JSON.stringify({
+      spalten7: ergebnis.spalten7, text7: ergebnis.text7,
+      auswahlSichtbar: ergebnis.auswahlSichtbar,
+      spalten30: ergebnis.spalten30, text30: ergebnis.text30,
+      kompakt30: ergebnis.kompakt30, config30: ergebnis.config30,
+      spaltenZurueck: ergebnis.spaltenZurueck,
+      configZurueck: ergebnis.configZurueck,
+      fehler: ergebnis.fehler || '',
+    }));
+  }
   console.log(ok ? 'OK: der Zeitraum der Heatmap stimmt.' : 'FEHLER: der Zeitraum stimmt nicht.');
   try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
   app.exit(ok ? 0 : 1);
