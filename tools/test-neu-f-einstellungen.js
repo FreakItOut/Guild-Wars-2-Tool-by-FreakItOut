@@ -21,13 +21,16 @@ const settings = [
 ].join('\n');
 
 test('Einstellungen: Start & System Felder und systemRefresh', () => {
-  for (const id of ['setAutostart', 'setStartMinimized', 'setGlobalHotkeys', 'setCrashRestart']) {
+  for (const id of ['setAutostart', 'setStartMinimized', 'setGlobalHotkeys', 'setCrashRestart',
+    'setLoginAutoDetect', 'setBlockTrackers']) {
     assert.ok(html.includes('id="' + id + '"'), 'Feld fehlt: ' + id);
   }
   assert.ok(/set\.globalHotkeysHint/.test(html));
   assert.ok(/set\.crashRestart/.test(html) && /set\.crashRestartHint/.test(html));
+  assert.ok(/set\.loginAutoDetect/.test(html) && /set\.loginAutoDetectHint/.test(html));
+  assert.ok(/set\.blockTrackers/.test(html) && /set\.blockTrackersHint/.test(html));
   assert.ok(/autostart:/.test(settings) && /startMinimized:/.test(settings) && /globalHotkeys:/.test(settings)
-    && /crashRestart:/.test(settings));
+    && /crashRestart:/.test(settings) && /loginAutoDetect:/.test(settings) && /blockTrackers:/.test(settings));
   assert.ok(/typeof window\.api\.systemRefresh === 'function'/.test(lies('js', 'settings', 'system.js')),
     'systemRefresh wird mit typeof geprueft');
   assert.ok(/systemRefreshAufrufen\(\)/.test(lies('js', 'settings', 'theme.js')),

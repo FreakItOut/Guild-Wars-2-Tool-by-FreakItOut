@@ -666,7 +666,11 @@
     "backupExport": "Sicherungsliste exportieren",
     "backupExportDone": "{count} Sicherungen nach {path} exportiert.",
     "backupExportCanceled": "Export der Sicherungsliste abgebrochen.",
-    "backupExportFailed": "Sicherungsliste konnte nicht exportiert werden: {error}"
+    "backupExportFailed": "Sicherungsliste konnte nicht exportiert werden: {error}",
+    "loginAutoDetect": "Anmeldung automatisch per Bildvergleich erkennen",
+    "loginAutoDetectHint": "Nutzt ein bei der Kalibrierung gespeichertes Muster; wenn die Erkennung unsicher ist, wird wie bisher die eingemessene Position verwendet. Einmal neu einmessen, damit ein Muster entsteht.",
+    "blockTrackers": "Tracking- und Werbedienste in eingebetteten Webseiten blockieren (kann einzelne Seitenfunktionen einschränken)",
+    "blockTrackersHint": "Standardmäßig aktiv. Manche Seiten funktionieren dadurch eventuell nicht vollständig."
   },
   "btn": {
     "back": "Zurück",
@@ -1230,7 +1234,21 @@
   },
   "webnav": {
     "label": "Navigation des Web-Reiters",
-    "home": "Startseite öffnen"
+    "home": "Startseite öffnen",
+    "tabs": "Offene Web-Reiter",
+    "tabsTitle": "Offene Web-Reiter anzeigen",
+    "tabsListLabel": "Liste der offenen Web-Reiter",
+    "tabsClose": "Übersicht schließen",
+    "mute": "Ton stummschalten",
+    "unmute": "Ton einschalten",
+    "activate": "Aktivieren",
+    "reload": "Neu laden",
+    "close": "Schließen",
+    "activateTab": "{name} aktivieren",
+    "reloadTab": "{name} neu laden",
+    "closeTab": "{name} schließen",
+    "active": "aktiv",
+    "noTabs": "Keine Web-Reiter offen."
   },
   "confirm": {
     "title": "Bestätigen",

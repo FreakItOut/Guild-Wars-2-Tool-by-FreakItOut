@@ -89,10 +89,11 @@ Die Oberfläche ist auf Deutsch und Englisch verfügbar.
   30 Sekunden.
 - **Fenster-Management**: Titel auf den Kontonamen setzen, GW2 auf
   einen bestimmten Monitor platzieren, Vollbild oder Fenstermodus.
-- **Anmelde-Position einmessen**: GW2 meldet seinem Betriebssystem
-  keine Bedienelemente, deshalb wird der Anmelde-Knopf an einer
-  festen Bildschirmposition geklickt. Du misst diese Position einmal
-  selbst ein.
+- **Anmelde-Knopf per Bildvergleich finden**: Bei der Kalibrierung entsteht
+  ein kleines Muster des Anmeldeknopfs. Beim Start sucht das Tool dieses
+  Muster im GW2-Fenster; bei einem unsicheren Fund dient die eingemessene
+  Position als Rückfall. Die Erkennung lässt sich abschalten. Um sie zu
+  nutzen, musst du einmal erneut einmessen, damit das Muster gespeichert wird.
 - **Autostart und minimiert starten**: Das Tool lässt sich beim
   Windows-Start automatisch starten und dabei minimiert öffnen.
 - **Globale Hotkeys**: `Strg+Alt+1` bis `Strg+Alt+9` starten die Konten
@@ -146,7 +147,11 @@ Dazu:
   sich direkt aus der **Artikelsuche** übernehmen.
 - **Web-Reiter**: jeder Reiter hat eine eigene **Navigationsleiste**, lädt
   sich nach einem **Absturz** automatisch neu und stellt die **Sitzung**
-  nach einem Neustart wieder her.
+  nach einem Neustart wieder her. Der **Ton lässt sich pro Reiter
+  stummschalten** (Zustand gespeichert); eine **Übersicht offener Reiter**
+  ermöglicht Aktivieren, Neu laden und Schließen.
+- **Tracker- und Werbedienste blockieren**: Eingebettete Web-Reiter blockieren
+  bekannte Tracker- und Ad-Domains; der Schutz lässt sich abschalten.
 - **ArcDPS-Installation** direkt aus der App — nur von der offiziellen
   HTTPS-Adresse, mit Bestätigung, Backup der alten DLL und SHA256-Anzeige.
 - **Farming-Webseiten** lassen sich konfigurieren: wie viele Reiter
@@ -266,7 +271,7 @@ Dazu:
 
 ### Installation
 
-1. `Guild.Wars.2.Tool.by.FreakItOut.1.3.0.exe` herunterladen.
+1. `Guild.Wars.2.Tool.by.FreakItOut.1.3.1.exe` herunterladen.
 2. Die Datei **irgendwohin entpacken** (z. B. `C:\Programme\GuildWars2Tool`).
 3. Doppelklick auf die EXE.
 
@@ -275,7 +280,7 @@ alles neben sich ab: `config.json`, die Profile, die Protokolle und
 die Sicherungen. Wenn du den Ordner auf einen anderen Rechner
 kopierst, ist alles mit dabei.
 
-> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.3.0.exe` installiert
+> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.3.1.exe` installiert
 > das Tool mit einem Installer. Diese Version kann sich selbst
 > aktualisieren.
 
@@ -428,8 +433,10 @@ das Spiel woanders liegt (**Einstellungen → Allgemein → Einrichtungsassisten
 ### Schritt 4: Anmelde-Position einmessen
 
 GW2 meldet seinem Betriebssystem **keinerlei Bedienelemente**. Der
-Anmelde-Knopf ist also nicht „anklickbar“. Die Lösung: Das Tool klickt
-an einer festen Bildschirmposition.
+Anmelde-Knopf ist also nicht „anklickbar“. Bei der Kalibrierung speichert
+das Tool deshalb ein kleines Muster des Knopfs und sucht dieses beim Start
+per Bildvergleich im GW2-Fenster. Bei einem unsicheren Fund klickt es auf die
+zusätzlich eingemessene feste Bildschirmposition.
 
 **So gehst du vor:**
 
@@ -442,6 +449,10 @@ an einer festen Bildschirmposition.
    Anmelde-Knopf sitzt.
 5. Fertig. Die Position ist gespeichert und überlebt auch eine
    Änderung der Fenstergröße oder der Bildschirmauflösung.
+
+Das Muster für den Bildvergleich entsteht erst bei dieser Kalibrierung.
+Wenn du die automatische Erkennung verwenden möchtest, miss dafür einmal
+erneut ein. In den Einstellungen lässt sie sich jederzeit abschalten.
 
 Du meldest dich danach ganz normal an.
 
@@ -489,6 +500,10 @@ Mal etwas eingeben musst.
   Wiederladen.
 - **Anmelde-Verzögerung** global (mindestens 5 Sekunden).
 - **Blish-Verzögerung** — Wartezeit, bevor Blish HUD startet.
+- **Login-Auto-Erkennung** — sucht den Anmelde-Knopf per Bildvergleich; die
+  eingemessene Position bleibt Rückfall.
+- **Tracker- und Werbedienste blockieren** — lässt sich für eingebettete
+  Web-Reiter abschalten.
 - **Reiter-Verhalten** — wie viele Web-Reiter offen bleiben, ob Seiten
   im Vordergrund gehalten werden, ob eine Seite beim Zurückkehren neu
   geladen wird.
@@ -870,6 +885,11 @@ npm run check
   EXE aus `dist/win-unpacked/` per `npm run test:built` als Smoke-Test
   15 Sekunden gestartet (`ELECTRON_DISABLE_SECURITY_WARNINGS=1`, mit
   Zeitlimit und sauberem Beenden des Prozessbaums).
+- **E2E und Screenshot-Vergleich**: `tools/e2e-built.js` prüft im Build-Job
+  Start, Schloss/Vault, Sicherung/Selbsttest, Einstellungen, Web-Navigation
+  und Screenshot-Erzeugung der gebauten EXE. `tools/vergleiche-screenshots.js`
+  erzeugt anschließend neue Screenshots in Temp und vergleicht Farbdifferenz
+  und abweichende Pixel mit den Referenzen.
 - **Dependabot** (`.github/dependabot.yml`): hält npm-Pakete und
   GitHub Actions wöchentlich montags aktuell, gruppiert nach `electron`,
   `electron-builder`, `typescript` und `actions`, Commit-Präfix
@@ -982,4 +1002,4 @@ Drittanbieter-Komponenten stehen in
 
 ---
 
-*Version 1.3.0*
+*Version 1.3.1*

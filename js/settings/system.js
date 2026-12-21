@@ -18,6 +18,10 @@ function ladeSystemFelder() {
   if (hotkeys) hotkeys.checked = !!cfg.globalHotkeys;
   const crash = document.getElementById('setCrashRestart');
   if (crash) crash.checked = !!cfg.crashRestart;
+  const loginAuto = document.getElementById('setLoginAutoDetect');
+  if (loginAuto) loginAuto.checked = cfg.loginAutoDetect !== false;
+  const tracker = document.getElementById('setBlockTrackers');
+  if (tracker) tracker.checked = cfg.blockTrackers !== false;
   const restore = document.getElementById('setWebRestoreTabs');
   if (restore) {
     let wert = null;
@@ -31,11 +35,15 @@ function sammleSystemFelder() {
   const mini = document.getElementById('setStartMinimized');
   const hotkeys = document.getElementById('setGlobalHotkeys');
   const crash = document.getElementById('setCrashRestart');
+  const loginAuto = document.getElementById('setLoginAutoDetect');
+  const tracker = document.getElementById('setBlockTrackers');
   return {
     autostart: !!(auto && auto.checked),
     startMinimized: !!(mini && mini.checked),
     globalHotkeys: !!(hotkeys && hotkeys.checked),
     crashRestart: !!(crash && crash.checked),
+    loginAutoDetect: loginAuto ? !!loginAuto.checked : true,
+    blockTrackers: tracker ? !!tracker.checked : true,
   };
 }
 

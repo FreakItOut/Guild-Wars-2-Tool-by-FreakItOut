@@ -8,9 +8,17 @@
 // Wichtig: Die Funktionen bekommen den Zustand. Dadurch kennt
 // dieses Modul weder das Start- noch das Stopp-Modul.
 const gw2auto = require('../gw2auto');
-const { loadConfig, saveConfig, speichereKonto } = require('../config');
+const { loadConfig, saveConfig, speichereKonto, dataDirPath } = require('../config');
 const { tMain } = require('../i18n');
 const log = require('../logging');
+const loginBild = require('../login-bild');
+
+// Neue Login-Erkennung per Bildvergleich. Als eigene Funktion
+// exportiert, damit sie ohne Electron (mit injiziertem Screenshot/
+// Template) getestet werden kann.
+async function ermittleLoginPosition(optionen) {
+  return await loginBild.ermittlePosition(optionen || {});
+}
 
 /**
  * Die Login-Funktionen registrieren.
@@ -75,15 +83,44 @@ function registriere(zustand) {
     const pidNum = Number(pid) || 0;
     if (!pidNum) return;
     const delay = Math.max(0, Number(opts.delayMs) || 0);
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
       const l = launches.get(accountId);
       if (!l || l.cancelled) return;
       const cfgNow = loadConfig();
       // Nur noch der Anmelde-Knopf wird angeklickt. Der Spieleknopf wurde
       // entfernt - GW2 erledigt das ueber seine Option "AUTOMATISCH STARTEN".
       const kind = 'login';
-      const fx = cfgNow.loginClickFX;
-      const fy = cfgNow.loginClickFY;
+      let fx = cfgNow.loginClickFX;
+      let fy = cfgNow.loginClickFY;
+      try {
+        const accNow = (cfgNow.accounts || []).find(a => a && a.id === accountId);
+        const pos = await ermittleLoginPosition({
+          accountId,
+          pid: pidNum,
+          cfg: cfgNow,
+          dataDir: dataDirPath(),
+          titelListe: loginBild.titelListeFuer(accNow && accNow.name),
+          holeScreenshot: opts.holeScreenshot,
+          ladeTemplate: opts.ladeTemplate,
+          schwelle: opts.schwelle,
+          desktopCapturer: opts.desktopCapturer,
+          thumbnailSize: opts.thumbnailSize,
+          drosselMs: opts.drosselMs,
+          timeoutMs: opts.timeoutMs,
+          fensterBounds: opts.fensterBounds,
+        });
+        if (pos && pos.gefunden) {
+          fx = pos.fx;
+          fy = pos.fy;
+          logToRenderer(accountId, 'Bildvergleich: Treffer score=' + Number(pos.score || 0).toFixed(3));
+        } else {
+          const hinweis = (pos && pos.hinweis) ? pos.hinweis : 'kein Treffer';
+          logToRenderer(accountId, 'Bildvergleich: ' + hinweis + ' (score=' + Number((pos && pos.score) || 0).toFixed(3) + ') - Fallback auf Kalibrierung.');
+        }
+      } catch (e) {
+        logToRenderer(accountId, 'Bildvergleich: Fehler - Fallback auf Kalibrierung.');
+      }
+      if (!l || l.cancelled) return;
       // Zwischenstatus: GW2 laeuft, steht aber noch im Login-Bildschirm.
       // Der Klick-Versuch dauert bis zu 91 Sekunden - ohne diesen
       // Hinweis wuerde der Nutzer denken, das Spiel laeuft bereits.
@@ -178,3 +215,6 @@ function registriere(zustand) {
 }
 
 module.exports = { registriere };
+module.exports.ermittleLoginPosition = ermittleLoginPosition;
+module.exports.loginBildErkennen = ermittleLoginPosition;
+module.exports.ermittleLoginKlick = ermittleLoginPosition;

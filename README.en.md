@@ -86,9 +86,11 @@ The interface is available in German and English.
   most twice after a crash — first after 10 seconds, then after 30 seconds.
 - **Window management**: set the title to the account name, place GW2
   on a specific monitor, fullscreen or windowed.
-- **Calibrate the login position**: GW2 doesn't report any UI elements
-  to its operating system, so the login button is clicked at a fixed
-  screen position. You calibrate that position once yourself.
+- **Find the login button by image comparison**: Calibration stores a small
+  template of the login button. At startup, the tool finds this template in
+  the GW2 window and falls back to the calibrated position if a match is
+  uncertain. Detection can be disabled. Calibrate once more to create the
+  template before using it.
 - **Autostart and start minimized**: The tool can start automatically with
   Windows and open minimized.
 - **Global hotkeys**: `Ctrl+Alt+1` to `Ctrl+Alt+9` start accounts 1–9 even
@@ -141,7 +143,10 @@ On top of that:
   be taken straight from the **item search**.
 - **Web tabs**: every tab has its own **navigation bar**, reloads
   automatically after a **crash** and restores the **session** after a
-  restart.
+  restart. You can **mute sound per tab** with the state remembered, and an
+  **overview of open tabs** lets you activate, reload or close them.
+- **Block tracking and advertising services**: Embedded web tabs block known
+  tracker and ad domains; this protection can be disabled.
 - **ArcDPS installation** directly from the app — only from the
   official HTTPS address, with confirmation, a backup of the old DLL
   and a SHA256 display.
@@ -244,7 +249,7 @@ On top of that:
 
 ### Installation
 
-1. Download `Guild.Wars.2.Tool.by.FreakItOut.1.3.0.exe`.
+1. Download `Guild.Wars.2.Tool.by.FreakItOut.1.3.1.exe`.
 2. **Extract it somewhere** (e.g. `C:\Programs\GuildWars2Tool`).
 3. Double-click the EXE.
 
@@ -253,7 +258,7 @@ everything next to itself: `config.json`, the profiles, the logs and
 the backups. If you copy the folder to another computer, everything
 comes along.
 
-> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.3.0.exe` installs
+> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.3.1.exe` installs
 > the tool with an installer. That version can update itself.
 
 ### First steps
@@ -405,8 +410,10 @@ is somewhere else (**Settings → General → Setup wizard**).
 ### Step 4: Calibrate the login position
 
 GW2 reports **no UI elements whatsoever** to its operating system. The
-login button simply isn't "clickable". The solution: the tool clicks
-at a fixed screen position.
+login button simply isn't "clickable". During calibration, the tool stores a
+small template of the button and uses image comparison to find it in the GW2
+window at startup. If a match is uncertain, it clicks the additional fixed
+screen position you calibrated.
 
 **Here's how to do it:**
 
@@ -417,6 +424,10 @@ at a fixed screen position.
 4. **Click the screen**, exactly where the login button is.
 5. Done. The position is saved and survives changes to the window size
    or the screen resolution.
+
+The template for image comparison is only created during this calibration.
+Calibrate once more if you want to use automatic detection. You can disable
+it in the settings at any time.
 
 Afterwards you log in completely normally.
 
@@ -462,6 +473,10 @@ Via the gear icon at the top right.
 - **Launch arguments** globally, plus **presets** to name and reload.
 - **Login delay** globally (at least 5 seconds).
 - **Blish delay** — the wait time before Blish HUD starts.
+- **Login auto-detection** — finds the login button by image comparison, with
+  the calibrated position as fallback.
+- **Block tracking and advertising services** — can be disabled for embedded
+  web tabs.
 - **Tab behaviour** — how many web tabs stay open, whether pages are
   kept in the foreground, whether a page is reloaded on return.
 - **Usage heatmap** — how many days it should show.
@@ -768,6 +783,11 @@ and does not hang.
   `dist/win-unpacked/` is started as a smoke test via `npm run test:built`
   for 15 seconds (`ELECTRON_DISABLE_SECURITY_WARNINGS=1`, with a timeout
   and clean process-tree termination).
+- **E2E and screenshot comparison**: `tools/e2e-built.js` checks startup,
+  lock/vault, backup/self-test, settings, web navigation and screenshot
+  generation in the packaged build. `tools/vergleiche-screenshots.js` then
+  creates new screenshots in a temp folder and compares colour differences
+  and changed pixel ratios with the references.
 - **Dependabot** (`.github/dependabot.yml`): updates npm packages and
   GitHub Actions weekly on Mondays, grouped by `electron`,
   `electron-builder`, `typescript` and `actions`, commit prefix
@@ -870,4 +890,4 @@ in [LICENSE](LICENSE). Notices for included third-party components are in
 
 ---
 
-*Version 1.3.0*
+*Version 1.3.1*

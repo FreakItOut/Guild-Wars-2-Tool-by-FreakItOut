@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3.1 – 2026-12-21
+
+### Anmeldung
+- **Anmeldung per Bildvergleich**: Bei der Kalibrierung speichert das Tool ein
+  kleines Muster des Anmeldeknopfs. Beim Start sucht es den Knopf damit im
+  GW2-Fenster; bei einem unsicheren Fund dient die eingemessene Position als
+  Rückfall. Die automatische Erkennung lässt sich in den Einstellungen
+  abschalten. Wer sie nutzen möchte, muss einmal erneut einmessen, damit das
+  Muster entsteht.
+
+### Web-Reiter
+- **Tracking- und Werbedienste blockieren**: Eingebettete Web-Reiter blockieren
+  bekannte Tracker- und Ad-Domains; der Schutz lässt sich abschalten.
+- **Ton pro Reiter stummschalten**: Der Zustand bleibt gespeichert.
+- **Übersicht offener Web-Reiter**: Reiter lassen sich aktivieren, neu laden
+  oder schließen.
+
+### Prüfungen & CI
+- **E2E-Test der gebauten EXE**: Start und Versionsanzeige, Schloss/Vault,
+  Sicherung und Selbsttest, Einstellungen, Web-Navigation und
+  Screenshot-Erzeugung werden im Packaged-Build geprüft.
+- **Automatischer Screenshot-Vergleich im CI-Build-Job** erkennt Layout- und
+  Design-Regressionen anhand von Farbdifferenzen und abweichenden Pixeln.
+
 ## 1.3.0 – 2026-12-21
 
 ### Start & System

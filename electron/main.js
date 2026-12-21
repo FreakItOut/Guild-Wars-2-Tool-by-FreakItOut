@@ -463,7 +463,7 @@ if (einzigeInstanz) app.whenReady().then(() => { try { laufzeit.markiere('appRea
       // Downloads laufen in der Session der Webview - dort muss der
       // Handler ebenfalls haengen, sonst landet die Datei im
       // Standard-Download-Ordner.
-      try { richteDownloadsEin(contents.session); }  catch (e) { log.trotz(e, 'main.webviewSicherheit'); }
+      try { richteDownloadsEin(contents.session); require('./tracker').registriereTrackerSchutz(contents.session, { loadConfig, log }); }  catch (e) { log.trotz(e, 'main.webviewSicherheit'); }
       // Tastenkuerzel aus den Web-Reitern an den Renderer weiterreichen.
       //
       // Wichtig: Electron dokumentiert zum <webview>: "You can not add
@@ -726,8 +726,7 @@ ipcMain.handle('play:calibrate', async (_, pid, kind) => {
   }
   cfg[info.fxKey] = res.fx;
   cfg[info.fyKey] = res.fy;
-  cfg.loginNeedsCalibration = false;
-  saveConfig(cfg);
+  cfg.loginNeedsCalibration = false; saveConfig(cfg); try { await require('./login-bild').erfasseLoginTemplate(pidNum, dataDirPath(), { cfg }); } catch (e) { /* Bildvergleich optional */ }
   return { ok: true, fx: res.fx, fy: res.fy, steps };
 });
 

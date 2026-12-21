@@ -153,6 +153,10 @@ const DEFAULT_CONFIG = {
   // Wird gesetzt, wenn die Anmelde-Position wahrscheinlich veraltet
   // ist (GW2-Update oder zwei fehlgeschlagene Klicks).
   loginNeedsCalibration: false,
+  // Anmelde-Knopf zuerst per Bildvergleich erkennen (Fallback Kalibrierung).
+  loginAutoDetect: true,
+  // Bekannte Tracker/Werbenetzwerke in den Web-Reitern blockieren.
+  blockTrackers: true,
   // Ein heruntergeladenes, aber noch nicht installiertes Update.
   // { pfad, art, version, sha256, geladen }
   updateDownloaded: null,

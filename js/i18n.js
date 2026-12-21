@@ -133,6 +133,11 @@ function applyTranslations() {
     if (typeof aktualisiereTitel === 'function') aktualisiereTitel();
     if (typeof renderClipHistory === 'function') renderClipHistory();
     if (typeof alarmRearmHintAktualisieren === 'function') alarmRearmHintAktualisieren();
+    if (typeof webNavAktualisieren === 'function') webNavAktualisieren();
+    if (typeof webTabListeAktualisieren === 'function') {
+      const pop = document.getElementById('webTabPopover');
+      if (pop && !pop.classList.contains('hidden')) webTabListeAktualisieren();
+    }
   } catch (e) { logError('i18n.laden', e); }
 }
 

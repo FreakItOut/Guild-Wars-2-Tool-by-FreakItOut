@@ -1,4 +1,4 @@
-// Erzeugt echte Screenshots der gebauten App 1.3.0 fuer README und Pages.
+// Erzeugt echte Screenshots der gebauten App aus package.json fuer README und Pages.
 //
 // Voraussetzung: node node_modules/electron-builder/cli.js --win --dir
 // Aufruf:      node tools/erzeuge-screenshots.js [--exe <packaged.exe>]
@@ -6,7 +6,7 @@
 // Die Packaged-EXE wird mit einem eigenen Demo- und userData-Ordner sowie
 // einem freien CDP-Port gestartet. Es werden keine echten Nutzerdaten
 // gelesen oder veraendert und keine zusaetzlichen npm-Pakete benoetigt.
-const { spawn, spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -16,17 +16,21 @@ const {
   erzeugeDemoConfig,
   findeFreienPort,
   pruefePng,
+  prozessBaumBeenden,
+  tempEntfernen,
   warteAufRenderer,
+  warteBis,
   warten,
 } = require('./erzeuge-screenshots-Hilfen');
 
 const wurzel = path.join(__dirname, '..');
 const standardExe = path.join(wurzel, 'dist', 'win-unpacked', 'Guild Wars 2 Tool by FreakItOut.exe');
-const zielOrdner = path.join(wurzel, 'docs', 'screenshots');
+const paketVersion = require(path.join(__dirname, '..', 'package.json')).version;
+let zielOrdner = path.join(wurzel, 'docs', 'screenshots');
 
 function hilfe() {
-  console.log(`Packaged-Screenshots 1.3.0 (1280x800)\n\n`
-    + `Aufruf: node tools/erzeuge-screenshots.js [--exe <packaged.exe>]\n\n`
+  console.log(`Packaged-Screenshots ${paketVersion} (1280x800)\n\n`
+    + `Aufruf: node tools/erzeuge-screenshots.js [--exe <packaged.exe>] [--out <ordner>]\n\n`
     + `Standard: ${standardExe}\n`
     + `Bilder:   ${BILDER.join(', ')}\n`);
 }
@@ -37,6 +41,8 @@ function argumente() {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--exe' && args[i + 1]) exe = path.resolve(args[++i]);
     else if (args[i].startsWith('--exe=')) exe = path.resolve(args[i].slice(6));
+    else if (args[i] === '--out' && args[i + 1]) zielOrdner = path.resolve(args[++i]);
+    else if (args[i].startsWith('--out=')) zielOrdner = path.resolve(args[i].slice(6));
     else throw new Error('Unbekanntes Argument: ' + args[i]);
   }
   return { exe };
@@ -44,21 +50,6 @@ function argumente() {
 
 async function js(cdp, ausdruck) {
   return cdp.js(ausdruck);
-}
-
-async function warteBis(cdp, pruefung, beschreibung, timeoutMs = 25000) {
-  const ende = Date.now() + timeoutMs;
-  let letzter = null;
-  while (Date.now() < ende) {
-    try {
-      letzter = await js(cdp, pruefung);
-      if (letzter && letzter.ok) return letzter;
-    } catch (fehler) {
-      letzter = { ok: false, fehler: fehler.message };
-    }
-    await warten(180);
-  }
-  throw new Error(`Nicht bereit (${beschreibung}): ${JSON.stringify(letzter)}`);
 }
 
 async function zeichnen(cdp) {
@@ -134,7 +125,7 @@ async function screenshotLauf(cdp) {
       ok: document.readyState === 'complete' && konten === 3 && karten === 3
         && !!daily?.textContent.trim() && !daily.textContent.includes('Wird geladen')
         && !sichtbar('setupModal') && !sichtbar('lockScreen')
-        && version.includes('1.3.0') && !version.includes('Entwicklungsmodus')
+        && version.includes(${JSON.stringify(paketVersion)}) && !version.includes('Entwicklungsmodus')
         && !document.body.innerText.includes('Entwicklungsmodus'),
       karten, konten, version, bereit: document.readyState,
     };
@@ -223,38 +214,9 @@ async function screenshotLauf(cdp) {
   console.log('Alle Packaged-Screenshots erfolgreich erzeugt.');
 }
 
-async function prozessBaumBeenden(kind) {
-  if (!kind || !kind.pid || kind.exitCode !== null) return;
-  if (process.platform === 'win32') {
-    spawnSync('taskkill', ['/PID', String(kind.pid), '/T', '/F'], {
-      stdio: 'ignore', windowsHide: true, timeout: 15000,
-    });
-  } else {
-    try { process.kill(-kind.pid, 'SIGTERM'); } catch (e) { /* bereits beendet */ }
-  }
-  for (let i = 0; i < 30 && kind.exitCode === null; i++) await warten(100);
-}
-
-async function tempEntfernen(tmp) {
-  let letzterFehler = null;
-  for (let i = 0; i < 40; i++) {
-    try {
-      fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 });
-      if (!fs.existsSync(tmp)) return;
-    } catch (fehler) {
-      letzterFehler = fehler;
-    }
-    await warten(200);
-  }
-  throw new Error('Temp-Ordner konnte nicht entfernt werden: ' + tmp + ' (' + String(letzterFehler) + ')');
-}
-
 async function lauf() {
   const { exe } = argumente();
   if (!fs.existsSync(exe)) throw new Error('Packaged-EXE fehlt: ' + exe + '\nZuerst electron-builder --win --dir ausführen.');
-  const version = require(path.join(wurzel, 'package.json')).version;
-  if (version !== '1.3.0') throw new Error('Dieser Screenshot-Lauf ist für Version 1.3.0 vorgesehen, nicht ' + version);
-
   fs.mkdirSync(zielOrdner, { recursive: true });
   const tempBasis = process.env.PUBLIC || os.tmpdir();
   const tmp = fs.mkdtempSync(path.join(tempBasis, 'gw2-screenshots-'));

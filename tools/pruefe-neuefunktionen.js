@@ -190,7 +190,8 @@ app.whenReady().then(async () => {
       'setDiscordWebhook', 'setDiscordNotify', 'btnExportSettings', 'btnImportSettings',
       'btnDiscordTest', 'setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload',
       'setUpdateGeladen', 'setBackupMaxAgeDays', 'setBackupMaxTotalMb',
-      'setBackupWarnDays', 'btnBackupExport'];
+      'setBackupWarnDays', 'btnBackupExport',
+      'setLoginAutoDetect', 'setBlockTrackers'];
     r.settingFelder = ids.filter(id => !document.getElementById(id));
     r.setKeepAlive = (document.getElementById('setWebKeepAlive') || {}).value;
     r.setUnload = (document.getElementById('setWebUnload') || {}).value;
@@ -214,6 +215,35 @@ app.whenReady().then(async () => {
     r.webNavDa = !!document.getElementById('webNav');
     r.webNavSichtbar = !!(document.getElementById('webNav')
       && !document.getElementById('webNav').classList.contains('hidden'));
+    // Web-Nav: Stummschaltung und Uebersicht der offenen Web-Reiter.
+    const muteBtn = document.getElementById('webNavMute');
+    const tabsBtn = document.getElementById('webNavTabs');
+    const pop = document.getElementById('webTabPopover');
+    r.webNavMuteDa = !!muteBtn;
+    r.webNavTabsDa = !!(tabsBtn && pop);
+    if (muteBtn) {
+      r.webNavMuteStart = muteBtn.getAttribute('aria-pressed');
+      muteBtn.click();
+      await warte(120);
+      r.webNavMuteAn = muteBtn.getAttribute('aria-pressed') === 'true'
+        && (muteBtn.getAttribute('aria-label') || '').length > 0;
+      muteBtn.click();
+      await warte(120);
+      r.webNavMuteAus = muteBtn.getAttribute('aria-pressed') === 'false';
+    }
+    if (tabsBtn && pop) {
+      tabsBtn.click();
+      await warte(150);
+      r.webNavPopoverOffen = !pop.classList.contains('hidden')
+        && tabsBtn.getAttribute('aria-expanded') === 'true';
+      r.webNavListeDa = pop.querySelectorAll('#webTabListe .web-tab-eintrag').length >= 1;
+      r.webNavAktionenDa = pop.querySelectorAll('[data-web-tab-action]').length >= 3;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await warte(120);
+      r.webNavEscZu = pop.classList.contains('hidden')
+        && tabsBtn.getAttribute('aria-expanded') === 'false';
+      r.webNavFokusZurueck = document.activeElement === tabsBtn;
+    }
     const ausloeser = document.getElementById('btnShortcuts');
     if (ausloeser) ausloeser.focus();
     const pDialog = passwortDialog({
@@ -328,6 +358,16 @@ app.whenReady().then(async () => {
     settingsZu: out.settingsZu === true,
     webNavDa: out.webNavDa === true,
     webNavSichtbar: out.webNavSichtbar === true,
+    webNavMuteDa: out.webNavMuteDa === true,
+    webNavTabsDa: out.webNavTabsDa === true,
+    webNavMuteStart: out.webNavMuteStart === 'false',
+    webNavMuteAn: out.webNavMuteAn === true,
+    webNavMuteAus: out.webNavMuteAus === true,
+    webNavPopoverOffen: out.webNavPopoverOffen === true,
+    webNavListeDa: out.webNavListeDa === true,
+    webNavAktionenDa: out.webNavAktionenDa === true,
+    webNavEscZu: out.webNavEscZu === true,
+    webNavFokusZurueck: out.webNavFokusZurueck === true,
     passOffen: out.passOffen === true,
     passFokus: out.passFokus === true,
     passMismatch: out.passMismatch === true,

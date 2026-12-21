@@ -46,10 +46,13 @@ app.whenReady().then(async () => {
     // Runde 2: neue Felder und Hinweise sind vorhanden.
     r.neuFelderDa = ['setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload',
       'setUpdateGeladen', 'setBackupMaxAgeDays', 'setBackupMaxTotalMb',
-      'setBackupWarnDays', 'btnBackupExport', 'setBackupExportInfo']
+      'setBackupWarnDays', 'btnBackupExport', 'setBackupExportInfo',
+      'setLoginAutoDetect', 'setBlockTrackers']
       .filter(id => !document.getElementById(id));
     r.autoUpdateDa = !!document.getElementById('setUpdateAutoDownload');
     r.crashDa = !!document.getElementById('setCrashRestart');
+    r.loginAutoDa = !!document.getElementById('setLoginAutoDetect');
+    r.blockTrackersDa = !!document.getElementById('setBlockTrackers');
     const lockStatusEl = document.getElementById('setLockStatus');
     r.lockVaultHinweis = !!(lockStatusEl && lockStatusEl.closest('.sec')
       && /vault/i.test(lockStatusEl.closest('.sec').textContent || ''));
@@ -121,7 +124,8 @@ app.whenReady().then(async () => {
       'btnBackupExport', 'setBackupExportInfo', 'btnBackupSelftest',
       'btnVollExport', 'btnVollImport', 'setLockStatus', 'setLockTimeout',
       'btnLockSetzen', 'btnLockAus', 'btnLockJetzt', 'btnLizenz',
-      'setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload', 'setUpdateGeladen'];
+      'setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload', 'setUpdateGeladen',
+      'setLoginAutoDetect', 'setBlockTrackers'];
     r.fehlend = noetig.filter(id => !document.getElementById(id));
 
     // 5. Die Abschnitte: die wichtigen Dinge muessen im richtigen
@@ -192,6 +196,8 @@ app.whenReady().then(async () => {
     && out.neuFelderDa.length === 0
     && out.autoUpdateDa === true
     && out.crashDa === true
+    && out.loginAutoDa === true
+    && out.blockTrackersDa === true
     && out.lockVaultHinweis === true
     && out.doppelt.length === 0
     && out.fehlend.length === 0

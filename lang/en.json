@@ -666,7 +666,11 @@
     "backupExport": "Export backup list",
     "backupExportDone": "Exported {count} backups to {path}.",
     "backupExportCanceled": "Backup list export canceled.",
-    "backupExportFailed": "Could not export backup list: {error}"
+    "backupExportFailed": "Could not export backup list: {error}",
+    "loginAutoDetect": "Detect login automatically via image comparison",
+    "loginAutoDetectHint": "Uses a pattern saved during calibration; if detection is uncertain, the calibrated position is used as before. Calibrate once again to create a pattern.",
+    "blockTrackers": "Block tracking and advertising services in embedded websites (may restrict some page features)",
+    "blockTrackersHint": "Enabled by default. Some sites may not work fully with this enabled."
   },
   "btn": {
     "back": "Back",
@@ -1230,7 +1234,21 @@
   },
   "webnav": {
     "label": "Web tab navigation",
-    "home": "Open home page"
+    "home": "Open home page",
+    "tabs": "Open web tabs",
+    "tabsTitle": "Show open web tabs",
+    "tabsListLabel": "List of open web tabs",
+    "tabsClose": "Close overview",
+    "mute": "Mute audio",
+    "unmute": "Unmute audio",
+    "activate": "Activate",
+    "reload": "Reload",
+    "close": "Close",
+    "activateTab": "Activate {name}",
+    "reloadTab": "Reload {name}",
+    "closeTab": "Close {name}",
+    "active": "active",
+    "noTabs": "No open web tabs."
   },
   "confirm": {
     "title": "Confirm",

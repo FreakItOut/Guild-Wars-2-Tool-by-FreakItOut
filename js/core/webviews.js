@@ -104,10 +104,16 @@ const _zuletztBenutzt = new Map();
 let _ladeReihenfolge = [];
 
 // Webview entladen: src leeren, damit die Seite aus dem Speicher geht.
-function entladeWebview(wv) {
-  if (!wv || wv === _aktiverWebview) return;
-  if (!_geladeneWebviews.has(wv)) return;
+// Mit erzwingen=true wird auch der aktive Webview geleert und aus der
+// Liste genommen (fuer das Schliessen eines Web-Reiters).
+function entladeWebview(wv, erzwingen) {
+  if (!wv) return;
+  if (!erzwingen && wv === _aktiverWebview) return;
+  if (!erzwingen && !_geladeneWebviews.has(wv)) return;
   _geladeneWebviews.delete(wv);
+  _zuletztBenutzt.delete(wv);
+  _ladeReihenfolge = _ladeReihenfolge.filter(x => x !== wv);
+  if (erzwingen && _aktiverWebview === wv) _aktiverWebview = null;
   try {
     wv.setAttribute('src', 'about:blank');
     wv.src = 'about:blank';

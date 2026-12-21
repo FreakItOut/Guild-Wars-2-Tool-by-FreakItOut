@@ -4,6 +4,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const net = require('node:net');
 const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
 const { spawnSync } = require('node:child_process');
 
 const hilfen = require('./erzeuge-screenshots-Hilfen');
@@ -21,6 +23,7 @@ test('der Hilfsaufruf nennt den Packaged-Start ohne Electron zu laden', () => {
   const lauf = spawnSync(process.execPath, [skript, '--help'], { encoding: 'utf8' });
   assert.equal(lauf.status, 0, lauf.stderr);
   assert.match(lauf.stdout, /--exe/);
+  assert.match(lauf.stdout, /--out/);
   assert.match(lauf.stdout, /dist[\\/]win-unpacked/);
 });
 
@@ -68,4 +71,11 @@ test('ein freier CDP-Port ist tatsaechlich bindbar', async () => {
     server.listen(port, '127.0.0.1', resolve);
   });
   await new Promise(resolve => server.close(resolve));
+});
+
+test('die gemeinsame Temp-Bereinigung entfernt einen Demo-Ordner', async () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'gw2-e2e-temp-test-'));
+  fs.writeFileSync(path.join(tmp, 'demo.txt'), 'temp');
+  await hilfen.tempEntfernen(tmp);
+  assert.equal(fs.existsSync(tmp), false);
 });

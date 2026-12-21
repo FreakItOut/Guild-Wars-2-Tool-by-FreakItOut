@@ -83,6 +83,15 @@
       <button id="webNavReload" type="button" class="btn btn-sm web-nav-btn" data-i18n-title="btn.reload" data-i18n-aria-label="btn.reload" title="Neu laden" aria-label="Neu laden"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button>
       <button id="webNavHome" type="button" class="btn btn-sm web-nav-btn" data-i18n-title="webnav.home" data-i18n-aria-label="webnav.home" title="Startseite öffnen" aria-label="Startseite öffnen"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></button>
       <button id="webNavExternal" type="button" class="btn btn-sm web-nav-btn" data-i18n-title="btn.openExternal" data-i18n-aria-label="btn.openExternal" title="Im externen Browser öffnen" aria-label="Im externen Browser öffnen"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M11 6H5v13h13v-6"/></svg></button>
+      <button id="webNavMute" type="button" class="btn btn-sm web-nav-btn web-nav-mute" aria-pressed="false" data-i18n-title="webnav.mute" data-i18n-aria-label="webnav.mute" title="Ton stummschalten" aria-label="Ton stummschalten"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="mute-slash" d="M4 4l16 16"/></svg></button>
+      <button id="webNavTabs" type="button" class="btn btn-sm web-nav-btn web-nav-tabs" aria-expanded="false" aria-haspopup="dialog" aria-controls="webTabPopover" data-i18n-title="webnav.tabsTitle" data-i18n-aria-label="webnav.tabsTitle" title="Offene Web-Reiter anzeigen" aria-label="Offene Web-Reiter anzeigen"><svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i18n="webnav.tabs">Offene Web-Reiter</span><span id="webNavTabsCount" class="web-nav-count" aria-hidden="true"></span></button>
+      <div id="webTabPopover" class="web-tab-popover hidden" role="dialog" aria-modal="false" aria-labelledby="webTabPopoverTitle" tabindex="-1">
+        <div class="web-tab-popover-head">
+          <strong id="webTabPopoverTitle" data-i18n="webnav.tabs">Offene Web-Reiter</strong>
+          <button id="webTabPopoverClose" type="button" class="btn btn-sm" data-i18n-title="webnav.tabsClose" data-i18n-aria-label="webnav.tabsClose" title="Übersicht schließen" aria-label="Übersicht schließen">×</button>
+        </div>
+        <ul id="webTabListe" class="web-tab-liste" aria-label="Liste der offenen Web-Reiter" data-i18n-aria-label="webnav.tabsListLabel"></ul>
+      </div>
     </div>
 
     <section id="viewAccounts" class="view" data-view="accounts">
@@ -553,6 +562,10 @@
             <button id="btnGw2Foreground" type="button" class="btn btn-sm" data-i18n="set.gw2Foreground" data-i18n-title="set.gw2ForegroundHint" title="Das GW2-Fenster in den Vordergrund holen">GW2 nach vorn</button>
           </div>
         </div>
+        <div class="sec-checks">
+          <label class="check" title="Nutzt ein bei der Kalibrierung gespeichertes Muster; wenn die Erkennung unsicher ist, wird wie bisher die eingemessene Position verwendet. Einmal neu einmessen, damit ein Muster entsteht." data-i18n-title="set.loginAutoDetectHint"><input id="setLoginAutoDetect" type="checkbox" checked /> <span data-i18n="set.loginAutoDetect">Anmeldung automatisch per Bildvergleich erkennen</span></label>
+        </div>
+        <div id="setLoginAutoDetectHint" class="muted small sec-note" data-i18n="set.loginAutoDetectHint">Nutzt ein bei der Kalibrierung gespeichertes Muster; wenn die Erkennung unsicher ist, wird wie bisher die eingemessene Position verwendet. Einmal neu einmessen, damit ein Muster entsteht.</div>
       </div>
 
       <!-- ============ 3. Startargumente ============ -->
@@ -760,8 +773,10 @@
         </div>
         <div class="sec-checks">
           <label class="check"><input id="setWebRestoreTabs" type="checkbox" /> <span data-i18n="set.webRestoreTabs">Web-Reiter nach Neustart wiederherstellen</span></label>
+          <label class="check" title="Standardmäßig aktiv. Manche Seiten funktionieren dadurch eventuell nicht vollständig." data-i18n-title="set.blockTrackersHint"><input id="setBlockTrackers" type="checkbox" checked /> <span data-i18n="set.blockTrackers">Tracking- und Werbedienste in eingebetteten Webseiten blockieren (kann einzelne Seitenfunktionen einschränken)</span></label>
         </div>
         <div class="muted small sec-note" data-i18n="set.webRestoreTabsHint">Zuletzt geöffnete Web-Reiter werden im Hintergrund wiederhergestellt und erst beim Öffnen geladen.</div>
+        <div id="setBlockTrackersHint" class="muted small sec-note" data-i18n="set.blockTrackersHint">Standardmäßig aktiv. Manche Seiten funktionieren dadurch eventuell nicht vollständig.</div>
         <div class="row" style="margin-top:8px">
           <button id="btnClearWebCache" type="button" class="btn btn-sm" data-i18n="set.clearWebCache">Webseiten-Cache leeren</button>
           <span id="setClearWebCacheInfo" class="muted small" aria-live="polite"></span>

@@ -72,6 +72,7 @@ const KONTEXTE = {
     'system', 'updateStart', 'meldungKlick', 'mini',
   ],
   'system': ['autostart', 'jumplist', 'hotkey', 'startkonto', 'speichern'],
+  'tracker': ['schutz', 'block'],
   'menu': ['aufbauen'],
   'processes': ['liste', 'pruefen'],
   'quit': ['fragen', 'beenden', 'cache', 'sperre'],

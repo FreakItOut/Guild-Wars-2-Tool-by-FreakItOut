@@ -117,7 +117,8 @@ test('die Felder, die der Code braucht, sind alle da', () => {
     'btnLockJetzt', 'setLockInfo', 'btnLizenz',
     'setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload', 'setUpdateGeladen',
     'setBackupMaxAgeDays', 'setBackupMaxTotalMb', 'setBackupWarnDays',
-    'btnBackupExport', 'setBackupExportInfo'];
+    'btnBackupExport', 'setBackupExportInfo',
+    'setLoginAutoDetect', 'setLoginAutoDetectHint', 'setBlockTrackers', 'setBlockTrackersHint'];
   const fehlen = noetig.filter(id => dialog.indexOf('id="' + id + '"') < 0);
   assert.deepStrictEqual(fehlen, []);
 });
@@ -132,6 +133,7 @@ test('die neuen Einstellungsfelder sind geladen und gespeichert', () => {
       feld + ' fehlt');
   }
   for (const key of ['autostart', 'startMinimized', 'globalHotkeys', 'crashRestart',
+    'loginAutoDetect', 'blockTrackers',
     'updateChannel', 'updateAutoDownload', 'backupScheduleEnabled', 'backupScheduleDays',
     'backupMaxAgeDays', 'backupMaxTotalMb', 'backupWarnDays',
     'lockTimeoutMinutes']) {

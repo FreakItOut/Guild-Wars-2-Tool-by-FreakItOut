@@ -770,6 +770,7 @@ function erzeugeWebview(tab) {
   const karte = _webKarten.get(tab.prefix);
   if (!karte) return null;
   const wv = webViewElement(tab);
+  if (typeof wendeWebMuteAn === 'function') wendeWebMuteAn(wv, tab.prefix);
   // Beide Ereignisnamen abfangen: "crashed" ist aelter,
   // "render-process-gone" ist der aktuelle. Je nach Electron-Version
   // kommt nur eines davon an.
@@ -887,6 +888,7 @@ function setupBrowser(prefix, sites) {
     if (!wv) return;
   }
   wv.dataset.fertig = '1';
+  if (typeof wendeWebMuteAn === 'function') { wendeWebMuteAn(wv, prefix); try { wv.addEventListener('dom-ready', () => wendeWebMuteAn(wv, prefix)); } catch (e) { logError('browsers.auswahl', e); } }
   if (typeof webSitzungAktualisieren === 'function') webSitzungAktualisieren(prefix, prefix);
   const sel = document.getElementById(prefix + 'Select');   // optional
 

@@ -88,10 +88,15 @@ window.__gw2Symbole = {
   'jetztSperren': true, 'lockAktivitaetMerken': true, 'lockEntsperrenVersuchen': true, 'lockFokusInScreen': true, 'lockPruefen': true, 'lockScreenAnzeigen': true,
   'lockScreenElement': true, 'lockScreenVerstecken': true, 'lockStatusAktualisieren': true, 'lockTastaturBehandeln': true, 'lockTimerNeuStarten': true, 'startSperre': true,
   // web-sitzung.js
-  'WEB_RESTORE_KEY': true, 'WEB_SITZUNG_KEY': true, 'webRestoreAktiv': true, 'webSitzungBereinigen': true, 'webSitzungLesen': true, 'webSitzungText': true,
+  'WEB_MUTE_KEY': true, 'WEB_RESTORE_KEY': true, 'WEB_SITZUNG_KEY': true, 'webMuteIstStumm': true, 'webMuteLesen': true, 'webMuteSetzen': true,
+  'webMuteText': true, 'webMuteUmschalten': true, 'webRestoreAktiv': true, 'webSitzungBereinigen': true, 'webSitzungLesen': true, 'webSitzungText': true,
+  'webTabAktivierenLogik': true, 'webTabListeBauen': true, 'webTabSchliessenLogik': true,
   // web-navigation.js
-  '_webSitzungAktiv': true, '_webSitzungOffen': true, '_webSitzungTimer': true, 'initWebNavigation': true, 'stelleWebSitzungWiederherstellen': true, 'webNavAktivesWebview': true,
-  'webNavAktualisieren': true, 'webNavStartUrl': true, 'webSitzungAktualisieren': true,
+  '_webMuteGeladen': true, '_webMuteZustand': true, '_webSitzungAktiv': true, '_webSitzungOffen': true, '_webSitzungTimer': true, 'initWebNavigation': true,
+  'stelleWebSitzungWiederherstellen': true, 'webMuteFuerPrefix': true, 'webMuteLaden': true, 'webMuteSpeicherKey': true, 'webMuteSpeichern': true, 'webNavAktivesWebview': true,
+  'webNavAktualisieren': true, 'webNavAktuellerTab': true, 'webNavMuteUmschalten': true, 'webNavStartUrl': true, 'webSitzungAktualisieren': true, 'webSitzungSpeichernJetzt': true,
+  'webSitzungTextJetzt': true, 'webTabAktivieren': true, 'webTabAnzahl': true, 'webTabListeAktualisieren': true, 'webTabNeuLaden': true, 'webTabSchliessen': true,
+  'webTabUebersichtOeffnen': true, 'webTabUebersichtSchliessen': true, 'webTabZaehlerAktualisieren': true, 'wendeWebMuteAn': true,
   // core/logging.js
   'ERROR_LOG_KEY': true, 'MAX_LOG_ENTRIES': true, '_logErrorTiefe': true, 'logError': true,
   // core/modals.js

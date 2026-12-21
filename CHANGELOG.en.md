@@ -3,6 +3,28 @@
 > Older releases before 1.2.0 are summarized briefly. The detailed
 > German changelog is in [CHANGELOG.md](CHANGELOG.md).
 
+## 1.3.1 – 2026-12-21
+
+### Login
+- **Login by image comparison**: Calibration stores a small template of the
+  login button. At startup, the tool uses this template to find the button in
+  the GW2 window; if a match is uncertain, it falls back to the calibrated
+  position. Automatic detection can be disabled in the settings. To use it,
+  calibrate once more so the template is created.
+
+### Web tabs
+- **Block tracking and advertising services**: Embedded web tabs block known
+  tracker and ad domains; this protection can be disabled.
+- **Mute sound per tab**: The mute state is remembered.
+- **Overview of open web tabs**: Activate, reload or close tabs from one place.
+
+### Checks & CI
+- **E2E test of the packaged EXE**: Startup and version display, lock/vault,
+  backup and self-test, settings, web navigation and screenshot generation are
+  checked in the packaged build.
+- **Automatic screenshot comparison in the CI build job** detects layout and
+  visual regressions through colour differences and changed pixel ratios.
+
 ## 1.3.0 – 2026-12-21
 
 ### Startup & system

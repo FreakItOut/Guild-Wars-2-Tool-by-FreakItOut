@@ -1,6 +1,8 @@
 // Hilfen fuer reproduzierbare Screenshots der gebauten App. Keine
 // Abhaengigkeiten ausser Node 22 (fetch und WebSocket sind eingebaut).
 const net = require('node:net');
+const fs = require('node:fs');
+const { spawnSync } = require('node:child_process');
 
 const BILDER = Object.freeze([
   'main-dark.png',
@@ -213,10 +215,16 @@ class CdpVerbindung {
     this.socket = socket;
     this.naechsteId = 1;
     this.ausstehend = new Map();
+    this.listener = new Map();
     socket.addEventListener('message', async ereignis => {
       try {
         const text = typeof ereignis.data === 'string' ? ereignis.data : await ereignis.data.text();
         const nachricht = JSON.parse(text);
+        if (!nachricht.id && nachricht.method) {
+          const handler = this.listener.get(nachricht.method) || [];
+          for (const funktion of handler) funktion(nachricht.params || {});
+          return;
+        }
         if (!nachricht.id || !this.ausstehend.has(nachricht.id)) return;
         const { resolve, reject, timer } = this.ausstehend.get(nachricht.id);
         this.ausstehend.delete(nachricht.id);
@@ -238,6 +246,11 @@ class CdpVerbindung {
       socket.addEventListener('error', () => { clearTimeout(timer); reject(new Error('CDP-WebSocket-Fehler.')); }, { once: true });
     });
     return new CdpVerbindung(socket);
+  }
+
+  on(methode, funktion) {
+    if (!this.listener.has(methode)) this.listener.set(methode, []);
+    this.listener.get(methode).push(funktion);
   }
 
   ablehnen(fehler) {
@@ -295,13 +308,57 @@ async function warteAufRenderer(port, timeoutMs = 40000) {
   throw new Error('Renderer-Target nicht rechtzeitig gefunden: ' + String(letzterFehler));
 }
 
+async function warteBis(cdp, pruefung, beschreibung, timeoutMs = 25000) {
+  const ende = Date.now() + timeoutMs;
+  let letzter = null;
+  while (Date.now() < ende) {
+    try {
+      letzter = await cdp.js(pruefung);
+      if (letzter && letzter.ok) return letzter;
+    } catch (fehler) {
+      letzter = { ok: false, fehler: fehler.message };
+    }
+    await warten(180);
+  }
+  throw new Error(`Nicht bereit (${beschreibung}): ${JSON.stringify(letzter)}`);
+}
+
+async function prozessBaumBeenden(kind) {
+  if (!kind || !kind.pid || kind.exitCode !== null) return;
+  if (process.platform === 'win32') {
+    spawnSync('taskkill', ['/PID', String(kind.pid), '/T', '/F'], {
+      stdio: 'ignore', windowsHide: true, timeout: 15000,
+    });
+  } else {
+    try { process.kill(-kind.pid, 'SIGTERM'); } catch (e) { /* bereits beendet */ }
+  }
+  for (let i = 0; i < 30 && kind.exitCode === null; i++) await warten(100);
+}
+
+async function tempEntfernen(tmp) {
+  let letzterFehler = null;
+  for (let i = 0; i < 40; i++) {
+    try {
+      fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 });
+      if (!fs.existsSync(tmp)) return;
+    } catch (fehler) {
+      letzterFehler = fehler;
+    }
+    await warten(200);
+  }
+  throw new Error('Temp-Ordner konnte nicht entfernt werden: ' + tmp + ' (' + String(letzterFehler) + ')');
+}
+
 module.exports = {
   BILDER,
   CdpVerbindung,
   erzeugeDemoConfig,
   findeFreienPort,
   pruefePng,
+  prozessBaumBeenden,
+  tempEntfernen,
   waehleRendererZiel,
   warteAufRenderer,
+  warteBis,
   warten,
 };

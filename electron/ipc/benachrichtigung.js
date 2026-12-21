@@ -286,6 +286,13 @@ function registriere(ctx) {
     merged.localDatDir = gw2LocalDir();
     merged.profileDir = profileDirPath();
     saveConfig(merged);
+    try {
+      const gueltig = v => { const n = Number(v); return n > 0 && n < 1; };
+      if (payload && ('loginClickFX' in payload || 'loginClickFY' in payload)
+        && !(gueltig(merged.loginClickFX) && gueltig(merged.loginClickFY))) {
+        require('../login-bild').entferneLoginTemplate(dataDirPath());
+      }
+    } catch (e) { /* Template ist optional */ }
     // Entschluesselten Key fuer den Renderer zurueckgeben
     if (merged.apiKeyEnc) {
       merged.apiKey = decryptText(merged.apiKeyEnc);
@@ -535,6 +542,7 @@ function registriere(ctx) {
     acc.lastSession = null;
     acc.lastPlayed = null;
     saveConfig(cfg);
+    try { require('../login-bild').entferneLoginTemplate(dataDirPath()); } catch (e) { /* Template ist optional */ }
     return { ok: true };
   });
 
