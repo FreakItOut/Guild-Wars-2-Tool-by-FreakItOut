@@ -1,447 +1,330 @@
-// Erzeugt echte Screenshots der aktuellen App fuer die README.
+// Erzeugt echte Screenshots der gebauten App 1.3.0 fuer README und Pages.
 //
-// Aufruf (aus dem Projektordner):
-//   node_modules\.bin\electron.cmd tools/erzeuge-screenshots.js
+// Voraussetzung: node node_modules/electron-builder/cli.js --win --dir
+// Aufruf:      node tools/erzeuge-screenshots.js [--exe <packaged.exe>]
 //
-// Die App laeuft dabei mit einem eigenen, temporaeren Datenordner. Die
-// Demo-Config enthaelt nur fiktive Konten (keine E-Mail-Adressen, keine
-// Passwoerter, keine API-Schluessel). Die Bilder landen unter
-// docs/screenshots/ und werden bei jedem Lauf ueberschrieben.
-const { app, BrowserWindow } = require('electron');
-const { spawn, spawnSync } = require('child_process');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+// Die Packaged-EXE wird mit einem eigenen Demo- und userData-Ordner sowie
+// einem freien CDP-Port gestartet. Es werden keine echten Nutzerdaten
+// gelesen oder veraendert und keine zusaetzlichen npm-Pakete benoetigt.
+const { spawn, spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {
+  BILDER,
+  CdpVerbindung,
+  erzeugeDemoConfig,
+  findeFreienPort,
+  pruefePng,
+  warteAufRenderer,
+  warten,
+} = require('./erzeuge-screenshots-Hilfen');
 
 const wurzel = path.join(__dirname, '..');
+const standardExe = path.join(wurzel, 'dist', 'win-unpacked', 'Guild Wars 2 Tool by FreakItOut.exe');
 const zielOrdner = path.join(wurzel, 'docs', 'screenshots');
-// Bevorzugt unter C:\Users\Public, damit in den Screenshots kein
-// persoenlicher Windows-Benutzername im Pfad steht.
-const tempBasis = process.env.PUBLIC || os.tmpdir();
-const tmp = fs.mkdtempSync(path.join(tempBasis, 'gw2-screenshots-'));
-const datenDir = path.join(tmp, 'tool');
-fs.mkdirSync(datenDir, { recursive: true });
-fs.mkdirSync(zielOrdner, { recursive: true });
 
-// Wie in den Oberflaechen-Tests: eigene Config, eigene App-Daten.
-process.env.PORTABLE_EXECUTABLE_DIR = datenDir;
-process.env.APPDATA = tmp;
-
-// Auf jedem Bildschirm dieselbe Pixelgroesse (1280x800 statt z.B. 1600x1000
-// bei 125 % Windows-Skalierung).
-app.commandLine.appendSwitch('force-device-scale-factor', '1');
-
-const warten = (ms) => new Promise(r => setTimeout(r, ms));
-
-function tagVor(tage) {
-  const d = new Date();
-  d.setDate(d.getDate() - tage);
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-'
-    + String(d.getDate()).padStart(2, '0');
+function hilfe() {
+  console.log(`Packaged-Screenshots 1.3.0 (1280x800)\n\n`
+    + `Aufruf: node tools/erzeuge-screenshots.js [--exe <packaged.exe>]\n\n`
+    + `Standard: ${standardExe}\n`
+    + `Bilder:   ${BILDER.join(', ')}\n`);
 }
 
-function zeitVor(tage, stunde, minute) {
-  const d = new Date();
-  d.setDate(d.getDate() - tage);
-  d.setHours(stunde, minute, 0, 0);
-  return d.toISOString();
-}
-
-function demoKonten() {
-  const basis = [
-    {
-      id: 'demo-falke',
-      name: 'Falke',
-      profileFile: 'Local - Falke.dat',
-      profileSize: 64880640,
-      character: 'Falknerin Mira',
-      spielzeit: 18642,
-      letzteTage: 1,
-      letzteMinuten: 95,
-      notiz: 'Hauptkonto · PvE & Fraktale',
-      tags: ['Hauptkonto', 'PvE'],
-      historie: [135, 95, 0, 180, 60, 0, 110],
-      sitzungen: [
-        { tage: 1, stunde: 22, minute: 10, minuten: 95, charakter: 'Falknerin Mira' },
-        { tage: 3, stunde: 21, minute: 40, minuten: 180, charakter: 'Falknerin Mira' },
-      ],
-    },
-    {
-      id: 'demo-graphit',
-      name: 'Graphit',
-      profileFile: 'Local - Graphit.dat',
-      profileSize: 63963136,
-      character: 'Steinwache Toran',
-      spielzeit: 9740,
-      letzteTage: 2,
-      letzteMinuten: 142,
-      notiz: 'Twink · WvW',
-      tags: ['Twink', 'WvW'],
-      historie: [45, 0, 142, 70, 0, 120, 0],
-      sitzungen: [
-        { tage: 2, stunde: 20, minute: 5, minuten: 142, charakter: 'Steinwache Toran' },
-        { tage: 5, stunde: 19, minute: 30, minuten: 120, charakter: 'Steinwache Toran' },
-      ],
-    },
-    {
-      id: 'demo-abendrot',
-      name: 'Abendrot',
-      profileFile: 'Local - Abendrot.dat',
-      profileSize: 65536000,
-      character: 'Dämmerlicht Ylva',
-      spielzeit: 5125,
-      letzteTage: 4,
-      letzteMinuten: 48,
-      notiz: 'Saisonkonto · Raids',
-      tags: ['Raid'],
-      historie: [0, 48, 0, 30, 95, 0, 60],
-      sitzungen: [
-        { tage: 4, stunde: 21, minute: 15, minuten: 48, charakter: 'Dämmerlicht Ylva' },
-        { tage: 6, stunde: 20, minute: 45, minuten: 60, charakter: 'Dämmerlicht Ylva' },
-      ],
-    },
-  ];
-
-  return basis.map(k => {
-    const historie = {};
-    k.historie.forEach((min, i) => { if (min > 0) historie[tagVor(i)] = min; });
-    const profileSavedAt = zeitVor(k.letzteTage, 22, 30);
-    return {
-      id: k.id,
-      name: k.name,
-      profileFile: k.profileFile,
-      profileSize: k.profileSize,
-      profileSavedAt,
-      email: '',
-      notes: k.notiz,
-      tags: k.tags,
-      character: k.character,
-      provider: '',
-      createdAt: zeitVor(120, 12, 0),
-      lastPlayed: zeitVor(k.letzteTage, 21, 0),
-      lastLogin: zeitVor(k.letzteTage, 20, 30),
-      playMinutes: k.spielzeit,
-      playHistory: historie,
-      lastSession: { minutes: k.letzteMinuten, character: k.character, crashed: false },
-      sessions: k.sitzungen.map(s => ({
-        endedAt: zeitVor(s.tage, s.stunde, s.minute),
-        minutes: s.minuten,
-        character: s.charakter,
-        crashed: false,
-      })),
-      lastPid: 0,
-    };
-  });
-}
-
-const config = {
-  configVersion: 4,
-  setupDone: true,
-  lang: 'de',
-  gw2Exe: 'C:\\Program Files\\Guild Wars 2\\Gw2-64.exe',
-  extraArgs: '-windowed',
-  steamAppId: '1284210',
-  blishExe: '',
-  launchBlish: false,
-  saveProfileOnExit: true,
-  setWindowTitle: true,
-  windowPlacement: 'off',
-  windowMonitor: 0,
-  autoRetryLogin: false,
-  useAutologin: false,
-  darkWebsites: true,
-  popupModus: 'blockieren',
-  provider: '',
-  apiKeyEnc: null,
-  accounts: demoKonten(),
-  activeAccountId: 'demo-falke',
-  notifyEnabled: true,
-  notifySound: true,
-  bossWarnMinutes: 5,
-  autostart: false,
-  startMinimized: false,
-  globalHotkeys: true,
-  backupScheduleEnabled: true,
-  backupScheduleDays: 1,
-  updateChannel: 'stable',
-  lockEnabled: false,
-  lockHash: '',
-  heatmapDays: 7,
-  ownEvents: [],
-  ownSites: [],
-  eventFavorites: [],
-  eventLeads: {},
-  priceAlerts: [],
-  discordWebhook: '',
-  discordNotify: false,
-};
-
-fs.writeFileSync(path.join(datenDir, 'config.json'), JSON.stringify(config, null, 2), 'utf8');
-fs.writeFileSync(path.join(datenDir, 'theme.json'), JSON.stringify({
-  accent: '#d81f26', surface: '#0b0c0e', mode: 'dark',
-}, null, 2), 'utf8');
-
-require(path.join(wurzel, 'electron', 'main.js'));
-
-// Dafuer sorgen, dass das Fenster auch dann weiter zeichnet, wenn es
-// von anderen Fenstern verdeckt ist. Sonst liefert capturePage unter
-// Windows manchmal noch das vorherige Bild (z.B. beim Dialog).
-app.commandLine.appendSwitch('disable-background-timer-throttling');
-app.commandLine.appendSwitch('disable-renderer-backgrounding');
-app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
-app.commandLine.appendSwitch('disable-features',
-  'CalculateNativeWinOcclusion,WebRTC,WebRtcHideLocalIpsWithMdns');
-
-async function warteAufFenster() {
-  const ende = Date.now() + 20000;
-  while (Date.now() < ende) {
-    const fenster = BrowserWindow.getAllWindows().find(w => !w.isDestroyed());
-    if (fenster) return fenster;
-    await warten(100);
+function argumente() {
+  let exe = standardExe;
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--exe' && args[i + 1]) exe = path.resolve(args[++i]);
+    else if (args[i].startsWith('--exe=')) exe = path.resolve(args[i].slice(6));
+    else throw new Error('Unbekanntes Argument: ' + args[i]);
   }
-  throw new Error('Das Hauptfenster wurde nicht erstellt.');
+  return { exe };
 }
 
-async function js(win, quelltext) {
-  return win.webContents.executeJavaScript(quelltext, true);
+async function js(cdp, ausdruck) {
+  return cdp.js(ausdruck);
 }
 
-async function warteBis(win, pruefung, beschreibung, timeoutMs) {
-  const ende = Date.now() + (timeoutMs || 15000);
+async function warteBis(cdp, pruefung, beschreibung, timeoutMs = 25000) {
+  const ende = Date.now() + timeoutMs;
   let letzter = null;
   while (Date.now() < ende) {
     try {
-      letzter = await js(win, pruefung);
+      letzter = await js(cdp, pruefung);
       if (letzter && letzter.ok) return letzter;
-    } catch (e) {
-      letzter = { ok: false, fehler: e && e.message ? e.message : String(e) };
+    } catch (fehler) {
+      letzter = { ok: false, fehler: fehler.message };
     }
-    await warten(150);
+    await warten(180);
   }
-  throw new Error('Nicht bereit (' + beschreibung + '): ' + JSON.stringify(letzter));
+  throw new Error(`Nicht bereit (${beschreibung}): ${JSON.stringify(letzter)}`);
 }
 
-async function frischZeichnen(win) {
-  try { win.webContents.invalidate(); } catch (e) { /* egal */ }
-  try {
-    await js(win, `new Promise(r => {
-      let fertig = false;
-      const los = () => { if (!fertig) { fertig = true; r(true); } };
-      requestAnimationFrame(() => requestAnimationFrame(los));
-      setTimeout(los, 600);
-    })`);
-  } catch (e) {
-    await warten(250);
-  }
-  // Ein erster capturePage stubsst das Zeichnen an; der zweite liefert
-  // dann sicher den aktuellen Stand (nicht das vorherige Bild).
-  try { await win.webContents.capturePage(); } catch (e) { /* egal */ }
-  try { win.webContents.invalidate(); } catch (e) { /* egal */ }
-  await warten(160);
+async function zeichnen(cdp) {
+  await js(cdp, `new Promise(resolve => {
+    let fertig = false;
+    const los = () => { if (!fertig) { fertig = true; resolve(true); } };
+    requestAnimationFrame(() => requestAnimationFrame(los));
+    setTimeout(los, 700);
+  })`);
+  await warten(180);
 }
 
-async function aufnehmen(win, dateiname) {
-  await frischZeichnen(win);
-  const bild = await win.webContents.capturePage();
-  const groesse = bild.getSize();
-  const png = bild.toPNG();
-  if (!png || png.length < 10000) {
-    throw new Error('Screenshot ' + dateiname + ' ist leer oder zu klein (' + (png ? png.length : 0) + ' Bytes).');
-  }
+async function aufnehmen(cdp, dateiname) {
+  await zeichnen(cdp);
+  await cdp.senden('Page.bringToFront');
+  const antwort = await cdp.senden('Page.captureScreenshot', {
+    format: 'png',
+    fromSurface: true,
+    captureBeyondViewport: false,
+  });
+  const png = Buffer.from(antwort.data, 'base64');
+  const masse = pruefePng(png);
   const ziel = path.join(zielOrdner, dateiname);
   fs.writeFileSync(ziel, png);
-  const kb = (png.length / 1024).toFixed(0);
-  console.log('  ' + path.relative(wurzel, ziel) + ': ' + groesse.width + 'x' + groesse.height + ', ' + kb + ' KB');
+  console.log(`  ${path.relative(wurzel, ziel)}: ${masse.width}x${masse.height}, ${(png.length / 1024).toFixed(0)} KB`);
 }
 
-async function lauf() {
-  const win = await warteAufFenster();
-  try { win.webContents.setBackgroundThrottling(false); } catch (e) { /* egal */ }
-  win.setResizable(true);
-  win.setContentSize(1280, 800);
-  win.center();
-  win.setAlwaysOnTop(true);
-  win.show();
-  win.focus();
-  try { win.moveTop(); } catch (e) { /* egal */ }
+async function oeffneEinstellungen(cdp, filter) {
+  const ergebnis = await js(cdp, `(async () => {
+    const modal = document.getElementById('settingsModal');
+    if (modal.classList.contains('hidden')) document.getElementById('btnSettings').click();
+    await new Promise(resolve => setTimeout(resolve, 650));
+    const suche = document.getElementById('setSearch');
+    suche.value = ${JSON.stringify(filter)};
+    suche.dispatchEvent(new Event('input', { bubbles: true }));
+    const karte = modal.querySelector('.modal-card');
+    karte.scrollTop = 0;
+    await new Promise(resolve => setTimeout(resolve, 350));
+    const sichtbar = [...modal.querySelectorAll('.sec')].filter(s => !s.classList.contains('hidden'));
+    return {
+      ok: !modal.classList.contains('hidden') && sichtbar.length === 1,
+      titel: sichtbar.map(s => s.querySelector('.sec-title')?.textContent.trim() || ''),
+      filter: suche.value,
+    };
+  })()`);
+  if (!ergebnis.ok) throw new Error('Einstellungsbereich nicht bereit: ' + JSON.stringify(ergebnis));
+  console.log(`  Einstellungen: ${ergebnis.titel[0]} (${filter})`);
+}
 
-  // Warten, bis die Oberflaeche wirklich steht: Kontokarten gezeichnet,
-  // Tagesuebersicht geladen, Assistent und Sperre geschlossen.
-  await warteBis(win, `(() => {
-    const sichtbar = (id) => {
+async function screenshotLauf(cdp) {
+  await cdp.senden('Page.enable');
+  await cdp.senden('Runtime.enable');
+  await cdp.senden('Emulation.setDeviceMetricsOverride', {
+    width: 1280,
+    height: 800,
+    deviceScaleFactor: 1,
+    mobile: false,
+    screenWidth: 1280,
+    screenHeight: 800,
+  });
+  try { await cdp.senden('Emulation.setFocusEmulationEnabled', { enabled: true }); } catch (e) { /* optional */ }
+
+  await warteBis(cdp, `(() => {
+    const sichtbar = id => {
       const el = document.getElementById(id);
       return !!(el && !el.classList.contains('hidden'));
     };
     const karten = document.querySelectorAll('#accountList .account-card').length;
-    const konten = (typeof config !== 'undefined' && config && Array.isArray(config.accounts))
-      ? config.accounts.length : -1;
+    const konten = typeof config !== 'undefined' && Array.isArray(config.accounts) ? config.accounts.length : -1;
     const daily = document.getElementById('dailyBox');
-    const dailyText = daily ? daily.textContent.trim() : '';
-    const dark = document.body.classList.contains('dark-mode')
-      || !document.body.classList.contains('light-mode');
+    const version = document.getElementById('appVersion')?.textContent || '';
     return {
-      ok: document.readyState === 'complete'
-        && konten > 0 && karten === konten
-        && !!dailyText && !dailyText.includes('Wird geladen')
+      ok: document.readyState === 'complete' && konten === 3 && karten === 3
+        && !!daily?.textContent.trim() && !daily.textContent.includes('Wird geladen')
         && !sichtbar('setupModal') && !sichtbar('lockScreen')
-        && !document.getElementById('errBanner')
-        && dark,
-      karten, konten, dailyText, bereit: document.readyState,
+        && version.includes('1.3.0') && !version.includes('Entwicklungsmodus')
+        && !document.body.innerText.includes('Entwicklungsmodus'),
+      karten, konten, version, bereit: document.readyState,
     };
-  })()`, 'Kontoliste und Tagesuebersicht');
+  })()`, 'Packaged-App 1.3.0 ohne Entwicklungsmodus', 45000);
 
-  await js(win, `(async () => {
+  await js(cdp, `(async () => {
     document.querySelector('.tab-btn[data-view="accounts"]').click();
-    const bereiche = document.querySelectorAll('.accounts, .sidebar');
-    bereiche.forEach(el => { el.scrollTop = 0; });
-    await new Promise(r => setTimeout(r, 350));
+    document.querySelectorAll('.accounts, .sidebar').forEach(el => { el.scrollTop = 0; });
+    await new Promise(resolve => setTimeout(resolve, 350));
     return true;
   })()`);
+  console.log('\nScreenshots aus der Packaged-App:');
+  await aufnehmen(cdp, 'main-dark.png');
 
-  console.log('\nScreenshots:');
-  await aufnehmen(win, 'main-dark.png');
+  await js(cdp, `(async () => {
+    await window.api.createBackup({ mitProfilen: false });
+    await new Promise(resolve => setTimeout(resolve, 500));
+    return true;
+  })()`);
+  await oeffneEinstellungen(cdp, 'Sicherung, Papierkorb');
+  await warteBis(cdp, `(() => ({
+    ok: !!document.getElementById('setBackupMaxAgeDays')
+      && !!document.getElementById('setBackupMaxTotalMb')
+      && !!document.getElementById('setBackupExport')
+      || !!document.getElementById('btnBackupExport'),
+  }))()`, 'neue Backup-Felder');
+  await aufnehmen(cdp, 'einstellungen.png');
 
-  // Einstellungsdialog: eine fiktive Sicherung anlegen, damit die Liste
-  // nicht leer aussieht. Dann auf "Sicherung, Papierkorb" filtern - so
-  // bleiben Titel, Suchfeld und der Bereich "Sicherung, Papierkorb &
-  // Protokoll" sauber lesbar im Ausschnitt.
-  const einstellungen = await js(win, `(async () => {
-    try { await window.api.createBackup(); } catch (e) { /* Sicherung ist nur Deko */ }
-    document.getElementById('btnSettings').click();
-    await new Promise(r => setTimeout(r, 700));
-    const modal = document.getElementById('settingsModal');
-    const karte = modal.querySelector('.modal-card');
-    const suche = document.getElementById('setSearch');
-    suche.value = 'Sicherung, Papierkorb';
-    suche.dispatchEvent(new Event('input', { bubbles: true }));
-    karte.scrollTop = 0;
-    await new Promise(r => setTimeout(r, 350));
-    const titel = (s) => {
-      const t = s.querySelector('.sec-title');
-      return t ? t.textContent.trim() : '';
-    };
-    const sichtbar = Array.from(modal.querySelectorAll('.sec'))
-      .filter(s => !s.classList.contains('hidden'));
-    const ziel = sichtbar.find(s => titel(s).startsWith('Sicherung, Papierkorb'));
-    const kR = karte.getBoundingClientRect();
-    const sR = ziel ? ziel.getBoundingClientRect() : null;
+  await oeffneEinstellungen(cdp, 'Updates');
+  await warteBis(cdp, `(() => ({
+    ok: document.getElementById('setUpdateAutoDownload')?.checked === true
+      && !!document.getElementById('setUpdateChannel'),
+  }))()`, 'Auto-Update-Felder');
+  await aufnehmen(cdp, 'update.png');
+
+  await oeffneEinstellungen(cdp, 'Sicherheit');
+  await warteBis(cdp, `(() => ({
+    ok: !!document.getElementById('setLockStatus')
+      && !!document.getElementById('setLockTimeout')
+      && !!document.querySelector('[data-i18n="set.lockVaultHint"]'),
+  }))()`, 'Vault- und Sperrbereich');
+  await aufnehmen(cdp, 'sicherheit.png');
+
+  const handel = await js(cdp, `(async () => {
+    document.getElementById('setCancel').click();
+    await new Promise(resolve => setTimeout(resolve, 200));
+    document.querySelector('.tab-btn[data-view="trading"]').click();
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    const toggle = document.getElementById('btnToggleTradeTools');
+    if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+    document.getElementById('btnAlertRange7d')?.click();
+    await new Promise(resolve => setTimeout(resolve, 700));
+    document.getElementById('alertKarte')?.scrollIntoView({ block: 'start' });
     return {
-      ok: !modal.classList.contains('hidden')
-        && sichtbar.length === 1 && !!ziel
-        && sR.top >= kR.top && sR.top < kR.bottom
-        && document.getElementById('setSearchInfo').textContent.includes('1'),
-      titel: ziel ? titel(ziel) : '',
-      sichtbar: sichtbar.map(titel),
-      suchInfo: document.getElementById('setSearchInfo').textContent,
-      suchfeld: suche.value,
-      scrollTop: Math.round(karte.scrollTop),
-      hoehe: Math.round(kR.height),
+      ok: !!document.getElementById('alertKarte')
+        && !!document.querySelector('.alert-row[data-alert-id]')
+        && document.getElementById('btnAlertRange7d')?.getAttribute('aria-pressed') === 'true',
+      text: document.getElementById('alertKarte')?.textContent.slice(0, 500) || '',
     };
   })()`);
-  if (!einstellungen.ok) throw new Error('Einstellungsdialog nicht bereit: ' + JSON.stringify(einstellungen));
-  console.log('  Einstellungen: Bereich "' + einstellungen.titel + '", Filter "'
-    + einstellungen.suchfeld + '" (' + einstellungen.suchInfo + ')');
-  await aufnehmen(win, 'einstellungen.png');
+  if (!handel.ok) throw new Error('Preisalarmkarte nicht bereit: ' + JSON.stringify(handel));
+  await aufnehmen(cdp, 'preisalarme.png');
 
-  // Dialog schliessen und in den hellen Modus wechseln (ueber die
-  // vorhandene Theme-Umschaltung).
-  const hell = await js(win, `(async () => {
-    const cancel = document.getElementById('setCancel');
-    if (cancel) cancel.click();
-    await new Promise(r => setTimeout(r, 150));
+  const hell = await js(cdp, `(async () => {
+    document.querySelector('.tab-btn[data-view="accounts"]').click();
     document.getElementById('btnThemeToggle').click();
     for (let i = 0; i < 40; i++) {
       if (document.body.classList.contains('light-mode')) break;
-      await new Promise(r => setTimeout(r, 100));
+      await new Promise(resolve => setTimeout(resolve, 100));
     }
-    await new Promise(r => setTimeout(r, 300));
-    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
-    const modalZu = document.getElementById('settingsModal').classList.contains('hidden');
+    document.querySelectorAll('.accounts, .sidebar').forEach(el => { el.scrollTop = 0; });
+    await new Promise(resolve => setTimeout(resolve, 350));
     return {
-      ok: document.body.classList.contains('light-mode') && bg.toLowerCase() === '#eef1f4' && modalZu,
-      bg, modalZu,
+      ok: document.body.classList.contains('light-mode')
+        && document.getElementById('settingsModal').classList.contains('hidden'),
     };
   })()`);
   if (!hell.ok) throw new Error('Heller Modus nicht aktiv: ' + JSON.stringify(hell));
-  await js(win, `(async () => {
-    document.querySelectorAll('.accounts, .sidebar').forEach(el => { el.scrollTop = 0; });
-    await new Promise(r => setTimeout(r, 350));
-    return true;
-  })()`);
-  await aufnehmen(win, 'hell.png');
-  console.log('Fertig.');
+  await aufnehmen(cdp, 'hell.png');
+
+  for (const name of BILDER) {
+    const datei = path.join(zielOrdner, name);
+    if (!fs.existsSync(datei)) throw new Error('Screenshot fehlt: ' + name);
+    pruefePng(fs.readFileSync(datei));
+  }
+  console.log('Alle Packaged-Screenshots erfolgreich erzeugt.');
 }
 
-function planeTempAufraeumen() {
-  // Erst direkt versuchen (klappt auf Unix, unter Windows meist nicht,
-  // weil Chromium Cache-Dateien bis zum Prozessende offen haelt).
-  try {
-    fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 1 });
-    return;
-  } catch (e) { /* Dateien noch gesperrt */ }
-
-  const psPfad = "'" + String(tmp).replace(/'/g, "''") + "'";
-  const psBefehl = 'Start-Sleep -Milliseconds 700; '
-    + 'for($i=0; $i -lt 60; $i++){ '
-    + 'if(-not (Test-Path -LiteralPath ' + psPfad + ')){ break }; '
-    + 'Remove-Item -LiteralPath ' + psPfad + ' -Recurse -Force -ErrorAction SilentlyContinue; '
-    + 'Start-Sleep -Milliseconds 200 }';
-
+async function prozessBaumBeenden(kind) {
+  if (!kind || !kind.pid || kind.exitCode !== null) return;
   if (process.platform === 'win32') {
-    // Ueber WMI starten: so laeuft der Raeum-Helfer ausserhalb des
-    // Electron-Prozessbaums und loescht den Ordner, sobald Electron
-    // beendet ist und Windows die Dateisperren freigegeben hat.
+    spawnSync('taskkill', ['/PID', String(kind.pid), '/T', '/F'], {
+      stdio: 'ignore', windowsHide: true, timeout: 15000,
+    });
+  } else {
+    try { process.kill(-kind.pid, 'SIGTERM'); } catch (e) { /* bereits beendet */ }
+  }
+  for (let i = 0; i < 30 && kind.exitCode === null; i++) await warten(100);
+}
+
+async function tempEntfernen(tmp) {
+  let letzterFehler = null;
+  for (let i = 0; i < 40; i++) {
     try {
-      const enc = Buffer.from(psBefehl, 'utf16le').toString('base64');
-      const cmd = 'powershell.exe -NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand ' + enc;
-      const psWmi = 'Invoke-CimMethod -ClassName Win32_Process -MethodName Create '
-        + '-Arguments @{ CommandLine = ' + "'" + cmd.replace(/'/g, "''") + "' } | Out-Null";
-      const r = spawnSync('powershell.exe',
-        ['-NoProfile', '-NonInteractive', '-Command', psWmi],
-        { windowsHide: true, timeout: 8000, stdio: 'ignore' });
-      if (!r.error && r.status === 0) return;
-    } catch (e) { /* unten mit normalem Start versuchen */ }
+      fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 });
+      if (!fs.existsSync(tmp)) return;
+    } catch (fehler) {
+      letzterFehler = fehler;
+    }
+    await warten(200);
   }
+  throw new Error('Temp-Ordner konnte nicht entfernt werden: ' + tmp + ' (' + String(letzterFehler) + ')');
+}
+
+async function lauf() {
+  const { exe } = argumente();
+  if (!fs.existsSync(exe)) throw new Error('Packaged-EXE fehlt: ' + exe + '\nZuerst electron-builder --win --dir ausführen.');
+  const version = require(path.join(wurzel, 'package.json')).version;
+  if (version !== '1.3.0') throw new Error('Dieser Screenshot-Lauf ist für Version 1.3.0 vorgesehen, nicht ' + version);
+
+  fs.mkdirSync(zielOrdner, { recursive: true });
+  const tempBasis = process.env.PUBLIC || os.tmpdir();
+  const tmp = fs.mkdtempSync(path.join(tempBasis, 'gw2-screenshots-'));
+  const datenDir = path.join(tmp, 'tool');
+  const userDataDir = path.join(tmp, 'user-data');
+  fs.mkdirSync(datenDir, { recursive: true });
+  fs.mkdirSync(userDataDir, { recursive: true });
+  fs.writeFileSync(path.join(datenDir, 'config.json'), JSON.stringify(erzeugeDemoConfig(), null, 2), 'utf8');
+  fs.writeFileSync(path.join(datenDir, 'theme.json'), JSON.stringify({
+    accent: '#d81f26', surface: '#0b0c0e', mode: 'dark',
+  }, null, 2), 'utf8');
+
+  const port = await findeFreienPort();
+  const kind = spawn(exe, [
+    `--remote-debugging-port=${port}`,
+    '--remote-allow-origins=*',
+    `--user-data-dir=${userDataDir}`,
+    '--force-device-scale-factor=1',
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
+  ], {
+    cwd: datenDir,
+    env: {
+      ...process.env,
+      PORTABLE_EXECUTABLE_DIR: datenDir,
+      APPDATA: tmp,
+      ELECTRON_DISABLE_SECURITY_WARNINGS: '1',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: false,
+  });
+  let ausgabe = '';
+  kind.stdout.on('data', daten => { ausgabe = (ausgabe + daten).slice(-65536); });
+  kind.stderr.on('data', daten => { ausgabe = (ausgabe + daten).slice(-65536); });
+
+  let cdp = null;
+  let aufgeraeumt = false;
+  const aufraeumen = async () => {
+    if (aufgeraeumt) return;
+    aufgeraeumt = true;
+    if (cdp) cdp.schliessen();
+    await prozessBaumBeenden(kind);
+    await tempEntfernen(tmp);
+  };
+  const notAus = setTimeout(() => {
+    console.error('FEHLER: Zeitüberschreitung beim Erzeugen der Packaged-Screenshots.');
+    aufraeumen().finally(() => process.exit(1));
+  }, 180000);
+
   try {
-    const helfer = spawn('powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', psBefehl],
-      { detached: true, stdio: 'ignore', windowsHide: true });
-    helfer.unref();
-  } catch (e) {
-    console.warn('Hinweis: Temp-Ordner konnte nicht aufgeräumt werden: ' + tmp);
+    const ziel = await warteAufRenderer(port);
+    cdp = await CdpVerbindung.verbinden(ziel.webSocketDebuggerUrl);
+    await screenshotLauf(cdp);
+  } catch (fehler) {
+    if (ausgabe.trim()) console.error('Packaged-Ausgabe:\n' + ausgabe.trim());
+    throw fehler;
+  } finally {
+    clearTimeout(notAus);
+    await aufraeumen();
   }
 }
 
-let beendet = false;
-async function beenden(code) {
-  if (beendet) return;
-  beendet = true;
-  planeTempAufraeumen();
-  app.exit(code);
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  hilfe();
+} else {
+  lauf().then(() => {
+    console.log('Temp-Demo-Daten entfernt und Packaged-Prozess beendet.');
+  }).catch(fehler => {
+    console.error('FEHLER beim Erzeugen der Screenshots: ' + (fehler && fehler.stack ? fehler.stack : fehler));
+    process.exitCode = 1;
+  });
 }
-
-const notAus = setTimeout(() => {
-  console.error('FEHLER: Zeitüberschreitung beim Erzeugen der Screenshots.');
-  beenden(1);
-}, 60000);
-if (notAus.unref) notAus.unref();
-
-process.on('uncaughtException', (e) => {
-  console.error('FEHLER: ' + (e && e.stack ? e.stack : e));
-  beenden(1);
-});
-process.on('unhandledRejection', (e) => {
-  console.error('FEHLER: ' + (e && e.stack ? e.stack : e));
-  beenden(1);
-});
-
-app.whenReady().then(async () => {
-  let code = 0;
-  try {
-    await lauf();
-  } catch (e) {
-    code = 1;
-    console.error('FEHLER beim Erzeugen der Screenshots: ' + (e && e.stack ? e.stack : e));
-  }
-  await beenden(code);
-});

@@ -20,9 +20,13 @@ The interface is available in German and English.
 
 ## Screenshots
 
-| Main window (dark) | Settings | Light mode |
+| Main window (dark) | Vault and lock | Price alerts |
 |---|---|---|
-| ![Main window with account list in the dark graphite design](docs/screenshots/main-dark.png) | ![Settings with backup and update options](docs/screenshots/einstellungen.png) | ![Main window in light mode](docs/screenshots/hell.png) |
+| ![Main window with account list and backup status in the dark graphite design](docs/screenshots/main-dark.png) | ![Security settings with vault information and lock options](docs/screenshots/sicherheit.png) | ![Price alert with sparkline and range switch](docs/screenshots/preisalarme.png) |
+
+| Backup and retention | Updates | Light mode |
+|---|---|---|
+| ![Backup settings with retention, integrity check and export](docs/screenshots/einstellungen.png) | ![Update settings with automatic background download](docs/screenshots/update.png) | ![Main window in light mode](docs/screenshots/hell.png) |
 
 ---
 
@@ -78,6 +82,8 @@ The interface is available in German and English.
 - **Blish HUD** is started along with it and shut down cleanly (first
   `SIGTERM` so Blish can save its profile; only then `SIGKILL`).
 - **Hard-kill** a hanging GW2 if it won't quit.
+- **Automatic restart after a crash**: Optionally, the tool restarts GW2 at
+  most twice after a crash — first after 10 seconds, then after 30 seconds.
 - **Window management**: set the title to the account name, place GW2
   on a specific monitor, fullscreen or windowed.
 - **Calibrate the login position**: GW2 doesn't report any UI elements
@@ -129,8 +135,10 @@ On top of that:
 
 - **Price alerts**: a price alert notifies you when an item on the
   trading post reaches a price. Each alert supports **multiple thresholds**;
-  alerts can be muted and show a **history sparkline**. The item ID can be
-  taken straight from the **item search**.
+  alerts can be muted and show up to **7 days of history as a sparkline**,
+  switchable between **24 hours and 7 days**. A repeat alert requires a
+  configurable distance from the threshold (1% by default). The item ID can
+  be taken straight from the **item search**.
 - **Web tabs**: every tab has its own **navigation bar**, reloads
   automatically after a **crash** and restores the **session** after a
   restart.
@@ -154,6 +162,9 @@ On top of that:
 - **Favourites** first, plus an **ICS export** for your calendar.
 - **Advance warning per event** is configurable; the list can be filtered
   by **All**, **Favorites** and **Own**.
+- **Event notifications**: Clicking an event or world boss notification opens
+  the event tab.
+- **Reorder favorites** by drag and drop or with the up/down buttons.
 - **Reset times** (daily 00:00 UTC, weekly Monday 07:30 UTC) are
   included.
 - **Own reminders** can be created.
@@ -172,6 +183,12 @@ On top of that:
 - **Automatic and daily backup**: A backup is created automatically before
   every update and every restore; there is also a daily backup. An
   **integrity self-test** verifies the backup.
+- **Automatic backup retention**: Limit the count, maximum age and total
+  size. Age and total-size rules delete automatic backups only, never
+  manually created ones.
+- **Backup status and export**: The daily overview warns when the latest
+  backup is old, missing or damaged, and the newest backup is checked at
+  startup. The backup list can be exported.
 - **Recycle bin**: deleted accounts land there and can be restored.
   When deleting permanently, you can delete the profile file too.
 - **Config and accounts are merged when saving** — the playtime
@@ -180,16 +197,26 @@ On top of that:
 - **Info & diagnostics**: system, memory and log information, the
   error log and a diagnostic report to send in. The report contains
   **no account data**. The **collect report (ZIP)** adds environment,
-  settings and log. **Secrets are redacted in the log and diagnostic
-  report.**
+  settings, log and a **runtime profile** with startup timings, a process
+  overview and recent renderer crashes. **Secrets are redacted in the log and
+  diagnostic report.**
 - **Update**: the check uses the GitHub releases. The portable version
   downloads the new EXE next to itself and swaps it on exit; the setup
   version runs the installer. Downloads are **resumable**, old update
-  files are cleaned up, and progress appears on the taskbar. You can choose
-  the **Stable/Beta update channel**, **skip a version** and **roll back to
-  the previous EXE**.
-- **Master password/PIN lock**: The interface can be locked with a master
-  password or PIN; after an inactivity timeout the tool locks automatically.
+  files are cleaned up, and progress appears on the taskbar. Optionally, new
+  versions are **downloaded automatically in the background**; the **Install
+  update** tray entry installs a downloaded update. You can also choose the
+  **Stable/Beta update channel**, **skip a version** and **roll back to the
+  previous EXE**.
+- **Master password/PIN lock and vault**: The interface can be locked with a
+  master password or PIN; after an inactivity timeout the tool locks
+  automatically. The master password protects stored passwords, API keys and
+  the Discord webhook in an **encrypted vault** (AES-256-GCM, key derived via
+  scrypt). While locked, the tray shows **no account names**, account-related
+  desktop and Discord notifications are suppressed, and account launches via
+  hotkey, `--start-konto` or the tray have no effect. Unlock first to work
+  with accounts and secrets. A full import does **not** import somebody
+  else's lock.
 - **License and third-party dialog**: A dedicated dialog in the app shows
   the license notices (see also [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
@@ -217,7 +244,7 @@ On top of that:
 
 ### Installation
 
-1. Download `Guild.Wars.2.Tool.by.FreakItOut.1.2.0.exe`.
+1. Download `Guild.Wars.2.Tool.by.FreakItOut.1.3.0.exe`.
 2. **Extract it somewhere** (e.g. `C:\Programs\GuildWars2Tool`).
 3. Double-click the EXE.
 
@@ -226,7 +253,7 @@ everything next to itself: `config.json`, the profiles, the logs and
 the backups. If you copy the folder to another computer, everything
 comes along.
 
-> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.2.0.exe` installs
+> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.3.0.exe` installs
 > the tool with an installer. That version can update itself.
 
 ### First steps
@@ -445,6 +472,10 @@ Via the gear icon at the top right.
 - **Restore backup**.
 - **Automatic backup** before update and restore, **daily backup** and
   **integrity self-test**.
+- **Retention** for automatic backups by count, age and total size; the age
+  and total-size rules do not apply to manual backups.
+- **Export the backup list**. The daily overview shows the latest backup
+  status, and the tool checks the newest backup at startup.
 - **Empty recycle bin**.
 - Open the **log** — all the tool's messages land there. The file is
   deleted automatically after 30 days.
@@ -465,7 +496,8 @@ Via the gear icon at the top right.
 - A **diagnostic report** to send in — with versions, paths, memory
   sizes and the latest errors. **It contains no account data.**
 - A **collect report (ZIP)**: the same report plus environment,
-  settings without accounts or secrets, log and backup list.
+  settings without accounts or secrets, log, backup list and a **runtime
+  profile** (startup timings, processes, recent renderer crashes).
 
 ### Updates
 
@@ -475,9 +507,11 @@ runs the downloaded installer. Both verify the SHA256 checksum before
 installing.
 
 Downloads are resumable and show progress on the taskbar; old update
-files are cleaned up. Under **Updates** you can choose the **Stable/Beta**
-channel, skip a version or roll back to the previous EXE. The tool creates
-an automatic backup before an update.
+files are cleaned up. Optionally, the tool downloads a new version in the
+background. Once it is ready, the tray shows **Install update**. Under
+**Updates** you can choose the **Stable/Beta** channel, skip a version or
+roll back to the previous EXE. The tool creates an automatic backup before
+an update.
 
 ---
 
@@ -523,6 +557,10 @@ These shortcuts work throughout the app.
 > The shortcuts `Ctrl+Alt+1`–`9` work **globally**, also when another
 > window has focus, and can be disabled in the settings. `--start-konto`
 > also starts an account from the command line.
+>
+> **When the lock is active:** Hotkeys, `--start-konto` and tray entries do
+> not launch an account while the tool is locked. Unlock it first; account
+> names are hidden in the tray during that time.
 
 ---
 
@@ -562,7 +600,12 @@ empty — you can then check the file by hand.
 
 In addition, the tool creates an automatic backup before every update and
 every restore and keeps a **daily backup**. An **integrity self-test**
-verifies the backup.
+verifies the backup. The newest backup is checked at startup, and the daily
+overview warns if it is old, missing or damaged.
+
+Automatic backups can be retained by count, age and total size. The age and
+total-size rules delete **automatic backups only**, not manually created
+ones. The backup list can be exported.
 
 ### Manual
 
@@ -575,7 +618,7 @@ different backup folder (e.g. OneDrive) and restore a single profile
 without touching accounts or settings. The **encrypted full export**
 saves all data (including secrets protected by `safeStorage`) with a
 password (AES-256-GCM, key via scrypt) and can be read back through the
-import.
+import. It does **not** import somebody else's master password or lock.
 
 > **Important:** The backup also contains the `Local.dat` of the
 > accounts. With it, anyone can take over the account. **Don't share
@@ -667,8 +710,11 @@ through Steam is therefore refused with a hint.
 
 ### Does the tool update itself?
 
-The **portable** version doesn't — updates happen deliberately by hand
-with a new EXE. The **setup version** can update itself.
+Both variants can optionally **download a new version automatically in the
+background**. You start installation through **Install update** in the tray
+or the update settings. The portable EXE is replaced on exit; the setup
+version starts the installer. Without automatic download enabled, you still
+download updates manually from the release page.
 
 ### Where does the data go?
 
@@ -693,7 +739,7 @@ The code is split into modules — see
 
 ```bash
 npm install
-npm start           # Start in development mode
+npm start           # Start from source
 npm run check       # Types, languages, lint, structure, tests, UI
 npm test            # Unit tests
 npm run test:coverage # Unit tests with minimum coverage (lines 55, branches 65, functions 55)
@@ -824,4 +870,4 @@ in [LICENSE](LICENSE). Notices for included third-party components are in
 
 ---
 
-*Version 1.2.0*
+*Version 1.3.0*

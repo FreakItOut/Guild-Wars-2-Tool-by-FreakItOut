@@ -3,7 +3,7 @@
 > Older releases before 1.2.0 are summarized briefly. The detailed
 > German changelog is in [CHANGELOG.md](CHANGELOG.md).
 
-## Unreleased
+## 1.3.0 – 2026-12-21
 
 ### Startup & system
 - **Autostart**: The tool can start automatically with Windows and open
@@ -15,6 +15,8 @@
   command line; jump list tasks on the taskbar add another quick-start route.
 - **Tray tooltip** shows the running accounts.
 - **Notifications**: Clicking a notification brings the window to the front.
+- **Automatic restart after a GW2 crash**: optionally up to two attempts with
+  10 and 30 seconds of backoff.
 
 ### Updates
 - **Resumable download**: An interrupted update download can be resumed
@@ -23,6 +25,9 @@
 - **Update channel**: Switch between **Stable** and **Beta**.
 - **Skip version** and **rollback** to the previous EXE.
 - **Taskbar progress** shows update progress.
+- **Automatic update download**: New versions can optionally be downloaded in
+  the background; the **Install update** tray entry installs a downloaded
+  update.
 
 ### Backup
 - **Encrypted full export and import**: All data can be exported and
@@ -31,14 +36,23 @@
 - **Automatic backup** before every update and before every restore.
 - **Daily backup** in addition to the existing backups.
 - **Integrity self-test** verifies that a backup is intact.
+- **Retention by age and total size**: The extended cleanup rule applies only
+  to automatic backups; manual backups remain untouched.
+- **Backup status in the daily overview** warns when the latest backup is old,
+  missing or damaged. The newest backup is checked at startup.
+- **Backup list export** for overview and diagnostics.
 
 ### Interface
 - **Web tabs**: own navigation bar, automatic reload after a crash and
   session restore.
 - **Event timer**: configurable advance warning per event; filters for
-  **All**, **Favorites** and **Own**.
+  **All**, **Favorites** and **Own**. Clicking an event or world boss
+  notification opens the event tab. Favorites can be reordered by drag and
+  drop or with up/down buttons.
 - **Price alerts**: multiple thresholds per alert, mute and a history
-  sparkline.
+  sparkline with up to seven days of history and a **24 h / 7 days** range
+  switch. A repeat alert requires a configurable distance from the threshold
+  (1% by default).
 - **Accessibility**: focus traps in dialogs, additional `aria` attributes,
   improved contrast and respect for `prefers-reduced-motion`.
 - **License and third-party dialog** inside the app.
@@ -46,14 +60,30 @@
 ### Security
 - **Master password/PIN lock** for the interface, with automatic locking
   after an inactivity timeout.
+- **Encrypted vault**: The master password additionally protects stored
+  passwords, API keys and the Discord webhook with AES-256-GCM and scrypt.
+  While locked, the tray shows no account names, account-related desktop and
+  Discord notifications are suppressed, and launches via hotkey, command line
+  or tray have no effect until the tool is unlocked. A full import does not
+  import somebody else's lock.
 - **Secret redaction** in the log and diagnostic report.
 
-### Checks
+### Diagnostics
+- **Runtime profile in the diagnostics ZIP**: Startup timings, process
+  overview and recent renderer crashes are added to the collect report.
+
+### Publication, CI & checks
+- **Release artifact provenance** through GitHub artifact attestation.
+- **GitHub Pages landing page** and community files with issue forms,
+  `SECURITY.md` and `CONTRIBUTING.md`; branch protection for `main`.
 - **Dependabot** keeps npm dependencies and GitHub Actions up to date weekly.
+- **electron-builder 26.18.1** and a `tar` override; npm audit reports
+  **0 high/critical vulnerabilities**.
 - **Weekly npm audit workflow** reports vulnerabilities without changing
   anything or pushing automatically.
 - **Smoke test of the built EXE** in CI.
 - `npm run test:coverage` checks raised minimum coverage values.
+- **783 unit tests and 38 interface tests** check the release state.
 - `THIRD_PARTY_NOTICES.md` is included in the package.
 
 ## 1.2.0 – 2026-12-05

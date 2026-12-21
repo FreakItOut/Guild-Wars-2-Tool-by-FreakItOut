@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 1.3.0 – 2026-12-21
 
 ### Start & System
 - **Autostart**: Das Tool lässt sich beim Windows-Start automatisch starten
@@ -14,6 +14,8 @@
 - **Tray-Tooltip** zeigt die laufenden Konten an.
 - **Benachrichtigungen**: Ein Klick auf eine Benachrichtigung holt das Fenster
   in den Vordergrund.
+- **Automatischer Neustart nach einem GW2-Absturz**: optional höchstens zwei
+  Versuche mit 10 beziehungsweise 30 Sekunden Wartezeit.
 
 ### Updates
 - **Fortsetzbarer Download**: Ein unterbrochener Update-Download kann
@@ -22,6 +24,9 @@
 - **Update-Kanal**: Umschalten zwischen **Stabil** und **Beta**.
 - **Version überspringen** und **Rollback** auf die vorherige EXE.
 - **Taskleisten-Fortschritt** zeigt den Fortschritt beim Update an.
+- **Automatischer Update-Download**: Neue Versionen lassen sich optional im
+  Hintergrund laden; der Tray-Eintrag **„Update installieren“** startet die
+  Installation des bereitliegenden Updates.
 
 ### Sicherung
 - **Verschlüsselter Komplett-Export und -Import**: Die gesamten Daten lassen
@@ -30,14 +35,25 @@
 - **Automatische Sicherung** vor jedem Update und vor jeder Wiederherstellung.
 - **Tägliche Sicherung** zusätzlich zu den bisherigen Sicherungen.
 - **Integritäts-Selbsttest** prüft die Sicherung auf Unversehrtheit.
+- **Aufbewahrung nach Alter und Gesamtgröße**: Die erweiterte automatische
+  Aufräumregel gilt ausschließlich für automatische Sicherungen; manuelle
+  Sicherungen bleiben unangetastet.
+- **Sicherungsstatus in der Tagesübersicht** warnt bei einer alten, fehlenden
+  oder defekten letzten Sicherung. Beim Start wird die neueste Sicherung
+  geprüft.
+- **Export der Sicherungsliste** für Übersicht und Diagnose.
 
 ### Oberfläche
 - **Web-Reiter**: eigene Navigationsleiste, automatisches Neuladen nach einem
   Absturz und Wiederherstellen der Sitzung.
 - **Eventtimer**: Vorwarnzeit pro Event einstellbar; Filter nach **Alle**,
-  **Favoriten** und **Eigene**.
+  **Favoriten** und **Eigene**. Ein Klick auf eine Event- oder
+  Weltboss-Benachrichtigung öffnet den Event-Reiter. Favoriten lassen sich
+  per Drag & Drop oder mit Hoch/Runter-Schaltflächen sortieren.
 - **Preisalarme**: mehrere Schwellen pro Alarm, Stummschaltung und eine
-  Verlaufssparkline.
+  Verlaufssparkline mit bis zu sieben Tagen Verlauf und Zeitraum-Umschalter
+  **24 h / 7 Tage**. Eine Wiedervorwarnung erfolgt erst nach einstellbarem
+  Abstand zur Schwelle (Standard 1 %).
 - **Barrierefreiheit**: Fokusfallen in Dialogen, weitere `aria`-Attribute,
   verbesserter Kontrast und Beachtung von `prefers-reduced-motion`.
 - **Lizenz- und Drittanbieter-Dialog** in der App.
@@ -45,14 +61,30 @@
 ### Sicherheit
 - **Master-Passwort/PIN-Sperre** für die Oberfläche mit automatischer Sperre
   nach einem Inaktivitäts-Timeout.
+- **Verschlüsselter Vault**: Das Master-Passwort schützt gespeicherte
+  Passwörter, API-Schlüssel und den Discord-Webhook zusätzlich mit
+  AES-256-GCM und scrypt. Solange das Tool gesperrt ist, zeigt der Tray keine
+  Kontonamen, kontobezogene Desktop-/Discord-Meldungen werden unterdrückt und
+  Starts per Hotkey, Kommandozeile oder Tray bleiben bis zum Entsperren
+  wirkungslos. Ein Komplett-Import übernimmt kein fremdes Schloss.
 - **Redaktion von Geheimnissen** in Protokoll und Diagnosebericht.
 
-### Prüfungen
+### Diagnose
+- **Laufzeitprofil im Diagnose-ZIP**: Startzeiten, Prozessübersicht und letzte
+  Renderer-Abstürze ergänzen den Sammelbericht.
+
+### Veröffentlichung, CI & Prüfungen
+- **Herkunftsnachweis für Release-Dateien** durch GitHub Artifact Attestation.
+- **GitHub-Pages-Landingpage** sowie Community-Dateien mit Issue-Formularen,
+  `SECURITY.md` und `CONTRIBUTING.md`; Branch-Schutz für `main`.
 - **Dependabot** hält npm-Abhängigkeiten und GitHub Actions wöchentlich aktuell.
+- **electron-builder 26.18.1** und `tar`-Override; der npm-Audit meldet
+  **0 High-/Critical-Schwachstellen**.
 - **Wöchentlicher npm-Audit-Workflow** meldet Sicherheitslücken, ohne
   automatisch zu ändern oder zu pushen.
 - **Smoke-Test der gebauten EXE** in der CI.
 - `npm run test:coverage` prüft angehobene Mindestwerte für die Abdeckung.
+- **783 Unit-Tests und 38 Oberflächentests** prüfen den Release-Stand.
 - `THIRD_PARTY_NOTICES.md` liegt dem Paket bei.
 
 ## 1.2.0 – 2026-12-05

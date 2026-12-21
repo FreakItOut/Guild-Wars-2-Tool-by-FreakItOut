@@ -20,9 +20,13 @@ Die Oberfläche ist auf Deutsch und Englisch verfügbar.
 
 ## Screenshots
 
-| Hauptfenster (dunkel) | Einstellungen | Heller Modus |
+| Hauptfenster (dunkel) | Vault und Sperre | Preisalarme |
 |---|---|---|
-| ![Hauptfenster mit Kontoliste im dunklen Graphit-Design](docs/screenshots/main-dark.png) | ![Einstellungen mit Sicherungs- und Update-Optionen](docs/screenshots/einstellungen.png) | ![Hauptfenster im hellen Modus](docs/screenshots/hell.png) |
+| ![Hauptfenster mit Kontoliste und Sicherungsstatus im dunklen Graphit-Design](docs/screenshots/main-dark.png) | ![Sicherheitseinstellungen mit Vault-Hinweis und Sperroptionen](docs/screenshots/sicherheit.png) | ![Preisalarm mit Sparkline und Zeitraum-Umschalter](docs/screenshots/preisalarme.png) |
+
+| Sicherung und Aufbewahrung | Updates | Heller Modus |
+|---|---|---|
+| ![Sicherungseinstellungen mit Aufbewahrung, Integritätsprüfung und Export](docs/screenshots/einstellungen.png) | ![Update-Einstellungen mit automatischem Hintergrund-Download](docs/screenshots/update.png) | ![Hauptfenster im hellen Modus](docs/screenshots/hell.png) |
 
 ---
 
@@ -80,6 +84,9 @@ Die Oberfläche ist auf Deutsch und Englisch verfügbar.
   damit Blish sein Profil speichern kann; erst danach `SIGKILL`).
 - **Hängendes GW2** lässt sich hart beenden, falls es sich nicht
   beenden lässt.
+- **Automatischer Neustart nach einem Absturz**: Auf Wunsch startet das Tool
+  GW2 nach einem Absturz höchstens zweimal neu — zuerst nach 10, dann nach
+  30 Sekunden.
 - **Fenster-Management**: Titel auf den Kontonamen setzen, GW2 auf
   einen bestimmten Monitor platzieren, Vollbild oder Fenstermodus.
 - **Anmelde-Position einmessen**: GW2 meldet seinem Betriebssystem
@@ -133,8 +140,10 @@ Dazu:
 - **Preisalarme**: ein Preisalarm meldet sich, wenn ein Gegenstand
   auf der Handelsposten-Seite einen Preis erreicht. Pro Alarm lassen sich
   **mehrere Schwellen** setzen; Alarme können stummgeschaltet werden und
-  zeigen einen **Verlauf als Sparkline**. Die Artikel-ID lässt sich direkt
-  aus der **Artikelsuche** übernehmen.
+  zeigen bis zu **7 Tage Verlauf als Sparkline**, umschaltbar zwischen
+  **24 Stunden und 7 Tagen**. Eine Wiedervorwarnung erfolgt erst nach einem
+  einstellbaren Abstand zur Schwelle (Standard 1 %). Die Artikel-ID lässt
+  sich direkt aus der **Artikelsuche** übernehmen.
 - **Web-Reiter**: jeder Reiter hat eine eigene **Navigationsleiste**, lädt
   sich nach einem **Absturz** automatisch neu und stellt die **Sitzung**
   nach einem Neustart wieder her.
@@ -157,6 +166,9 @@ Dazu:
 - **Favoriten** zuerst, dazu ein **ICS-Export** für den Kalender.
 - **Vorwarnzeit pro Event** einstellbar; die Liste lässt sich nach
   **Alle**, **Favoriten** und **Eigene** filtern.
+- **Event-Benachrichtigungen**: Ein Klick auf eine Event- oder
+  Weltboss-Meldung öffnet den Event-Reiter.
+- **Favoriten sortieren**: per Drag & Drop oder mit den Hoch/Runter-Knöpfen.
 - **Immer im Vordergrund**: Der Timer lässt sich als kleines Fenster
   öffnen und bleibt beim Spielen sichtbar. Events unter 5 Minuten
   werden farbig markiert.
@@ -188,6 +200,12 @@ Dazu:
 - **Automatische und tägliche Sicherung**: Vor jedem Update und vor jeder
   Wiederherstellung wird automatisch gesichert; zusätzlich gibt es eine
   tägliche Sicherung. Ein **Integritäts-Selbsttest** prüft die Sicherung.
+- **Aufbewahrung automatischer Sicherungen**: Anzahl, maximales Alter und
+  Gesamtgröße lassen sich begrenzen. Die Regeln nach Alter und Gesamtgröße
+  löschen nur automatische Sicherungen, niemals manuell angelegte.
+- **Sicherungsstatus und Export**: Die Tagesübersicht warnt bei einer alten,
+  fehlenden oder defekten letzten Sicherung; beim Start wird die neueste
+  Sicherung geprüft. Die Sicherungsliste lässt sich exportieren.
 - **Papierkorb**: gelöschte Konten landen dort und lassen sich
   wiederherstellen. Beim endgültigen Löschen kann die Profildatei
   mitgelöscht werden.
@@ -197,20 +215,30 @@ Dazu:
 - **Info & Diagnose**: System-, Speicher- und Loginformationen, das
   Fehlerprotokoll und ein Diagnosebericht zum Mitschicken. Der Bericht
   enthält **keine Kontodaten**. Der **Sammelbericht (ZIP)** packt
-  zusätzlich Umgebung, Einstellungen und Protokoll in eine Datei.
-  **Geheimnisse werden in Protokoll und Diagnosebericht redigiert.**
+  zusätzlich Umgebung, Einstellungen, Protokoll und ein **Laufzeitprofil**
+  mit Startzeiten, Prozessübersicht und letzten Renderer-Abstürzen in eine
+  Datei. **Geheimnisse werden in Protokoll und Diagnosebericht redigiert.**
   **Alle Daten löschen** entfernt Config, Konten, Profile, Sicherungen
   und Caches nach zwei Rückfragen.
 - **Update**: Die Prüfung läuft über die GitHub-Releases. Die portable
   Version lädt die neue EXE neben sich und tauscht sie beim Beenden
   aus; die Setup-Version startet den Installer. Der Download ist
   **fortsetzbar**, alte Update-Dateien werden aufgeräumt, und der
-  Fortschritt erscheint in der Taskleiste. Wählbar sind der
-  **Update-Kanal Stabil/Beta**, **Version überspringen** und ein
-  **Rollback auf die vorherige EXE**.
-- **Master-Passwort/PIN-Sperre**: Die Oberfläche lässt sich mit einem
-  Master-Passwort oder einer PIN sperren; nach einem Inaktivitäts-Timeout
-  sperrt das Tool automatisch.
+  Fortschritt erscheint in der Taskleiste. Optional lädt das Tool neue
+  Versionen **automatisch im Hintergrund**; der Tray-Eintrag
+  **„Update installieren“** installiert ein bereitliegendes Update. Wählbar
+  sind außerdem der **Update-Kanal Stabil/Beta**, **Version überspringen**
+  und ein **Rollback auf die vorherige EXE**.
+- **Master-Passwort/PIN-Sperre und Vault**: Die Oberfläche lässt sich mit
+  einem Master-Passwort oder einer PIN sperren; nach einem
+  Inaktivitäts-Timeout sperrt das Tool automatisch. Das Master-Passwort
+  schützt gespeicherte Passwörter, API-Schlüssel und den Discord-Webhook in
+  einem **verschlüsselten Vault** (AES-256-GCM, Schlüssel über scrypt).
+  Solange gesperrt ist, zeigt der Tray **keine Kontonamen**, kontobezogene
+  Desktop-/Discord-Meldungen werden unterdrückt und Konto-Starts per Hotkey,
+  `--start-konto` oder Tray bleiben wirkungslos. Zum Arbeiten mit Konten und
+  Geheimnissen musst du zuerst entsperren. Ein Komplett-Import übernimmt
+  **kein fremdes Schloss**.
 - **Lizenz- und Drittanbieter-Dialog**: In der App zeigt ein eigener Dialog
   die Lizenzhinweise (siehe auch [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
@@ -238,7 +266,7 @@ Dazu:
 
 ### Installation
 
-1. `Guild.Wars.2.Tool.by.FreakItOut.1.2.0.exe` herunterladen.
+1. `Guild.Wars.2.Tool.by.FreakItOut.1.3.0.exe` herunterladen.
 2. Die Datei **irgendwohin entpacken** (z. B. `C:\Programme\GuildWars2Tool`).
 3. Doppelklick auf die EXE.
 
@@ -247,7 +275,7 @@ alles neben sich ab: `config.json`, die Profile, die Protokolle und
 die Sicherungen. Wenn du den Ordner auf einen anderen Rechner
 kopierst, ist alles mit dabei.
 
-> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.2.0.exe` installiert
+> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.3.0.exe` installiert
 > das Tool mit einem Installer. Diese Version kann sich selbst
 > aktualisieren.
 
@@ -475,6 +503,10 @@ Mal etwas eingeben musst.
   das Passwort abgefragt.
 - **Automatische Sicherung** vor Update und Wiederherstellung, **tägliche
   Sicherung** und **Integritäts-Selbsttest**.
+- **Aufbewahrung** automatischer Sicherungen nach Anzahl, Alter und
+  Gesamtgröße; die beiden letzten Regeln gelten nicht für manuelle Sicherungen.
+- **Sicherungsliste exportieren**. Den Status der letzten Sicherung zeigt die
+  Tagesübersicht; beim Start prüft das Tool die neueste Sicherung.
 - **Papierkorb leeren**.
 - Das **Protokoll** öffnen — dort landen alle Meldungen des Tools.
   Die Datei wird nach 30 Tagen automatisch gelöscht.
@@ -497,8 +529,9 @@ Mal etwas eingeben musst.
   Speichergrößen und den letzten Fehlern. **Er enthält keine
 > Kontodaten.**
 - Ein **Sammelbericht (ZIP)**: derselbe Bericht plus Umgebung,
-  Einstellungen ohne Konten und Geheimnisse, Protokoll und
-  Sicherungsliste. Der Ordner öffnet sich nach dem Schreiben.
+  Einstellungen ohne Konten und Geheimnisse, Protokoll, Sicherungsliste und
+  **Laufzeitprofil** (Startzeiten, Prozesse, letzte Renderer-Abstürze). Der
+  Ordner öffnet sich nach dem Schreiben.
 
 ### Updates
 
@@ -508,10 +541,11 @@ die neue EXE neben sich ab und tauscht sie beim Beenden aus. Die
 prüfen die SHA256-Prüfsumme, bevor sie installieren.
 
 Der Download ist fortsetzbar und zeigt den Fortschritt in der Taskleiste;
-alte Update-Dateien werden aufgeräumt. Unter **Updates** lässt sich der
-Kanal **Stabil/Beta** wählen, eine Version überspringen oder auf die
-vorherige EXE zurückrollen. Vor einem Update legt das Tool automatisch
-eine Sicherung an.
+alte Update-Dateien werden aufgeräumt. Optional lädt das Tool eine neue
+Version automatisch im Hintergrund. Ist sie bereit, erscheint im Tray der
+Eintrag **„Update installieren“**. Unter **Updates** lässt sich der Kanal
+**Stabil/Beta** wählen, eine Version überspringen oder auf die vorherige EXE
+zurückrollen. Vor einem Update legt das Tool automatisch eine Sicherung an.
 
 ---
 
@@ -557,6 +591,10 @@ Diese Kürzel gelten in der ganzen App.
 > Die Kürzel `Strg+Alt+1`–`9` gelten **global**, also auch bei anderem
 > Fensterfokus, und sind in den Einstellungen abschaltbar. `--start-konto`
 > startet ein Konto zusätzlich über die Kommandozeile.
+>
+> **Bei aktivem Schloss:** Solange das Tool gesperrt ist, starten weder
+> Hotkeys noch `--start-konto` oder Tray-Einträge ein Konto. Entsperre das
+> Tool zuerst; im Tray werden währenddessen keine Kontonamen angezeigt.
 
 ---
 
@@ -596,7 +634,14 @@ leer zu sehen — die Datei lässt sich dann von Hand prüfen.
 
 Zusätzlich legt das Tool vor jedem Update und vor jeder Wiederherstellung
 automatisch eine Sicherung an und erstellt eine **tägliche Sicherung**. Ein
-**Integritäts-Selbsttest** prüft die Sicherung auf Unversehrtheit.
+**Integritäts-Selbsttest** prüft die Sicherung auf Unversehrtheit. Beim Start
+wird die neueste Sicherung geprüft; die Tagesübersicht warnt, wenn sie alt,
+fehlend oder defekt ist.
+
+Automatische Sicherungen lassen sich nach Anzahl, Alter und Gesamtgröße
+aufbewahren. Die Regeln nach Alter und Gesamtgröße löschen **nur automatische
+Sicherungen**, nicht manuell angelegte. Die Liste der Sicherungen lässt sich
+exportieren.
 
 ### Manuell
 
@@ -623,7 +668,8 @@ Standard 5).
 Der **verschlüsselte Komplett-Export** sichert alle Daten (inklusive der
 über `safeStorage` geschützten Geheimnisse) mit einem Passwort
 (AES-256-GCM, Schlüssel über scrypt) und lässt sich über den Import wieder
-einlesen.
+einlesen. Dabei wird **kein fremdes Master-Passwort oder Schloss
+übernommen**.
 
 Über **Sicherungsordner wählen** lässt sich ein anderer Ordner
 einstellen (z. B. OneDrive). Mit **Aus Datei …** lässt sich eine
@@ -748,8 +794,12 @@ Start über Steam wird deshalb mit einem Hinweis abgelehnt.
 
 ### Aktualisiert sich das Tool selbst?
 
-Die **portable** Version nicht — Updates erfolgen bewusst manuell über
-eine neue EXE. Die **Setup-Version** kann sich selbst aktualisieren.
+Beide Varianten können eine neue Version optional **automatisch im
+Hintergrund herunterladen**. Die Installation startest du über **„Update
+installieren“** im Tray oder in den Update-Einstellungen. Die portable EXE
+wird beim Beenden ausgetauscht; die Setup-Version startet den Installer.
+Ohne aktivierten automatischen Download lädst du Updates weiterhin manuell
+aus dem Release.
 
 ### Wohin gehen die Daten?
 
@@ -774,7 +824,7 @@ Der Code ist in Module aufgeteilt — siehe
 
 ```bash
 npm install
-npm start           # Start im Entwicklungsmodus
+npm start           # Start aus dem Quellcode
 npm run check       # Typen, Sprachen, Lint, Struktur, Tests, Oberfläche
 npm test            # nur Unit-Tests (schnell)
 npm run test:coverage # Unit-Tests mit Mindestabdeckung (Lines 55, Branches 65, Functions 55)
@@ -932,4 +982,4 @@ Drittanbieter-Komponenten stehen in
 
 ---
 
-*Version 1.2.0*
+*Version 1.3.0*
