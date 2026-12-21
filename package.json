@@ -33,10 +33,10 @@
     "clean": "node tools/clean.js",
     "publish:release": "node tools/veroeffentliche.js",
     "publish:github": "node tools/veroeffentliche-github.js --hochladen",
-    "build": "npm run clean && npm run check && npm run build:daten && npm run build:symbole && electron-builder --win && node tools/veroeffentliche.js",
-    "build:ci": "npm run build:daten && npm run build:symbole && electron-builder --win --dir",
+    "build": "npm run clean && npm run check && npm run build:daten && npm run build:symbole && electron-builder --win --publish never && node tools/veroeffentliche.js",
+    "build:ci": "npm run build:daten && npm run build:symbole && electron-builder --win --publish never --dir",
     "check:paket": "node tools/check-paket.js",
-    "build:sign": "npm run clean && npm run check && npm run build:daten && npm run build:symbole && electron-builder --win && node tools/veroeffentliche.js"
+    "build:sign": "npm run clean && npm run check && npm run build:daten && npm run build:symbole && electron-builder --win --publish never && node tools/veroeffentliche.js"
   },
   "build": {
     "appId": "com.freakitout.gw2launcher",
