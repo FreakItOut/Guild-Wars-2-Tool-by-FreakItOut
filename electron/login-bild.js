@@ -199,8 +199,11 @@ async function holeFensterScreenshotMitTimeout(pid, opts) {
   }
   let timer = null;
   const timeout = new Promise(resolve => {
+    // Wichtig: Timer NICHT unref()'en. Haengt getSources() (oder der
+    // Test mit einer nie aufloesenden Quelle), wuerde Node den Event-Loop
+    // sonst beenden, bevor der Timeout feuert. Im finally wird er
+    // weiterhin aufgeraeumt.
     timer = setTimeout(() => resolve(null), timeoutMs);
-    if (timer && typeof timer.unref === 'function') timer.unref();
   });
   try {
     const wert = await Promise.race([holeFensterScreenshot(pid, o), timeout]);
