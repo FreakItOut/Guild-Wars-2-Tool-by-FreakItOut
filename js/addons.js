@@ -51,9 +51,14 @@ function addonZeile(a) {
   const neueste = a.neuesteDatum
     ? addonDatum(a.neuesteDatum) + (a.neuesteVersion ? ' · ' + a.neuesteVersion : '')
     : '–';
-  const installieren = (a.key === 'arcdps' && (!a.installiert || a.update === true))
+  const installieren = (a.key === 'arcdps' && !a.installiert)
     ? '<button type="button" class="btn btn-sm" data-addon-install="arcdps">'
-      + esc(a.installiert ? t('addons.updateNow') : t('addons.installNow')) + '</button>'
+      + esc(t('addons.installNow')) + '</button>'
+    : '';
+  const aktualisieren = (a.update === true && (a.key === 'arcdps' || a.key === 'blish'))
+    ? '<button type="button" class="btn btn-sm btn-primary" data-addon-update="' + esc(a.key) + '" data-addon-name="' + esc(a.name || a.key) + '"'
+      + ' aria-label="' + esc(t('addons.updateAction') + ': ' + (a.name || a.key)) + '">'
+      + esc(t('addons.updateAction')) + '</button>'
     : '';
   return '<div class="addon-row">'
     + '  <div class="addon-main">'
@@ -65,6 +70,7 @@ function addonZeile(a) {
     + '    <span>' + esc(t('addons.latest')) + ': ' + esc(neueste) + '</span>'
     + '  </div>'
     + '  ' + installieren
+    + '  ' + aktualisieren
     + '  <button type="button" class="btn btn-sm" data-addon-url="' + esc(a.seite || '') + '">'
     + esc(t('addons.open')) + '</button>'
     + '</div>';
@@ -97,6 +103,8 @@ async function ladeAddons() {
   }
 }
 
+let _addonUpdateLaeuft = false;
+
 function initAddons() {
   const knopf = document.getElementById('btnAddonCheck');
   if (knopf && !knopf.dataset.gebunden) {
@@ -107,6 +115,42 @@ function initAddons() {
   if (liste && !liste.dataset.gebunden) {
     liste.dataset.gebunden = '1';
     liste.addEventListener('click', async (e) => {
+      const aktualisieren = e.target.closest('[data-addon-update]');
+      if (aktualisieren) {
+        if (_addonUpdateLaeuft) return;
+        const key = aktualisieren.dataset.addonUpdate || '';
+        const name = aktualisieren.dataset.addonName || key;
+        const info = document.getElementById('addonInfo');
+        if (!key || !confirm(t('addons.updateConfirm').replace('{name}', name))) return;
+        if (!window.api || typeof window.api.addonsUpdateInstall !== 'function') {
+          if (info) info.textContent = t('addons.updateFailed').replace('{error}', '?');
+          return;
+        }
+        _addonUpdateLaeuft = true;
+        aktualisieren.disabled = true;
+        if (info) info.textContent = t('addons.updating');
+        try {
+          const r = await window.api.addonsUpdateInstall(key);
+          if (r && r.ok) {
+            let text = t('addons.updateDone').replace('{name}', name);
+            if (r.backup) text += ' · ' + t('addons.updateBackup').replace('{name}', r.backup);
+            if (r.neustartNoetig) text += ' · ' + t('addons.updateRestart');
+            appendLog(text);
+            await ladeAddons();
+            const info2 = document.getElementById('addonInfo');
+            if (info2) info2.textContent = text;
+          } else if (info) {
+            info.textContent = t('addons.updateFailed').replace('{error}', (r && r.fehler) || '?');
+          }
+        } catch (err) {
+          logError('addons.karte', err);
+          if (info) info.textContent = t('addons.updateFailed').replace('{error}', (err && err.message) || String(err));
+        } finally {
+          _addonUpdateLaeuft = false;
+          aktualisieren.disabled = false;
+        }
+        return;
+      }
       const install = e.target.closest('[data-addon-install]');
       if (install) {
         const info = document.getElementById('addonInfo');

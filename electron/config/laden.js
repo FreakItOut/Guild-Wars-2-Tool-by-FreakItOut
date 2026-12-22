@@ -199,6 +199,28 @@ function registriere(g) {
     if (merged.vault && (typeof merged.vault !== 'object' || Array.isArray(merged.vault))) {
       merged.vault = null;
     }
+    // Ausbau 1.4: Listen/Objekte der neuen Einstellungen sauber halten.
+    merged.trackerAllowlist = Array.isArray(parsed.trackerAllowlist)
+      ? parsed.trackerAllowlist.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().toLowerCase()).slice(0, 200)
+      : [];
+    if (!merged.keybindings || typeof merged.keybindings !== 'object' || Array.isArray(merged.keybindings)) {
+      merged.keybindings = {};
+    }
+    if (merged.gw2PatchOpen && (typeof merged.gw2PatchOpen !== 'object' || Array.isArray(merged.gw2PatchOpen))) {
+      merged.gw2PatchOpen = null;
+    }
+    if (typeof merged.autoLoginLastDate !== 'string') merged.autoLoginLastDate = '';
+    {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(String(merged.autoLoginTime || '').trim());
+      const h = m ? Number(m[1]) : -1;
+      const mi = m ? Number(m[2]) : -1;
+      merged.autoLoginTime = (h >= 0 && h <= 23 && mi >= 0 && mi <= 59)
+        ? String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0') : '00:05';
+    }
+    if (typeof merged.autoLoginAccountId !== 'string') merged.autoLoginAccountId = '';
+    if (typeof merged.gw2PatchQuittiert !== 'string') merged.gw2PatchQuittiert = '';
+    if (typeof merged.gw2PatchSeenVersion !== 'string') merged.gw2PatchSeenVersion = '';
+    merged.gw2PatchSeenMtime = Number(merged.gw2PatchSeenMtime) > 0 ? Number(merged.gw2PatchSeenMtime) : 0;
     // Profile liegen im Archiv neben der EXE
     merged.profileDir = profileDirPath();
     merged.localDatDir = gw2LocalDir();

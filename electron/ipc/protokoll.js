@@ -314,8 +314,8 @@ function registriere(ctx) {
       await session.defaultSession.clearStorageData();
       await new Promise(r => setTimeout(r, 300));
     } catch (e) { log.trotz(e, 'main.beenden'); }
-    const dateien = /^(config\.json.*|theme\.json|localdaten\.json|eventplan\.json|automationsprotokoll-.*\.txt|rendererfehler\.log.*|\.gw2-sperre|Local State|Preferences|DIPS|DIPS-wal|declarative_performance_observer\.db(-journal)?)$/i;
-    const verzeichnisse = /^(sicherung|Partitions|Cache|Code Cache|GPUCache|DawnGraphiteCache|DawnWebGPUCache|blob_storage|ShaderCache|Crashpad|Local Storage|Session Storage|Network)$/i;
+    const dateien = /^(config\.json.*|theme\.json|localdaten\.json|eventplan\.json|automationsprotokoll-.*\.txt|rendererfehler\.log.*|login-template\.(png|json)|\.gw2-sperre|Local State|Preferences|DIPS|DIPS-wal|declarative_performance_observer\.db(-journal)?)$/i;
+    const verzeichnisse = /^(sicherung|login-profile|Partitions|Cache|Code Cache|GPUCache|DawnGraphiteCache|DawnWebGPUCache|blob_storage|ShaderCache|Crashpad|Local Storage|Session Storage|Network)$/i;
     try {
       for (const name of fs.readdirSync(ordner)) {
         const voll = path.join(ordner, name);
@@ -377,6 +377,29 @@ function registriere(ctx) {
       if (!ziel) return { ok: false, abgebrochen: true };
       fs.writeFileSync(ziel, redigiere(String(text || '')), 'utf8');
       return { ok: true, pfad: ziel };
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
+
+  // Diagnose-Assistent und Problem melden.
+  ipcMain.handle('diag:assistent', async () => {
+    try {
+      return await require('../diagnose').diagAssistent({
+        loadConfig, dataDir: dataDirPath(),
+      });
+    } catch (e) {
+      return { ok: false, geprueftMs: 0, eintraege: [], zusammenfassung: { ok: 0, warn: 0, fail: 1 }, fehler: e.message };
+    }
+  });
+
+  ipcMain.handle('diag:problem', async () => {
+    try {
+      let version = '';
+      try { version = echteVersion(); } catch (e) { version = ''; }
+      return await require('../diagnose').diagProblem({
+        loadConfig, dataDir: dataDirPath(), appVersion: version,
+      });
     } catch (e) {
       return { ok: false, fehler: e.message };
     }

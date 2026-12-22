@@ -36,11 +36,13 @@ if (btnRestoreFromFile) {
       const datei = auswahl.datei;
       const meta = await window.api.listBackupProfiles(datei);
       let passwort = '';
-      if (meta && meta.verschluesselt) {
+      const wenc = /\.wenc$/i.test(datei) || (meta && meta.typ === 'wenc');
+      if (meta && meta.verschluesselt && !wenc) {
         passwort = await fragePasswort(t('set.backupPassphraseRestore')) || '';
         if (!passwort) return;
       }
-      if (!confirm(t('set.restoreBackupConfirm'))) return;
+      const vorschau = await backupVorschauVorRestore(datei, passwort, info);
+      if (!vorschau || !vorschau.ok) return;
       const r = await window.api.restoreBackup(datei, passwort, '');
       if (r && r.ok) {
         const text = t('set.backupRestored').replace('{count}', r.dateien);
@@ -85,18 +87,18 @@ if (btnRestoreBackup) {
       const treffer = sicherungen.find(s => s.ordner === gewaehlt);
       if (!treffer) { if (info) info.textContent = t('set.noBackup'); return; }
       const ordner = treffer.ordner;
-      // Wichtig: das ersetzt den aktuellen Stand - deshalb vorher
-      // nachfragen.
-      if (!confirm(t('set.restoreBackupConfirm'))) return;
       const profilFeld = document.getElementById('setRestoreProfil');
       const profil = profilFeld ? String(profilFeld.value || '') : '';
       // Verschluesselte Sicherungen brauchen das Passwort. Es wird
       // nur durchgereicht, nicht gespeichert.
       let passwort = '';
-      if (treffer.verschluesselt) {
+      const wenc = /\.wenc$/i.test(ordner) || treffer.typ === 'wenc';
+      if (treffer.verschluesselt && !wenc) {
         passwort = await fragePasswort(t('set.backupPassphraseRestore')) || '';
         if (!passwort) return;
       }
+      const vorschau = await backupVorschauVorRestore(ordner, passwort, info);
+      if (!vorschau || !vorschau.ok) return;
       const r = await window.api.restoreBackup(ordner, passwort, profil);
       if (r && r.ok) {
         const text = r.nurProfil
@@ -198,6 +200,9 @@ function ladeSicherungFelder() {
   if (groesseFeld) groesseFeld.value = String(grenzen.backupMaxTotalMb);
   const warnFeld = document.getElementById('setBackupWarnDays');
   if (warnFeld) warnFeld.value = String(grenzen.backupWarnDays);
+  const autoEnc = document.getElementById('setBackupEncryptAuto');
+  if (autoEnc) autoEnc.checked = cfg.backupEncryptAuto !== false;
+  if (typeof backupCloudHinweisAktualisieren === 'function') backupCloudHinweisAktualisieren();
 }
 
 function sammleSicherungFelder() {
@@ -209,12 +214,14 @@ function sammleSicherungFelder() {
     backupMaxTotalMb: (document.getElementById('setBackupMaxTotalMb') || {}).value,
     backupWarnDays: (document.getElementById('setBackupWarnDays') || {}).value,
   });
+  const autoEnc = document.getElementById('setBackupEncryptAuto');
   return {
     backupScheduleEnabled: !!(aktiv && aktiv.checked),
     backupScheduleDays: (Number.isInteger(n) && n >= 1 && n <= 14) ? n : 1,
     backupMaxAgeDays: grenzen.backupMaxAgeDays,
     backupMaxTotalMb: grenzen.backupMaxTotalMb,
     backupWarnDays: grenzen.backupWarnDays,
+    backupEncryptAuto: autoEnc ? !!autoEnc.checked : true,
   };
 }
 

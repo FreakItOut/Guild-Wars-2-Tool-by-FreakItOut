@@ -22,7 +22,9 @@ function hilfe() {
     + '  --reference <dir>   Referenzordner (Standard docs/screenshots)\n'
     + '  --mean <0-255>      Max. mittlere RGB-Differenz (Standard 6)\n'
     + '  --max-ratio <0-1>   Max. Anteil Pixel mit Delta >32 (Standard 0.08)\n'
-    + '  --keep-temp         Erzeugte Temp-PNGs zur Diagnose behalten\n');
+    + '  --keep-temp         Erzeugte Temp-PNGs zur Diagnose behalten\n'
+    + '  --artefakte <dir>   PNGs und Vergleichs-Log in diesen Ordner kopieren\n'
+    + '                      (CI laedt ihn bei Fehlschlag als Artifact hoch)\n');
 }
 
 function argumente() {
@@ -33,6 +35,7 @@ function argumente() {
     meanDiff: STANDARD_TOLERANZ.meanDiff,
     maxChangedRatio: STANDARD_TOLERANZ.maxChangedRatio,
     keepTemp: false,
+    artefakte: '',
   };
   const args = process.argv.slice(2);
   for (let i = 0; i < args.length; i++) {
@@ -52,6 +55,8 @@ function argumente() {
     else if (arg === '--max-ratio') out.maxChangedRatio = Number(naechster());
     else if (arg.startsWith('--max-ratio=')) out.maxChangedRatio = Number(arg.slice(12));
     else if (arg === '--keep-temp') out.keepTemp = true;
+    else if (arg === '--artefakte') out.artefakte = path.resolve(naechster());
+    else if (arg.startsWith('--artefakte=')) out.artefakte = path.resolve(arg.slice(11));
     else throw new Error('Unbekanntes Argument: ' + arg);
   }
   if (!Number.isFinite(out.meanDiff) || out.meanDiff < 0 || out.meanDiff > 255) {
@@ -80,6 +85,7 @@ function erzeuge(optionen, ziel) {
 function vergleiche(optionen, generated) {
   let bestanden = 0;
   let fehlgeschlagen = 0;
+  const zeilen = [];
   for (const name of BILDER) {
     try {
       const referenzPfad = path.join(optionen.reference, name);
@@ -92,17 +98,40 @@ function vergleiche(optionen, generated) {
       );
       const ok = bewerteVergleich(diff, optionen);
       const prozent = (diff.changedRatio * 100).toFixed(3);
-      console.log(`${ok ? 'PASS' : 'FAIL'} ${name}: mean=${diff.meanDiff.toFixed(3)}/255, `
-        + `PixelDelta>32=${prozent}% (Toleranz mean<=${optionen.meanDiff}, Ratio<=${(optionen.maxChangedRatio * 100).toFixed(1)}%)`);
+      const zeile = `${ok ? 'PASS' : 'FAIL'} ${name}: mean=${diff.meanDiff.toFixed(3)}/255, `
+        + `PixelDelta>32=${prozent}% (Toleranz mean<=${optionen.meanDiff}, Ratio<=${(optionen.maxChangedRatio * 100).toFixed(1)}%)`;
+      console.log(zeile);
+      zeilen.push(zeile);
       if (ok) bestanden++;
       else fehlgeschlagen++;
     } catch (fehler) {
       console.error(`FAIL ${name}: ${fehler.message}`);
+      zeilen.push(`FAIL ${name}: ${fehler.message}`);
       fehlgeschlagen++;
     }
   }
-  console.log(`Screenshot-Diff: ${bestanden} PASS, ${fehlgeschlagen} FAIL`);
-  return fehlgeschlagen;
+  const summe = `Screenshot-Diff: ${bestanden} PASS, ${fehlgeschlagen} FAIL`;
+  console.log(summe);
+  zeilen.push(summe);
+  return { fehlgeschlagen, zeilen };
+}
+
+// PNGs und Vergleichs-Log in den --artefakte-Ordner schreiben, damit
+// die CI sie bei einem Fehlschlag als Artifact hochladen kann. Die
+// Temp-PNGs werden trotzdem aufgeraeumt.
+function schreibeArtefakte(optionen, generated, zeilen) {
+  if (!optionen.artefakte) return;
+  try {
+    fs.mkdirSync(optionen.artefakte, { recursive: true });
+    fs.cpSync(generated, path.join(optionen.artefakte, 'screenshots'), { recursive: true });
+    const kopf = 'Screenshot-Vergleich vom ' + new Date().toISOString() + '\n'
+      + `Toleranz: mean<=${optionen.meanDiff}, Ratio<=${optionen.maxChangedRatio}\n`
+      + `Referenz: ${optionen.reference}\n\n`;
+    fs.writeFileSync(path.join(optionen.artefakte, 'screenshot-vergleich.log'),
+      kopf + zeilen.join('\n') + '\n', 'utf8');
+  } catch (fehler) {
+    console.error('WARNUNG: Vergleichs-Artefakte konnten nicht geschrieben werden: ' + fehler.message);
+  }
 }
 
 async function lauf() {
@@ -115,7 +144,9 @@ async function lauf() {
       generated = tmp;
       erzeuge(optionen, generated);
     }
-    return vergleiche(optionen, generated);
+    const ergebnis = vergleiche(optionen, generated);
+    schreibeArtefakte(optionen, generated, ergebnis.zeilen);
+    return ergebnis.fehlgeschlagen;
   } finally {
     if (tmp) {
       if (optionen.keepTemp) console.log('Temp-Screenshots: ' + tmp);

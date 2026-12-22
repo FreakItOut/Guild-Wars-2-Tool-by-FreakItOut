@@ -670,7 +670,53 @@
     "loginAutoDetect": "Detect login automatically via image comparison",
     "loginAutoDetectHint": "Uses a pattern saved during calibration; if detection is uncertain, the calibrated position is used as before. Calibrate once again to create a pattern.",
     "blockTrackers": "Block tracking and advertising services in embedded websites (may restrict some page features)",
-    "blockTrackersHint": "Enabled by default. Some sites may not work fully with this enabled."
+    "blockTrackersHint": "Enabled by default. Some sites may not work fully with this enabled.",
+    "loginTest": "Test detection",
+    "loginTestHint": "GW2 must be running and on the login screen.",
+    "backupEncryptAuto": "Encrypt automatic backups with the Windows account (recommended)",
+    "backupEncryptAutoHint": "Readable only on the same Windows account. Manual password encryption remains available for manual backups.",
+    "backupCloudHint": "The backup folder is in a cloud folder (OneDrive/Dropbox/…): synchronization can lock files – pause backups if necessary.",
+    "backupPreviewTitle": "Confirm restore",
+    "backupPreviewHeading": "Restore preview",
+    "backupPreviewFiles": "Files: {count}",
+    "backupPreviewAccounts": "Affected accounts: {list}",
+    "backupPreviewConfig": "Changed settings: {list}",
+    "backupPreviewEncrypted": "Encrypted: {value}",
+    "backupPreviewNone": "none",
+    "backupPreviewYes": "yes",
+    "backupPreviewNo": "no",
+    "backupPreviewOk": "Restore now",
+    "backupPreviewFailed": "Preview failed: {error}",
+    "backupPreviewWrongPass": "The password is wrong or the encryption could not be opened.",
+    "trackerAllowlist": "Tracker exceptions (host names, comma-separated)",
+    "trackerAllowlistHint": "These hosts are not blocked despite tracker protection (e.g. example.com, cdn.example.org).",
+    "trackerAllowlistInvalid": "Invalid host names ignored: {list}",
+    "trackerAllowlistPlaceholder": "example.com, cdn.example.org",
+    "webMemoryBudget": "Web tab memory budget (MB, 0 = off)",
+    "webMemoryBudgetHint": "0 = off. 200–4000 MB; when exceeded, inactive tabs are unloaded.",
+    "webMemoryBudgetInvalid": "Enter 0 or a value between 200 and 4000 MB.",
+    "uiScale": "Interface scale",
+    "uiScaleHint": "90–130%. Embedded websites are not scaled.",
+    "highContrast": "High contrast",
+    "highContrastHint": "Strong borders and higher contrast for better readability.",
+    "autoLoginTitle": "Automatic login",
+    "autoLoginEnabled": "Log in account automatically at the scheduled time",
+    "autoLoginTime": "Time (HH:MM)",
+    "autoLoginAccount": "Account",
+    "autoLoginAccountActive": "Active account",
+    "autoLoginHint": "Starts the selected account automatically every day at the specified time.",
+    "autoLoginNext": "Next automatic login: {time}",
+    "autoLoginOff": "Automatic login is off.",
+    "keybindingsTitle": "Keyboard shortcuts",
+    "keybindingsHint": "Customize in-app actions. Escape cancels recording; Ctrl+Alt+1…9 stay fixed.",
+    "keybindingChange": "Change",
+    "keybindingRecording": "Press shortcut …",
+    "keybindingReset": "Reset",
+    "keybindingResetAll": "Reset all",
+    "keybindingConflict": "Shortcut is already assigned to \"{name}\".",
+    "keybindingInvalid": "Use a combination with Ctrl, Alt or Shift and a key.",
+    "keybindingSaved": "Shortcuts saved.",
+    "keybindingFailed": "Could not save shortcuts: {error}"
   },
   "btn": {
     "back": "Back",
@@ -1019,7 +1065,8 @@
     "tooltipRunning": "Guild Wars 2 Tool by FreakItOut – running: {konten}",
     "tooltipNone": "Guild Wars 2 Tool by FreakItOut – no account running",
     "tooltipLocked": "Guild Wars 2 Tool by FreakItOut – locked",
-    "updateInstall": "Install update"
+    "updateInstall": "Install update",
+    "backupNow": "Back up now"
   },
   "update": {
     "availableTitle": "Update available",
@@ -1117,7 +1164,14 @@
     "backupDays": "Last backup: {days} days ago · {count} backups",
     "backupNone": "No backups yet – please create one in the settings.",
     "backupDefekt": "Backup corrupted: {name}",
-    "backupOld": "Last backup is {days} days old – please create a new backup."
+    "backupOld": "Last backup is {days} days old – please create a new backup.",
+    "missingRights": "API key requires additional permissions: {list}",
+    "characters": "Characters",
+    "characterWorld": "{name} · level {level} · {world}",
+    "characterNoWorld": "{name} · level {level}",
+    "moreCharacters": "+{count} more",
+    "vaultDone": "Vault done",
+    "resetIn": "Reset in {h} h {m} min"
   },
   "palette": {
     "title": "Command palette (Ctrl+K)",
@@ -1227,7 +1281,14 @@
     "installedOn": "Installed",
     "latest": "Latest",
     "error": "Could not check add-on status.",
-    "noGw2": "No GW2 path configured in settings."
+    "noGw2": "No GW2 path configured in settings.",
+    "updateAction": "Update",
+    "updateConfirm": "Update add-on \"{name}\"? A backup is created before replacement; on error it is rolled back automatically.",
+    "updating": "Installing update …",
+    "updateDone": "\"{name}\" was updated.",
+    "updateBackup": "Backup created: {name}",
+    "updateRestart": "Please restart GW2 for the update to take effect.",
+    "updateFailed": "Update failed: {error}"
   },
   "discord": {
     "testText": "Test message from Guild Wars 2 Tool by FreakItOut."
@@ -1248,7 +1309,10 @@
     "reloadTab": "Reload {name}",
     "closeTab": "Close {name}",
     "active": "active",
-    "noTabs": "No open web tabs."
+    "noTabs": "No open web tabs.",
+    "crashed": "Crashed",
+    "restore": "Restore",
+    "restoreTab": "Restore crashed tab {name}"
   },
   "confirm": {
     "title": "Confirm",
@@ -1266,5 +1330,81 @@
     "noSafeStorage": "Secure storage is not available.",
     "gesperrt": "The app is locked. Please unlock it first.",
     "vaultError": "The encrypted vault could not be opened."
+  },
+  "loginTest": {
+    "loading": "Testing detection …",
+    "hit": "Match: {score}% (threshold {schwelle}%)",
+    "uncertain": "No reliable match – calibrated position is used.",
+    "recalibrate": "Please recalibrate after a GW2 update or when detection is uncertain.",
+    "noWindow": "GW2 is not running or its window was not found.",
+    "failed": "Test failed: {error}"
+  },
+  "patch": {
+    "detected": "GW2 patch detected: version {version}",
+    "detectedNoVersion": "GW2 patch detected",
+    "since": "since {time}",
+    "backup": "Backup: {name}",
+    "addons": "Check add-ons: {list}",
+    "notes": "Open patch notes"
+  },
+  "diagAssistent": {
+    "start": "Start diagnosis assistant",
+    "problem": "Report a problem",
+    "running": "Checking diagnostics …",
+    "summary": "{ok} ok, {warn} warnings, {fail} errors",
+    "item": "Check: {id}",
+    "value": "Value: {wert}",
+    "action": "Fix",
+    "failed": "Diagnosis assistant failed: {error}",
+    "problemRunning": "Preparing problem report …",
+    "problemOpened": "\"{titel}\": report opened. Please attach the diagnostics ZIP.",
+    "problemFailed": "Could not open problem report: {error}",
+    "status": {
+      "ok": "OK",
+      "warn": "Warning",
+      "fail": "Error"
+    },
+    "aktion": {
+      "kalibrieren": "Open calibration",
+      "einstellungen": "Open settings",
+      "sicherung": "Open backup",
+      "pfade": "Open data folder"
+    },
+    "id": {
+      "kalibrierung": "Login calibration",
+      "config": "Configuration",
+      "sicherung": "Backups",
+      "pfade": "Paths and data folder",
+      "rechte": "API permissions",
+      "updates": "Updates",
+      "addons": "Add-ons",
+      "vault": "Encrypted storage",
+      "speicher": "Storage"
+    }
+  },
+  "keybinding": {
+    "palette": "Command palette",
+    "save": "Save settings",
+    "find": "Search event list",
+    "reload": "Reload active web tab",
+    "close": "Close open dialog"
+  },
+  "tour": {
+    "title": "Quick tour",
+    "step": "Step {i} of {n}",
+    "step1Title": "Accounts & launch",
+    "step1Text": "Start your GW2 accounts here and see their status.",
+    "step2Title": "Tabs & websites",
+    "step2Text": "Use the tab bar to reach the event timer, websites and add-ons.",
+    "step3Title": "Daily overview & backups",
+    "step3Text": "The sidebar shows tasks, API status and the last backup.",
+    "step4Title": "Settings & command palette",
+    "step4Text": "Ctrl+K opens the command palette; adjust everything in the settings.",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip",
+    "done": "Done",
+    "start": "Start tour again",
+    "close": "Close tour"
   }
 }

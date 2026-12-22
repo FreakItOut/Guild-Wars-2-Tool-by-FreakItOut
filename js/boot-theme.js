@@ -9,5 +9,14 @@
     if (localStorage.getItem('gw2-theme-mode') === 'light') {
       document.body.classList.add('light-mode');
     }
+    if (localStorage.getItem('gw2-high-contrast') === '1') {
+      document.body.classList.add('hochkontrast');
+    }
+    const s = Number(localStorage.getItem('gw2-ui-scale'));
+    const scale = [90, 100, 110, 120, 130].includes(s) ? s : 100;
+    const f = Number(localStorage.getItem('gw2-font'));
+    const font = (f >= 0.7 && f <= 2) ? f : 1;
+    document.documentElement.style.setProperty('--ui-scale', String(scale / 100));
+    document.body.style.zoom = String(Math.round(font * (scale / 100) * 1000) / 1000);
   } catch (e) { /* localStorage kann gesperrt sein */ }
 })();

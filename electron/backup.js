@@ -14,7 +14,23 @@ const crypto = require('crypto');
 const { loadConfig, dataDirPath, profileDirPath } = require('./config');
 const zip = require('./zip');
 const krypto = require('./backup-krypto');
+const winkrypto = require('./backup-winkrypto');
+const vorschauModul = require('./backup-vorschau');
 const log = require('./logging');
+
+function istCloudPfad(pfad) {
+  return vorschauModul.istCloudPfad(pfad);
+}
+
+function istCloudSperre(e, pfad) {
+  return vorschauModul.istCloudSperre(e, pfad, basisPfad);
+}
+
+function vorschau(quelle, passwort) {
+  return vorschauModul.vorschau(quelle, passwort, {
+    liste, quellErlaubt, loadConfig, ordnerGroesse,
+  });
+}
 
 // Die Version des Programms fuer das Manifest.
 function werkzeugVersion() {
@@ -66,7 +82,8 @@ function zeitStempel() {
 // Einen freien Pfad finden (falls zwei Sicherungen im selben
 // Millisekunden-Takt entstehen).
 function freierPfad(basis, name) {
-  const ext = /\.zip\.enc$/i.test(name) ? '.zip.enc' : path.extname(name);
+  const ext = /\.zip\.enc$/i.test(name) ? '.zip.enc'
+    : (/\.zip\.wenc$/i.test(name) ? '.zip.wenc' : path.extname(name));
   const stamm = ext ? name.slice(0, -ext.length) : name;
   let ziel = path.join(basis, name);
   let i = 1;
@@ -123,10 +140,17 @@ function erstelleOrdner(mitProfilen) {
 // Wichtig: der Inhalt wird erst gelesen und dann komprimiert. Bei
 // 60-MB-Profilen braucht das kurz Speicher - aber es gibt keine
 // Alternative, ohne die Datei mehrfach zu schreiben.
-async function erstelleZip(mitProfilen, automatisch, passwort) {
-  const endung = passwort ? '.zip.enc' : '.zip';
-  const ziel = freierPfad(basisPfad(), (automatisch ? 'auto-' : '') + zeitStempel() + endung);
-  fs.mkdirSync(path.dirname(ziel), { recursive: true });
+async function erstelleZip(mitProfilen, automatisch, passwort, optionen) {
+  const o = optionen || {};
+  let cfgBackup = {};
+  try { cfgBackup = o.cfg || loadConfig() || {}; } catch (e) { cfgBackup = {}; }
+  const autoEncrypt = !passwort && (!!automatisch || o.wenc === true) && cfgBackup.backupEncryptAuto !== false;
+  const endung = passwort ? '.zip.enc' : (autoEncrypt ? '.zip.wenc' : '.zip');
+  let ziel = freierPfad(basisPfad(), (automatisch ? 'auto-' : '') + zeitStempel() + endung);
+  try { fs.mkdirSync(path.dirname(ziel), { recursive: true }); } catch (e) {
+    if (istCloudSperre(e, ziel)) return { ok: false, fehler: 'cloud-gesperrt' };
+    throw e;
+  }
   const dateien = sammleDateien(mitProfilen);
   let bytes = 0;
   // Geschaetzt: die Manifest-Funktion bekommt die echten Groessen.
@@ -143,7 +167,7 @@ async function erstelleZip(mitProfilen, automatisch, passwort) {
             version: werkzeugVersion(),
             erstellt: new Date().toISOString(),
             mitProfilen: !!mitProfilen,
-            verschluesselt: !!passwort,
+            verschluesselt: !!passwort || autoEncrypt,
             dateien: liste,
           };
           bytes = liste.reduce((s, d) => s + Number(d.groesse || 0), 0);
@@ -182,14 +206,40 @@ async function erstelleZip(mitProfilen, automatisch, passwort) {
       } finally {
         try { fs.unlinkSync(pruef); } catch (e) { /* egal */ }
       }
+    } else if (autoEncrypt) {
+      try {
+        await winkrypto.verschluessleDatei(klar, ziel);
+        try { fs.unlinkSync(klar); } catch (e) { /* egal */ }
+        try {
+          fs.writeFileSync(ziel + '.manifest.json', JSON.stringify({
+            dateien: (manifest && manifest.dateien) || [],
+            verschluesselt: true,
+            wenc: true,
+          }, null, 2), 'utf8');
+        } catch (e) { /* nur eine Erleichterung */ }
+      } catch (eW) {
+        // safeStorage nicht verfuegbar: lieber unverschluesselte ZIP als
+        // eine gar nicht angelegte Sicherung; Hinweis wird geloggt.
+        log.trotz(eW, 'backup.verschluesseln');
+        ziel = freierPfad(basisPfad(), (automatisch ? 'auto-' : '') + zeitStempel() + '.zip');
+        fs.renameSync(klar, ziel);
+        return {
+          ok: true, ordner: ziel, art: 'zip', dateien: r.dateien - 1,
+          bytes, groesse: fs.statSync(ziel).size, automatisch: !!automatisch,
+          verschluesselt: false, wenc: false, warnung: 'nicht-entschluesselbar',
+        };
+      }
     } else {
       fs.renameSync(klar, ziel);
     }
     return {
       ok: true, ordner: ziel, art: 'zip', dateien: r.dateien - 1,
       bytes, groesse: fs.statSync(ziel).size, automatisch: !!automatisch,
-      verschluesselt: !!passwort,
+      verschluesselt: !!passwort || autoEncrypt, wenc: autoEncrypt,
     };
+  } catch (e) {
+    if (istCloudSperre(e, ziel)) return { ok: false, fehler: 'cloud-gesperrt' };
+    return { ok: false, fehler: e.message };
   } finally {
     try { if (fs.existsSync(klar)) fs.unlinkSync(klar); } catch (e) { /* egal */ }
   }
@@ -202,7 +252,8 @@ async function profileListe(datei, passwort) {
     if (!quellErlaubt(ziel)) {
       return { ok: false, fehler: 'das ist keine Sicherung dieses Programms' };
     }
-    const verschluesselt = krypto.istDateiVerschluesselt(ziel);
+    const istWenc = /\.zip\.wenc$/i.test(ziel) || winkrypto.istDateiVerschluesselt(ziel);
+    const verschluesselt = istWenc || krypto.istDateiVerschluesselt(ziel);
     // Bei verschluesselten Sicherungen liegt das Manifest als kleine
     // Datei daneben. Sonst muesste die ganze ZIP entschluesselt werden,
     // nur um die Profilnamen anzuzeigen.
@@ -212,16 +263,21 @@ async function profileListe(datei, passwort) {
         const profile = (side.dateien || [])
           .map(d => path.basename(String(d.name || '')))
           .filter(n => /\.dat$/i.test(n));
-        if (profile.length) return { ok: true, verschluesselt: true, profile };
+        if (profile.length) return { ok: true, verschluesselt: true, wenc: istWenc, ...(istWenc ? { typ: 'wenc' } : {}), profile };
       } catch (e) { /* dann entschluesseln */ }
     }
     let arbeitsDatei = ziel;
     let temp = '';
     if (verschluesselt) {
-      if (!passwort) return { ok: true, verschluesselt: true, profile: [] };
       temp = ziel + '.liste-' + process.pid;
-      try { await krypto.entschluessleDatei(ziel, temp, passwort); }
-      catch (e) { return { ok: false, fehler: 'passwort-falsch', code: 'PASSWORT_FALSCH' }; }
+      if (istWenc) {
+        try { winkrypto.entschluessleDatei(ziel, temp, null); }
+        catch (e) { return { ok: false, fehler: e.message || 'nicht-entschluesselbar', code: e.code || 'NICHT_ENTSCHLUESSELBAR' }; }
+      } else {
+        if (!passwort) return { ok: true, verschluesselt: true, profile: [] };
+        try { await krypto.entschluessleDatei(ziel, temp, passwort); }
+        catch (e) { return { ok: false, fehler: 'passwort-falsch', code: 'PASSWORT_FALSCH' }; }
+      }
       arbeitsDatei = temp;
     }
     try {
@@ -239,7 +295,7 @@ async function profileListe(datei, passwort) {
         profile = zip.listeZip(arbeitsDatei)
           .map(e => path.basename(e.name)).filter(n => /\.dat$/i.test(n));
       }
-      return { ok: true, verschluesselt, profile };
+      return { ok: true, verschluesselt, ...(istWenc ? { wenc: true, typ: 'wenc' } : {}), profile };
     } finally {
       if (temp) { try { fs.unlinkSync(temp); } catch (e) { /* egal */ } }
     }
@@ -319,11 +375,15 @@ function liste() {
           if (st.isDirectory()) {
             gesehen.add(schluessel);
             out.push({ ordner: p, name: n, zeit: st.mtimeMs, art: 'ordner', groesse: ordnerGroesse(p) });
-          } else if (/\.(zip|zip\.enc)$/i.test(n)) {
+          } else if (/\.(zip|zip\.enc|zip\.wenc)$/i.test(n)) {
             gesehen.add(schluessel);
+            const istWenc = /\.zip\.wenc$/i.test(n);
             out.push({
               ordner: p, name: n, zeit: st.mtimeMs, art: 'zip',
-              groesse: st.size, verschluesselt: krypto.istDateiVerschluesselt(p),
+              groesse: st.size,
+              verschluesselt: istWenc || krypto.istDateiVerschluesselt(p),
+              wenc: istWenc,
+              ...(istWenc ? { typ: 'wenc' } : {}),
             });
           }
         } catch (e) { /* nicht lesbar */ }
@@ -408,13 +468,22 @@ async function wiederherstellen(quelle, passwort, nurProfil) {
   let dateien = 0;
   let profile = 0;
 
-  if (/\.(zip|zip\.enc)$/i.test(ziel)) {
+  if (/\.(zip|zip\.enc|zip\.wenc)$/i.test(ziel)) {
     // Aus der ZIP-Datei. Verschluesselte Sicherungen werden zuerst in
     // eine temporaere ZIP entpackt - das passiert streamend.
     let arbeitsDatei = ziel;
     let tempZip = '';
     try {
-      if (krypto.istDateiVerschluesselt(ziel)) {
+      const istWenc = /\.zip\.wenc$/i.test(ziel) || winkrypto.istDateiVerschluesselt(ziel);
+      if (istWenc) {
+        tempZip = ziel + '.klar-' + process.pid;
+        try {
+          winkrypto.entschluessleDatei(ziel, tempZip, null);
+        } catch (e) {
+          return { ok: false, fehler: e.message || 'nicht-entschluesselbar', code: e.code || 'NICHT_ENTSCHLUESSELBAR' };
+        }
+        arbeitsDatei = tempZip;
+      } else if (krypto.istDateiVerschluesselt(ziel)) {
         if (!passwort) {
           return { ok: false, fehler: 'passwort-noetig', code: 'PASSWORT' };
         }
@@ -539,13 +608,25 @@ function istAutomatischeSicherung(s) {
   return !!(s && /^auto-/i.test(String(s.name || '')));
 }
 
-function istSicherungVerschluesselt(s) {
+function istWencSicherung(s) {
   if (!s) return false;
-  if (s.verschluesselt) return true;
+  if (s.wenc === true) return true;
+  if (/\.zip\.wenc$/i.test(String(s.name || ''))) return true;
+  try {
+    return s.art !== 'ordner' && winkrypto.istDateiVerschluesselt(s.ordner);
+  } catch (e) { return false; }
+}
+
+function istPasswortVerschluesselt(s) {
+  if (!s) return false;
   if (/\.zip\.enc$/i.test(String(s.name || ''))) return true;
   try {
     return s.art !== 'ordner' && krypto.istDateiVerschluesselt(s.ordner);
   } catch (e) { return false; }
+}
+
+function istSicherungVerschluesselt(s) {
+  return istWencSicherung(s) || istPasswortVerschluesselt(s);
 }
 
 function pfadImSicherungsordner(pfad) {
@@ -593,7 +674,7 @@ function raeumeAutomatischeAuf(cfgArg, optionen) {
   const geloescht = [];
   const geloeschtPfade = [];
   function entferne(s) {
-    if (istSicherungVerschluesselt(s) && !passwort) return false;
+    if (istPasswortVerschluesselt(s) && !passwort) return false;
     if (entferneSicherungEintrag(s)) {
       geloescht.push(String(s.name || path.basename(String(s.ordner || ''))));
       geloeschtPfade.push(String(s.ordner || ''));
@@ -621,7 +702,7 @@ function raeumeAutomatischeAuf(cfgArg, optionen) {
     const zuGross = maxBytes > 0 && gesamt > maxBytes;
     if (!zuViele && !zuGross) break;
     const kandidat = autos
-      .filter(s => !(istSicherungVerschluesselt(s) && !passwort))
+      .filter(s => !(istPasswortVerschluesselt(s) && !passwort))
       .sort((a, b) => Number(a.zeit) - Number(b.zeit))[0];
     if (!kandidat) break;
     if (!entferne(kandidat)) break;
@@ -674,7 +755,7 @@ async function sichereFallsNoetig(mitProfilen, grund) {
     if (letzte && (jetzt - letzte) < 60 * 60 * 1000) {
       return { ok: true, uebersprungen: true, grund: 'vorhanden' };
     }
-    const r = await erstelleZip(!!mitProfilen, false);
+    const r = await erstelleZip(!!mitProfilen, false, '', { wenc: true });
     if (r && r.ok) {
       log.logHinweis('backup', 'Sicherung vor ' + String(grund || 'Aenderung')
         + ' angelegt: ' + path.basename(r.ordner || ''));
@@ -751,10 +832,15 @@ async function pruefeSicherungen(passwort) {
         ergebnis.ok++;
         continue;
       }
-      const verschluesselt = !!s.verschluesselt || krypto.istDateiVerschluesselt(s.ordner);
+      const istWenc = istWencSicherung(s);
       let arbeitsDatei = s.ordner;
       let temp = '';
-      if (verschluesselt) {
+      if (istWenc) {
+        temp = s.ordner + '.selftest-' + process.pid;
+        try { winkrypto.entschluessleDatei(s.ordner, temp, null); }
+        catch (e) { ergebnis.fehler.push({ name, grund: e.message || 'nicht-entschluesselbar' }); continue; }
+        arbeitsDatei = temp;
+      } else if (istPasswortVerschluesselt(s)) {
         if (!passwort) { ergebnis.uebersprungen++; continue; }
         temp = s.ordner + '.selftest-' + process.pid;
         try { await krypto.entschluessleDatei(s.ordner, temp, passwort); }
@@ -866,11 +952,16 @@ async function pruefeEintragSicherung(s, passwort) {
       for (const d of dateien) fs.accessSync(path.join(s.ordner, d), fs.constants.R_OK);
       return { defekt: false, geprueft: true };
     }
-    const verschluesselt = istSicherungVerschluesselt(s);
+    const istWenc = istWencSicherung(s);
     let arbeitsDatei = s.ordner;
     let temp = '';
     try {
-      if (verschluesselt) {
+      if (istWenc) {
+        temp = s.ordner + '.status-' + process.pid;
+        try { winkrypto.entschluessleDatei(s.ordner, temp, null); }
+        catch (e) { return { defekt: true, geprueft: true, grund: e.message || 'nicht-entschluesselbar' }; }
+        arbeitsDatei = temp;
+      } else if (istPasswortVerschluesselt(s)) {
         if (!passwort) return { defekt: false, geprueft: false, uebersprungen: true };
         temp = s.ordner + '.status-' + process.pid;
         try { await krypto.entschluessleDatei(s.ordner, temp, passwort); }
@@ -951,6 +1042,7 @@ function status() {
     defekt,
     defektName: defekt ? (_letztePruefung.defektName || (neueste ? String(neueste.name || '') : null)) : null,
     geprueft: !!(passend && _letztePruefung.geprueft),
+    cloudPfad: istCloudPfad(basisPfad()),
   };
 }
 
@@ -980,6 +1072,8 @@ function exportDaten() {
 }
 
 module.exports = {
+  istCloudPfad, istCloudSperre, vorschau,
+  istWencSicherung, istPasswortVerschluesselt,
   erstelleOrdner, erstelleZip, liste, profileListe, wiederherstellen,
   automatischeSicherung, speicherplatz, basisPfad, raeumeTempAuf,
   erlaube, quellErlaubt,

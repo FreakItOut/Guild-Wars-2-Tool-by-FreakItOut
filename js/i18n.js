@@ -138,6 +138,7 @@ function applyTranslations() {
       const pop = document.getElementById('webTabPopover');
       if (pop && !pop.classList.contains('hidden')) webTabListeAktualisieren();
     }
+    if (typeof tourAktualisieren === 'function') tourAktualisieren();
   } catch (e) { logError('i18n.laden', e); }
 }
 

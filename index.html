@@ -55,6 +55,17 @@
   </header>
 
   <main>
+    <div id="patchBanner" class="patch-banner hidden" role="status" aria-live="polite">
+      <div class="patch-banner-text">
+        <strong id="patchBannerTitel"></strong>
+        <span id="patchBannerDetails" class="muted small"></span>
+        <span id="patchBannerHinweis" class="muted small"></span>
+      </div>
+      <div class="row patch-banner-actions">
+        <a href="#" id="patchNotesLink" class="btn btn-sm" data-i18n="patch.notes">Patch-Hinweise öffnen</a>
+        <button id="patchClose" type="button" class="btn btn-sm" data-i18n="btn.close">Schließen</button>
+      </div>
+    </div>
     <div class="tab-shell">
       <button id="tabPrev" type="button" class="tab-scroll" data-i18n-title="tab.prev" data-i18n-aria-label="tab.prev" title="Vorherige Reiter" aria-label="Vorherige Reiter" hidden>‹</button>
       <div class="tab-bar" aria-label="Bereiche" data-i18n-aria-label="tab.barLabel">
@@ -140,6 +151,7 @@
             </div>
             <div id="dailyBox" class="muted small" data-i18n="dash.loading">Wird geladen …</div>
             <div id="dailyBackupStatus" class="muted small backup-status" role="status" aria-live="polite"></div>
+            <div id="dailyResetCountdown" class="muted small reset-countdown" aria-live="polite"></div>
           </section>
           <section class="card">
             <h3><span data-i18n="acc.runningActions">Laufende Aktionen</span></h3>
@@ -305,6 +317,21 @@
       </label>
       <div id="lockFehler" class="form-error" role="alert" aria-live="assertive"></div>
       <button id="btnLockEntsperren" type="button" class="btn btn-primary" data-i18n="lock.unlock">Entsperren</button>
+    </div>
+  </div>
+
+  <!-- Rundgang beim ersten Start -->
+  <div id="tourOverlay" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText" tabindex="-1">
+    <div class="tour-card">
+      <div id="tourStep" class="muted small"></div>
+      <h3 id="tourTitle" data-i18n="tour.step1Title">Konten &amp; Start</h3>
+      <p id="tourText" data-i18n="tour.step1Text">Hier startest du deine GW2-Konten und siehst den Status.</p>
+      <div class="modal-actions">
+        <button id="tourSkip" type="button" class="btn btn-sm" data-i18n="tour.skip">Überspringen</button>
+        <button id="tourBack" type="button" class="btn btn-sm" data-i18n="tour.back">Zurück</button>
+        <button id="tourNext" type="button" class="btn btn-sm btn-primary" data-i18n="tour.next">Weiter</button>
+        <button id="tourDone" type="button" class="btn btn-sm btn-primary" style="display:none" data-i18n="tour.done">Fertig</button>
+      </div>
     </div>
   </div>
 
@@ -566,6 +593,12 @@
           <label class="check" title="Nutzt ein bei der Kalibrierung gespeichertes Muster; wenn die Erkennung unsicher ist, wird wie bisher die eingemessene Position verwendet. Einmal neu einmessen, damit ein Muster entsteht." data-i18n-title="set.loginAutoDetectHint"><input id="setLoginAutoDetect" type="checkbox" checked /> <span data-i18n="set.loginAutoDetect">Anmeldung automatisch per Bildvergleich erkennen</span></label>
         </div>
         <div id="setLoginAutoDetectHint" class="muted small sec-note" data-i18n="set.loginAutoDetectHint">Nutzt ein bei der Kalibrierung gespeichertes Muster; wenn die Erkennung unsicher ist, wird wie bisher die eingemessene Position verwendet. Einmal neu einmessen, damit ein Muster entsteht.</div>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
+          <button id="btnLoginTest" type="button" class="btn btn-sm" data-i18n="set.loginTest">Erkennung testen</button>
+          <span id="loginTestInfo" class="muted small" aria-live="polite"></span>
+        </div>
+        <div class="muted small sec-note" data-i18n="set.loginTestHint">Dafür muss GW2 laufen und im Anmeldebildschirm stehen.</div>
+        <img id="loginTestBild" class="login-test-bild hidden" alt="" />
       </div>
 
       <!-- ============ 3. Startargumente ============ -->
@@ -627,6 +660,16 @@
               <option value="max" data-i18n="set.winMax">Nur maximieren</option>
             </select>
           </label>
+          <label><span data-i18n="set.uiScale">Skalierung der Oberfläche</span>
+            <select id="setUiScale" class="btn btn-sm">
+              <option value="90">90 %</option>
+              <option value="100" selected>100 %</option>
+              <option value="110">110 %</option>
+              <option value="120">120 %</option>
+              <option value="130">130 %</option>
+            </select>
+            <span class="muted small" data-i18n="set.uiScaleHint">90–130 %. Die eingebetteten Webseiten werden nicht mitskaliert.</span>
+          </label>
           <div>
             <label><span data-i18n="set.colors">Farben</span></label>
             <div class="row" style="gap:14px; flex-wrap:wrap; margin-top:4px">
@@ -651,7 +694,9 @@
           <label class="check"><input id="setWinTitle" type="checkbox" /> <span data-i18n="set.winTitle">Fenstertitel auf Kontonamen setzen</span></label>
           <label class="check"><input id="setWinPlace" type="checkbox" /> <span data-i18n="set.winPlace">GW2-Fenster nach dem Start platzieren</span></label>
           <label class="check"><input id="setDarkWeb" type="checkbox" /> <span data-i18n="set.darkWeb">Eingebettete Webseiten dunkel darstellen</span></label>
+          <label class="check" title="Kräftige Rahmen und stärkere Kontraste für bessere Lesbarkeit." data-i18n-title="set.highContrastHint"><input id="setHighContrast" type="checkbox" /> <span data-i18n="set.highContrast">Hoher Kontrast</span></label>
         </div>
+        <div class="muted small sec-note" data-i18n="set.highContrastHint">Kräftige Rahmen und stärkere Kontraste für bessere Lesbarkeit.</div>
       </div>
 
       <!-- ============ 4b. Start & System ============ -->
@@ -665,6 +710,28 @@
         </div>
         <div class="muted small sec-note" data-i18n="set.globalHotkeysHint">Strg+Alt+1 … 9 startet oder stoppt Konto 1–9.</div>
         <div class="muted small sec-note" data-i18n="set.crashRestartHint">Startet das Tool nach einem unerwarteten Absturz höchstens zweimal neu.</div>
+        <div class="sec-grid" style="margin-top:8px">
+          <label class="check"><input id="setAutoLoginEnabled" type="checkbox" /> <span data-i18n="set.autoLoginEnabled">Konto automatisch zur geplanten Zeit anmelden</span></label>
+          <label><span data-i18n="set.autoLoginTime">Uhrzeit (HH:MM)</span>
+            <input id="setAutoLoginTime" type="time" value="00:05" />
+          </label>
+          <label><span data-i18n="set.autoLoginAccount">Konto</span>
+            <select id="setAutoLoginAccount" class="btn btn-sm"></select>
+          </label>
+        </div>
+        <div class="muted small sec-note" data-i18n="set.autoLoginHint">Startet das gewählte Konto täglich zur angegebenen Zeit automatisch.</div>
+        <div id="setAutoLoginStatus" class="muted small" aria-live="polite"></div>
+      </div>
+
+      <!-- ============ 4c. Tastenkürzel ============ -->
+      <div class="sec">
+        <div class="sec-title"><span data-i18n="set.keybindingsTitle">Tastenkürzel</span></div>
+        <div class="muted small sec-note" data-i18n="set.keybindingsHint">In-App-Aktionen anpassen. Escape bricht die Aufnahme ab; Strg+Alt+1…9 bleiben fest.</div>
+        <div id="keybindingListe" class="keybinding-list"></div>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
+          <button id="btnKeybindingsReset" type="button" class="btn btn-sm" data-i18n="set.keybindingResetAll">Alle zurücksetzen</button>
+          <span id="keybindingInfo" class="muted small" aria-live="polite"></span>
+        </div>
       </div>
 
       <!-- ============ 5. Blish HUD ============ -->
@@ -770,6 +837,15 @@
             </select>
             <span class="muted small"><span data-i18n="set.webUnloadHint">Der aktive Reiter bleibt immer geladen. Beim Zurückkehren wird die Seite neu geladen.</span></span>
           </label>
+          <label><span data-i18n="set.webMemoryBudget">Speicherbudget für Web-Reiter (MB, 0 = aus)</span>
+            <input id="setWebMemoryBudget" type="number" min="0" max="4000" step="1" value="0" />
+            <span class="muted small" data-i18n="set.webMemoryBudgetHint">0 = aus. 200–4000 MB; bei Überschreitung werden inaktive Reiter entladen.</span>
+          </label>
+          <label><span data-i18n="set.trackerAllowlist">Tracker-Ausnahmen (Hostnamen, kommagetrennt)</span>
+            <input id="setTrackerAllowlist" type="text" placeholder="example.com, cdn.example.org" data-i18n-placeholder="set.trackerAllowlistPlaceholder" />
+            <span class="muted small" data-i18n="set.trackerAllowlistHint">Diese Hosts werden trotz Tracking-Schutz nicht blockiert (z. B. example.com, cdn.example.org).</span>
+            <span id="setTrackerAllowlistInfo" class="muted small" aria-live="polite"></span>
+          </label>
         </div>
         <div class="sec-checks">
           <label class="check"><input id="setWebRestoreTabs" type="checkbox" /> <span data-i18n="set.webRestoreTabs">Web-Reiter nach Neustart wiederherstellen</span></label>
@@ -823,6 +899,9 @@
         <div class="sec-title"><span data-i18n="set.backupTitle">Sicherung, Papierkorb & Protokoll</span></div>
         <div class="sec-grid">
           <label class="check full-row"><input id="setBackupScheduleEnabled" type="checkbox" /> <span data-i18n="set.backupSchedule">Tägliche automatische Sicherung</span></label>
+          <label class="check full-row" title="Nur auf demselben Windows-Konto lesbar. Die manuelle Passwort-Verschlüsselung bleibt für manuelle Sicherungen erhalten." data-i18n-title="set.backupEncryptAutoHint"><input id="setBackupEncryptAuto" type="checkbox" checked /> <span data-i18n="set.backupEncryptAuto">Automatische Sicherungen mit Windows-Konto verschlüsseln (empfohlen)</span></label>
+          <div class="muted small sec-note full-row" data-i18n="set.backupEncryptAutoHint">Nur auf demselben Windows-Konto lesbar. Die manuelle Passwort-Verschlüsselung bleibt für manuelle Sicherungen erhalten.</div>
+          <div id="setBackupCloudHint" class="muted small backup-cloud-hint full-row" style="display:none" data-i18n="set.backupCloudHint">Der Sicherungsordner liegt in einem Cloud-Ordner (OneDrive/Dropbox/…): Synchronisation kann Dateien sperren – Sicherung ggf. pausieren.</div>
           <label><span data-i18n="set.backupScheduleDays">Alle X Tage</span>
             <input id="setBackupScheduleDays" type="number" min="1" max="14" step="1" value="1" />
             <span class="muted small" data-i18n="set.backupScheduleDaysHint">Abstand zwischen 1 und 14 Tagen.</span>
@@ -1001,7 +1080,10 @@
       <!-- ============ 14. Info & Diagnose ============ -->
       <div class="sec">
         <div class="sec-title"><span data-i18n="set.diagTitle">Info &amp; Diagnose</span></div>
-        <div class="row" style="margin-bottom:8px">
+        <div class="row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
+          <button id="btnDiagAssistent" type="button" class="btn btn-sm btn-primary" data-i18n="diagAssistent.start">Diagnose-Assistent starten</button>
+          <button id="btnProblemMelden" type="button" class="btn btn-sm" data-i18n="diagAssistent.problem">Problem melden</button>
+          <button id="btnTourStart" type="button" class="btn btn-sm" data-i18n="tour.start">Rundgang erneut starten</button>
           <button id="btnDiagRefresh" type="button" class="btn btn-sm" data-i18n="set.diagRefresh">Aktualisieren</button>
           <button id="btnDiagCopy" type="button" class="btn btn-sm" data-i18n="set.diagCopy">Bericht kopieren</button>
           <button id="btnDiagSave" type="button" class="btn btn-sm" data-i18n="set.diagSave">Bericht speichern</button>
@@ -1009,6 +1091,8 @@
           <button id="btnDeleteAll" type="button" class="btn btn-sm" data-i18n="set.deleteAll">Alle Daten löschen</button>
           <span id="setDiagInfo" class="muted small" aria-live="polite"></span>
         </div>
+        <div id="diagAssistentInfo" class="muted small" aria-live="polite"></div>
+        <div id="diagAssistentErgebnis" class="diag-assistent" aria-live="polite"></div>
         <pre id="setDiagText" class="diag-text" aria-live="polite"></pre>
         <span class="muted small" data-i18n="set.diagHint">Der Bericht enthält Versionen, Pfade, Speichergrößen und die letzten Fehler. Er enthält keine Kontodaten.</span>
       </div>
@@ -1027,10 +1111,13 @@
 <script src="js/globals-waechter.js"></script>
 <script src="ev-daten.js"></script>
   <script src="js/gemeinsam.js"></script>
+  <script src="js/f4-logik.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/passwort-logik.js"></script>
   <script src="js/lock-logik.js"></script>
   <script src="js/web-sitzung.js"></script>
+  <script src="js/keybindings-logik.js"></script>
+  <script src="js/ansicht.js"></script>
   <script src="js/core.js"></script>
   <!-- Die Bereiche des Kerns. Sie kommen nach core.js, weil sie den
        Zustand brauchen (config, statuses, die DOM-Referenzen). -->
@@ -1057,6 +1144,9 @@
   <script src="js/settings/theme.js"></script>
   <script src="js/settings/system.js"></script>
   <script src="js/settings/sicherheit.js"></script>
+  <script src="js/settings/diagnose.js"></script>
+  <script src="js/settings/vorschau.js"></script>
+  <script src="js/settings/ansicht.js"></script>
   <script src="js/web-navigation.js"></script>
   <script src="js/browsers.js"></script>
   <script src="js/backup-logik.js"></script>
@@ -1068,6 +1158,8 @@
   <script src="js/eventtimer.js"></script>
   <script src="js/shortcuts.js"></script>
   <script src="js/tabbar.js"></script>
+  <script src="js/tour-logik.js"></script>
+  <script src="js/tour.js"></script>
   <!-- Der Start in Einzelteilen. Muss nach allen anderen Modulen
        stehen (er braucht deren Funktionen) und vor app.js (das
        ihn aufruft). -->

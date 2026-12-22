@@ -31,6 +31,11 @@ function registriere(ctx) {
     catch (e) { return { ok: false, error: e.message }; }
   });
 
+  ipcMain.handle('addons:updateInstall', async (_, key) => {
+    try { return await require('../addons-update').installiereUpdate(String(key || '')); }
+    catch (e) { return { ok: false, fehler: e.message }; }
+  });
+
   ipcMain.handle('items:search', items.handleSearch);
 
   // ============================================================

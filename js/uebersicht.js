@@ -66,6 +66,7 @@ async function ladeBackupStatus(erzwingen) {
   try {
     const status = await window.api.backupStatus();
     _backupStatusZeit = Date.now();
+    if (typeof backupCloudHinweisAktualisieren === 'function') backupCloudHinweisAktualisieren(status);
     return backupStatusAnzeige(status);
   } catch (e) {
     // Die Sicherungsanzeige ist optional - Fehler bleiben still.
@@ -121,6 +122,32 @@ async function ladeDashboard(erzwingen) {
     if (konto.wvw) teile.push(dashKachel('dash.wvw', konto.wvw));
     if (r.vaultDaily) teile.push(dashKachel('dash.vaultDaily', r.vaultDaily.fertig + '/' + r.vaultDaily.gesamt));
     if (r.vaultWeekly) teile.push(dashKachel('dash.vaultWeekly', r.vaultWeekly.fertig + '/' + r.vaultWeekly.gesamt));
+    const rechte = (typeof dashboardRechteListe === 'function') ? dashboardRechteListe(r) : [];
+    if (rechte.length) {
+      teile.push('<div class="dash-hinweis dash-rechte full-row" role="status">'
+        + esc(t('dash.missingRights').replace('{list}', rechte.join(', '))) + '</div>');
+    }
+    const vaultDone = (typeof vaultErledigt === 'function')
+      && (vaultErledigt(r.vaultDaily) || vaultErledigt(r.vaultWeekly));
+    if (r.vaultDaily || r.vaultWeekly) {
+      const v = r.vaultDaily || r.vaultWeekly || {};
+      const text = vaultDone ? t('dash.vaultDone') : ((Number(v.fertig) || 0) + '/' + (Number(v.gesamt) || 0));
+      teile.push('<div class="dash-vault full-row' + (vaultDone ? ' dash-vault-done' : '') + '">'
+        + '<span class="dash-label">' + esc(t('dash.vaultDaily')) + '</span> '
+        + '<span class="dash-value">' + esc(text) + '</span></div>');
+    }
+    const chars = (typeof dashboardCharaktere === 'function') ? dashboardCharaktere(r, 5) : { sichtbar: [], weitere: 0, anzahl: 0 };
+    if (chars.anzahl > 0) {
+      const zeilen = chars.sichtbar.map(c => {
+        const wert = c.world
+          ? t('dash.characterWorld').replace('{name}', c.name).replace('{level}', c.level === null ? '?' : c.level).replace('{world}', c.world)
+          : t('dash.characterNoWorld').replace('{name}', c.name).replace('{level}', c.level === null ? '?' : c.level);
+        return '<span class="dash-char-line">' + esc(wert) + '</span>';
+      });
+      if (chars.weitere > 0) zeilen.push('<span class="muted small">' + esc(t('dash.moreCharacters').replace('{count}', chars.weitere)) + '</span>');
+      teile.push('<div class="dash-characters full-row"><span class="dash-label">' + esc(t('dash.characters')) + '</span>'
+        + zeilen.join('') + '</div>');
+    }
     box.innerHTML = teile.join('');
     box.dataset.fertig = '1';
     _dashZeit = Date.now();
@@ -207,7 +234,21 @@ async function ladeTagesuebersicht(erzwingen) {
   if (knopf) knopf.disabled = false;
 }
 
+function resetCountdownAktualisieren() {
+  const el = document.getElementById('dailyResetCountdown');
+  if (!el) return;
+  const rest = (typeof tagesResetRest === 'function') ? tagesResetRest(Date.now()) : { stunden: 0, minuten: 0 };
+  el.textContent = t('dash.resetIn').replace('{h}', rest.stunden).replace('{m}', rest.minuten);
+}
+
 function initUebersicht() {
+  resetCountdownAktualisieren();
+  try {
+    setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      resetCountdownAktualisieren();
+    }, 60000);
+  } catch (e) { /* optional */ }
   const knopf = document.getElementById('dashRefresh');
   if (knopf) knopf.addEventListener('click', () => ladeDashboard(true));
   const dailyBtn = document.getElementById('dailyRefresh');
@@ -254,6 +295,7 @@ function initUebersicht() {
       if (typeof ladeDashboard === 'function') ladeDashboard(true);
       if (typeof ladeTagesuebersicht === 'function') ladeTagesuebersicht(true);
       if (typeof ladeBackupStatus === 'function') ladeBackupStatus(true);
+      resetCountdownAktualisieren();
     });
   }
 

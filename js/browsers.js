@@ -265,6 +265,7 @@ function setzeZoom(prefix, wert) {
   if (typeof prefix === 'number' && wert === undefined) { wert = prefix; prefix = ''; }
   const neu = Math.min(3, Math.max(0.5, Number(wert) || 1));
   try { localStorage.setItem(zoomKey(prefix), String(neu)); } catch (e) { /* egal */ }
+  if (prefix && typeof webZoomHostMerken === 'function') webZoomHostMerken(prefix, neu);
   if (!prefix) {
     // Ohne Reiter gilt der Wert fuer alle.
     try { localStorage.setItem(ZOOM_KEY, String(neu)); } catch (e) { /* egal */ }
@@ -287,11 +288,9 @@ function wendeZoomAn(wv) {
     else wv.setAttribute('zoomfactor', String(wert));
   } catch (e) { /* egal */ }
 }
-
 function webWerkzeugleiste(tab) {
   const leiste = document.createElement('div');
   leiste.className = 'browser-toolbar';
-
   if (tab.auswahl) {
     const auswahl = document.createElement('select');
     auswahl.id = tab.prefix + 'Select';
@@ -302,7 +301,6 @@ function webWerkzeugleiste(tab) {
     auswahl.appendChild(option);
     leiste.appendChild(auswahl);
   }
-
   leiste.appendChild(webKnopf(tab, 'Back', 'btn.back', '◀'));
   leiste.appendChild(webKnopf(tab, 'Forward', 'btn.forward', '▶'));
   leiste.appendChild(webKnopf(tab, 'Reload', 'btn.reload', '⟳'));
@@ -733,6 +731,7 @@ function behandleWebviewAbsturz(tab, wv) {
   stand.count++;
   stand.last = jetzt;
   _webviewCrash.set(wv, stand);
+  if (typeof webTabAbsturzMerken === 'function') webTabAbsturzMerken(tab.prefix);
   const name = t(tab.titel);
   try { appendLog(t('web.crashed').replace('{name}', name)); }  catch (e) { logError('browsers.webview', e); }
   const karte = _webKarten.get(tab.prefix);
@@ -780,6 +779,7 @@ function erzeugeWebview(tab) {
     wv.addEventListener('dom-ready', () => {
       const box = karte.querySelector('.web-crash');
       if (box) box.remove();
+      if (typeof webTabAbsturzBeheben === 'function') webTabAbsturzBeheben(tab.prefix);
     });
   } catch (e) { logError('browsers.auswahl', e); }
   karte.appendChild(wv);

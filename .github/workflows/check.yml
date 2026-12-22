@@ -85,25 +85,85 @@ jobs:
 
       # Echte Bedienfluesse im selben Packaged-Build: Version, Vault,
       # Backup, Einstellungen, Web-Navigation und nichtleere Screenshots.
+      # --artefakte: Screenshots, JSON-Ergebnis und Konsolen-Auszug
+      # landen in ci-artefakte/ und werden unten bei Fehlschlag als
+      # Artifact hochgeladen - statt nur im Temp zu verschwinden.
       - name: E2E-Test der gebauten App
         timeout-minutes: 6
         shell: pwsh
         env:
           ELECTRON_DISABLE_SECURITY_WARNINGS: "1"
-        run: node tools/e2e-built.js
+        run: node tools/e2e-built.js --artefakte ci-artefakte/e2e
 
       # Erzeugt sechs Screenshots erneut in Temp und vergleicht sie mit
       # den Referenzen. Die Toleranz erlaubt Font-/Antialiasing-Deltas,
       # meldet aber mittlere Farbdifferenz und abweichende Pixelanteile.
+      # Auch hier: PNGs und Diff-Log bei Fehlschlag als Artifact.
       - name: Screenshot-Vergleich
         timeout-minutes: 5
         shell: pwsh
         env:
           ELECTRON_DISABLE_SECURITY_WARNINGS: "1"
-        run: node tools/vergleiche-screenshots.js
+        run: node tools/vergleiche-screenshots.js --artefakte ci-artefakte/screenshots
 
       # Der Build erzeugt js/symbole.js neu. Weicht das Ergebnis vom
       # eingecheckten Stand ab, ist die Datei veraltet - dann soll die
       # CI rot werden, nicht der nächste Nutzer.
       - name: Erzeugte Dateien unverändert
         run: git diff --exit-code -- js/symbole.js
+
+      # Nur bei Fehlschlag: E2E-Screenshots, JSON-Ergebnis, Konsolen-
+      # auszug und Screenshot-Diffs als Artifact hochladen (7 Tage).
+      # if-no-files-found: ignore, weil ein frueher Fehlschlag vor dem
+      # E2E-Schritt noch keinen Ordner angelegt hat.
+      - name: CI-Artefakte hochladen
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-artefakte
+          path: ci-artefakte/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Windows-Server-2022-Variante der Pruefung. Der normale "check"-Job
+  # bleibt unangetastet (Branch-Schutz verlangt den Kontext "check");
+  # dieser Job laeuft dieselben Schritte auf der aelteren Runner-Version,
+  # damit ein Windows-10/Server-2022-Nutzer nicht erst nach dem Release
+  # merkt, dass etwas dort nicht funktioniert. Laeuft mit ca. 8 Minuten
+  # Laufzeit etwa so lange wie "check".
+  check-2022:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Erzeugte Dateien vorbereiten
+        run: node tools/start-vorbereiten.js
+
+      - name: Typprüfung
+        run: npm run check:types
+
+      - name: Sprachdateien
+        run: npm run check:i18n
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit-Tests
+        run: npm test
+
+      - name: Testabdeckung
+        run: npm run test:coverage
+
+      - name: Oberflächentests
+        run: npm run test:ui
+        env:
+          ELECTRON_DISABLE_SECURITY_WARNINGS: "1"

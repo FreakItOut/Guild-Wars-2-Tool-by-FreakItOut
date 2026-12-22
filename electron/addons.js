@@ -193,4 +193,8 @@ async function pruefe() {
   return { ok: true, spielOrdner: basis, addons };
 }
 
-module.exports = { pruefe, findeInstalliert, SEITEN };
+function updateInstall(key, optionen) {
+  return require('./addons-update').installiereUpdate(key, optionen);
+}
+
+module.exports = { pruefe, findeInstalliert, updateInstall, SEITEN };

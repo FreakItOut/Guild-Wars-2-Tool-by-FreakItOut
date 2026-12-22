@@ -35,7 +35,7 @@
 const KONTEXTE = {
   'addons': ['pruefen', 'installieren'],
   'arc-install': ['laden', 'schreiben', 'installieren'],
-  'backup': ['erstellen', 'wiederherstellen', 'listen', 'vorher', 'plan', 'aufraeumen', 'startpruefung'],
+  'backup': ['erstellen', 'wiederherstellen', 'listen', 'vorher', 'plan', 'aufraeumen', 'startpruefung', 'verschluesseln'],
   'blish': ['info', 'start', 'stop', 'profil'],
   'config': [
     'laden', 'speichern', 'sicherung', 'sicherungWeiter', 'sichereBeimBeenden',
@@ -46,6 +46,8 @@ const KONTEXTE = {
   'discord': ['senden', 'test'],
   'evplan': ['laden', 'pruefen', 'speichern', 'waechter', 'boss', 'zeige'],
   'gw2auto': ['skript', 'login', 'ausfuehren'],
+  'gw2patch': ['pruefen', 'status', 'quittieren'],
+  'zeitplan': ['pruefen', 'speichern', 'start', 'auto'],
   'gw2log': ['lesen', 'analysieren', 'kuerzen'],
   'gw2window': ['skript', 'fenster', 'titel'],
   'ipc': ['konten', 'passwort', 'apikey', 'import', 'export', 'einstellungen', 'diagnose',
@@ -95,6 +97,7 @@ const KONTEXTE = {
     'start.kopfzeile', 'start.protokollSuche', 'start.eventtimer',
     'start.eventliste', 'start.kontoliste', 'start.zwischenablage',
     'start.assistent', 'start.theme', 'start.laufstatus', 'start.gw2Laufend',
+    'start.ansicht', 'start.patchBanner', 'start.tour',
     // Die Versionsanzeige in der Kopfzeile.
     'start.version'],  'browsers': ['sektion', 'toolbar', 'webview', 'zoom', 'auswahl', 'karten'],
   'core': ['zustand', 'webviews', 'heatmap', 'clipboard', 'lokal', 'tracker'],

@@ -172,6 +172,77 @@ async function startConfig() {
     logError('app.start.config', e);
     config = config || { accounts: [] };
   }
+  try { if (typeof ansichtAnwenden === 'function') ansichtAnwenden(config || {}); } catch (e) { logError('app.start.config', e); }
+  try { await startPatchBanner(); } catch (e) { logError('app.start.config', e); }
+}
+
+// 6. Den Blish-Status holen - er steht auf der Konto-Karte.
+//
+// Wichtig: Das kostet eine Abfrage an den Hauptprozess (mit
+// PowerShell). Deshalb nur einmal beim Start - und nur, wenn Blish
+// ueberhaupt benutzt wird.
+//
+// Wichtig: Das muss NACH der Config passieren - vorher ist nicht
+// bekannt, ob Blish ueberhaupt benutzt wird.
+// 6b. GW2-Patch-Banner anzeigen, falls ein Patch offen ist.
+let _patchNotesUrl = '';
+function startPatchBanner() {
+  const banner = document.getElementById('patchBanner');
+  if (!banner || typeof window === 'undefined' || !window.api || typeof window.api.gw2PatchStatus !== 'function') return Promise.resolve();
+  const titel = document.getElementById('patchBannerTitel');
+  const details = document.getElementById('patchBannerDetails');
+  const hinweis = document.getElementById('patchBannerHinweis');
+  const notiz = document.getElementById('patchNotesLink');
+  const close = document.getElementById('patchClose');
+  if (notiz && !notiz.dataset.gebunden) {
+    notiz.dataset.gebunden = '1';
+    notiz.addEventListener('click', async (e) => {
+      e.preventDefault();
+      if (!_patchNotesUrl || !/^https?:\/\//i.test(_patchNotesUrl)) return;
+      try { await window.api.openExternal(_patchNotesUrl); } catch (err) { logError('app.start.config', err); }
+    });
+  }
+  if (close && !close.dataset.gebunden) {
+    close.dataset.gebunden = '1';
+    close.addEventListener('click', async () => {
+      close.disabled = true;
+      try {
+        if (typeof window.api.gw2PatchQuittieren === 'function') await window.api.gw2PatchQuittieren();
+      } catch (err) { logError('app.start.config', err); }
+      banner.classList.add('hidden');
+      close.disabled = false;
+    });
+  }
+  return (async () => {
+    try {
+      const st = await window.api.gw2PatchStatus();
+      if (!st || !st.offen) { banner.classList.add('hidden'); return; }
+      _patchNotesUrl = String(st.patchNotesUrl || '');
+      if (titel) {
+        titel.textContent = st.version
+          ? t('patch.detected').replace('{version}', st.version)
+          : t('patch.detectedNoVersion');
+      }
+      const teile = [];
+      if (st.seitMs && Number.isFinite(Number(st.seitMs))) {
+        try {
+          const zeit = (typeof datumText === 'function')
+            ? datumText(new Date(Number(st.seitMs)))
+            : new Date(Number(st.seitMs)).toLocaleString();
+          if (zeit) teile.push(t('patch.since').replace('{time}', zeit));
+        } catch (e) { /* egal */ }
+      }
+      if (st.backupName) teile.push(t('patch.backup').replace('{name}', st.backupName));
+      if (st.addons && typeof st.addons === 'object') {
+        const addons = Object.entries(st.addons).filter(([, v]) => v).map(([k, v]) => k + ': ' + v);
+        if (addons.length) teile.push(t('patch.addons').replace('{list}', addons.join(', ')));
+      }
+      if (details) details.textContent = teile.join(' · ');
+      if (hinweis) hinweis.textContent = st.hinweis ? String(st.hinweis) : '';
+      if (notiz) notiz.style.display = _patchNotesUrl ? '' : 'none';
+      banner.classList.remove('hidden');
+    } catch (e) { logError('app.start.config', e); }
+  })();
 }
 
 // 6. Den Blish-Status holen - er steht auf der Konto-Karte.
@@ -502,7 +573,11 @@ function startZwischenablage() {
 function startAssistent() {
   if (!config.setupDone && !(config.accounts || []).length) {
     setupOeffnen();
+    return;
   }
+  try {
+    if (typeof startTourAutomatisch === 'function') startTourAutomatisch();
+  } catch (e) { logError('app.start.assistent', e); }
 }
 
 // 17. Das Theme laden.

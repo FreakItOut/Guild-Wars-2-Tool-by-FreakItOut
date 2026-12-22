@@ -157,6 +157,27 @@ const DEFAULT_CONFIG = {
   loginAutoDetect: true,
   // Bekannte Tracker/Werbenetzwerke in den Web-Reitern blockieren.
   blockTrackers: true,
+  // Hosts, die trotz Tracker-Liste erlaubt sind.
+  trackerAllowlist: [],
+  // Speicherbudget der Web-Reiter in MB (0 = aus).
+  webMemoryBudgetMb: 0,
+  // Automatische Sicherungen zusaetzlich an das Windows-Konto binden (.zip.wenc).
+  backupEncryptAuto: true,
+  // Taegliche automatische Anmeldung.
+  autoLoginEnabled: false,
+  autoLoginTime: '00:05',
+  autoLoginAccountId: '',
+  autoLoginLastDate: '',
+  // Oberflaeche: Skalierung, Kontrast und eigene Tastenkuerzel.
+  uiScale: 100,
+  highContrast: false,
+  keybindings: {},
+  tourDone: false,
+  // Ausbau 1.4: GW2-Patch-Erkennung.
+  gw2PatchSeenMtime: 0,
+  gw2PatchSeenVersion: '',
+  gw2PatchQuittiert: '',
+  gw2PatchOpen: null,
   // Ein heruntergeladenes, aber noch nicht installiertes Update.
   // { pfad, art, version, sha256, geladen }
   updateDownloaded: null,

@@ -23,9 +23,10 @@ const ziel = path.join(jsOrdner, 'symbole.js');
 
 // Die Reihenfolge ist wichtig (siehe index.html).
 const DATEIEN = [
-  'gemeinsam.js', 'i18n.js', 'core.js', 'accounts.js', 'setup.js',
+  'gemeinsam.js', 'f4-logik.js', 'i18n.js', 'core.js', 'accounts.js', 'setup.js',
   'settings.js', 'browsers.js', 'backup-logik.js', 'uebersicht.js', 'alerts.js', 'addons.js',
   'befehlspalette.js', 'eventtimer-logik.js', 'eventtimer.js',
+  'keybindings-logik.js', 'ansicht.js', 'tour-logik.js', 'tour.js',
   'shortcuts.js', 'start.js', 'app.js', 'tabbar.js', 'boot-theme.js',
   'passwort-logik.js', 'lock-logik.js', 'lock.js', 'web-sitzung.js', 'web-navigation.js',
   'core/logging.js', 'core/modals.js', 'core/webviews.js',
@@ -33,7 +34,8 @@ const DATEIEN = [
   'settings/dialog.js', 'settings/suche.js', 'settings/update.js', 'settings/daten.js',
   'settings/sicherung.js',
   'settings/protokoll.js', 'settings/blish.js', 'settings/kalibrieren.js', 'settings/theme.js',
-  'settings/system.js', 'settings/sicherheit.js',
+  'settings/system.js', 'settings/sicherheit.js', 'settings/diagnose.js',
+  'settings/vorschau.js', 'settings/ansicht.js',
 ];
 
 // Alle Top-Level-Symbole einer Datei sammeln.

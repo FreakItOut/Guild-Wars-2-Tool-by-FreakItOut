@@ -53,6 +53,14 @@ app.whenReady().then(async () => {
     r.crashDa = !!document.getElementById('setCrashRestart');
     r.loginAutoDa = !!document.getElementById('setLoginAutoDetect');
     r.blockTrackersDa = !!document.getElementById('setBlockTrackers');
+    r.f4FelderDa = ['btnLoginTest', 'loginTestInfo', 'loginTestBild', 'setBackupEncryptAuto',
+      'setBackupCloudHint', 'setUiScale', 'setHighContrast', 'setWebMemoryBudget',
+      'setTrackerAllowlist', 'setAutoLoginEnabled', 'setAutoLoginTime', 'setAutoLoginAccount',
+      'btnDiagAssistent', 'btnProblemMelden', 'diagAssistentErgebnis', 'btnTourStart',
+      'keybindingListe', 'btnKeybindingsReset', 'patchBanner', 'tourOverlay']
+      .filter(id => !document.getElementById(id));
+    r.keybindingsDa = modal.querySelectorAll('[data-kb-change]').length === 5;
+    r.kbResetDa = modal.querySelectorAll('[data-kb-reset]').length === 5;
     const lockStatusEl = document.getElementById('setLockStatus');
     r.lockVaultHinweis = !!(lockStatusEl && lockStatusEl.closest('.sec')
       && /vault/i.test(lockStatusEl.closest('.sec').textContent || ''));
@@ -90,7 +98,7 @@ app.whenReady().then(async () => {
     // Ordner) kommen mehrfach vor - das ist gewollt. Doppelte
     // Schaltflaechen mit demselben Zweck (z.B. zweimal "Zeichen
     // abfragen") sind der Fehler, nach dem hier gesucht wird.
-    const erlaubt = ['...', 'Ordner öffnen', 'Datei öffnen'];
+    const erlaubt = ['...', 'Ordner öffnen', 'Datei öffnen', 'Ändern', 'Zurücksetzen'];
     const knoepfe = {};
     for (const b of modal.querySelectorAll('button')) {
       const text = (b.textContent || '').trim();
@@ -125,7 +133,11 @@ app.whenReady().then(async () => {
       'btnVollExport', 'btnVollImport', 'setLockStatus', 'setLockTimeout',
       'btnLockSetzen', 'btnLockAus', 'btnLockJetzt', 'btnLizenz',
       'setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload', 'setUpdateGeladen',
-      'setLoginAutoDetect', 'setBlockTrackers'];
+      'setLoginAutoDetect', 'setBlockTrackers', 'btnLoginTest', 'setBackupEncryptAuto',
+      'setBackupCloudHint', 'setUiScale', 'setHighContrast', 'setWebMemoryBudget',
+      'setTrackerAllowlist', 'setAutoLoginEnabled', 'setAutoLoginTime', 'setAutoLoginAccount',
+      'btnDiagAssistent', 'btnProblemMelden', 'diagAssistentErgebnis', 'btnTourStart',
+      'keybindingListe', 'btnKeybindingsReset', 'patchBanner', 'tourOverlay'];
     r.fehlend = noetig.filter(id => !document.getElementById(id));
 
     // 5. Die Abschnitte: die wichtigen Dinge muessen im richtigen
@@ -198,11 +210,14 @@ app.whenReady().then(async () => {
     && out.crashDa === true
     && out.loginAutoDa === true
     && out.blockTrackersDa === true
+    && out.f4FelderDa.length === 0
+    && out.keybindingsDa === true
+    && out.kbResetDa === true
     && out.lockVaultHinweis === true
     && out.doppelt.length === 0
     && out.fehlend.length === 0
     && out.ueberragend.length === 0
-    && out.abschnittAnzahl === 15
+    && out.abschnittAnzahl === 16
     && out.wo.gw2 === 'Guild Wars 2'
     && out.wo.anmeldung === 'Anmeldung'
     && out.wo.argumente === 'Zusätzliche Startargumente'

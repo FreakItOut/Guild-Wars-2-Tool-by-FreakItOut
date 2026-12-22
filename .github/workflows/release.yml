@@ -51,3 +51,15 @@ jobs:
         run: npm run publish:github
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Release-Selbsttest NACH dem Veroeffentlichen: prueft das Release
+      # von aussen (Asset-Namen, SHA256SUMS gegen GitHub-digest und lokale
+      # Hashes, Attestierungen, Update-Logik). Schlaegt etwas fehl, wird
+      # der Release-Workflow rot - statt ein still kaputtes Update.
+      # Berechtigungen: "attestations: write" oben schliesst read ein;
+      # "gh attestation verify" und die Release-API brauchen sonst nur
+      # Repo-Lesezugriff ueber GH_TOKEN.
+      - name: Release prüfen
+        run: node tools/verify-release.js
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

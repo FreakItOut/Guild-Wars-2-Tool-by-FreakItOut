@@ -221,6 +221,9 @@ function openSettings(){
   if (typeof ladeSicherheitsStatus === 'function') ladeSicherheitsStatus();
   if (typeof ladeUpdateFelder === 'function') ladeUpdateFelder();
   if (typeof ladeBackupStatus === 'function') ladeBackupStatus(true);
+  if (typeof backupCloudHinweisAktualisieren === 'function') backupCloudHinweisAktualisieren();
+  if (typeof keybindingsListeZeichnen === 'function') keybindingsListeZeichnen();
+  if (typeof ansichtAnwenden === 'function') ansichtAnwenden(config || {});
   modalOeffnen(m, document.getElementById('setGw2Exe'));
 }
 document.getElementById('btnSettings').addEventListener('click', openSettings);

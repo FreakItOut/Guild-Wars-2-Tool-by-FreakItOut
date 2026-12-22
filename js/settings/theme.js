@@ -145,7 +145,6 @@ document.querySelectorAll('.theme-preset').forEach((knopf) => {
   });
 });
 
-
 document.getElementById('setSave').addEventListener('click', async () => {
   // Validierung
   const gw2Exe = document.getElementById('setGw2Exe').value.trim();
@@ -174,6 +173,7 @@ document.getElementById('setSave').addEventListener('click', async () => {
       return;
     }
   }
+  if (typeof systemNeueFelderValidieren === 'function' && !systemNeueFelderValidieren()) return;
 
   // Startargumente pruefen. Ein Tippfehler (-windowd statt -windowed)
   // faellt sonst erst auf, wenn sich GW2 unerwartet verhaelt. Das

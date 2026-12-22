@@ -169,24 +169,39 @@ async function screenshotLauf(cdp) {
   }))()`, 'Vault- und Sperrbereich');
   await aufnehmen(cdp, 'sicherheit.png');
 
-  const handel = await js(cdp, `(async () => {
+  // Der Handelsbereich laedt die Preisalarmkarte asynchron (erst der
+  // Ladehinweis, dann die Alarmzeilen). Feste Wartezeiten waren auf
+  // einem langsamen CI-Runner zu kurz (Karte noch "Wird geladen") -
+  // deshalb wird auf die eigentlichen DOM-Signale gewartet.
+  await js(cdp, `(async () => {
     document.getElementById('setCancel').click();
     await new Promise(resolve => setTimeout(resolve, 200));
     document.querySelector('.tab-btn[data-view="trading"]').click();
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    return true;
+  })()`);
+  await warteBis(cdp, `(() => {
+    const karte = document.getElementById('alertKarte');
+    return {
+      ok: !!karte && !karte.classList.contains('hidden')
+        && !!document.querySelector('.alert-row[data-alert-id]'),
+    };
+  })()`, 'Preisalarmkarte geladen');
+  await js(cdp, `(() => {
     const toggle = document.getElementById('btnToggleTradeTools');
     if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
     document.getElementById('btnAlertRange7d')?.click();
-    await new Promise(resolve => setTimeout(resolve, 700));
-    document.getElementById('alertKarte')?.scrollIntoView({ block: 'start' });
-    return {
-      ok: !!document.getElementById('alertKarte')
-        && !!document.querySelector('.alert-row[data-alert-id]')
-        && document.getElementById('btnAlertRange7d')?.getAttribute('aria-pressed') === 'true',
-      text: document.getElementById('alertKarte')?.textContent.slice(0, 500) || '',
-    };
+    return true;
   })()`);
-  if (!handel.ok) throw new Error('Preisalarmkarte nicht bereit: ' + JSON.stringify(handel));
+  // Nach dem Klick auf "7 Tage" laedt die Karte neu - warten, bis die
+  // Alarmzeile wieder da und die 7-Tage-Spanne aktiv ist.
+  await warteBis(cdp, `(() => ({
+    ok: !!document.querySelector('.alert-row[data-alert-id]')
+      && document.getElementById('btnAlertRange7d')?.getAttribute('aria-pressed') === 'true',
+  }))()`, 'Preisalarme und 7-Tage-Spanne');
+  await js(cdp, `(() => {
+    document.getElementById('alertKarte')?.scrollIntoView({ block: 'start' });
+    return true;
+  })()`);
   await aufnehmen(cdp, 'preisalarme.png');
 
   const hell = await js(cdp, `(async () => {

@@ -194,6 +194,65 @@ for (const kind of Object.keys(CALIB)) {
   const btn = document.getElementById('btnTest' + kind.charAt(0).toUpperCase() + kind.slice(1));
   if (btn) btn.addEventListener('click', () => doTestClick(kind));
 }
+// ---- Live-Test des Anmelde-Bildvergleichs ----
+let _loginTestLaeuft = false;
+
+async function loginTestStarten() {
+  const btn = document.getElementById('btnLoginTest');
+  const info = document.getElementById('loginTestInfo');
+  const bild = document.getElementById('loginTestBild');
+  if (_loginTestLaeuft) return null;
+  if (!window.api || typeof window.api.loginTest !== 'function') {
+    if (info) info.textContent = t('loginTest.failed').replace('{error}', '?');
+    return null;
+  }
+  _loginTestLaeuft = true;
+  if (btn) btn.disabled = true;
+  if (info) info.textContent = t('loginTest.loading');
+  if (bild) { bild.classList.add('hidden'); bild.removeAttribute('src'); }
+  let r = null;
+  try {
+    r = await window.api.loginTest();
+  } catch (e) {
+    logError('settings.kalibrieren', e);
+    if (info) info.textContent = t('loginTest.failed').replace('{error}', (e && e.message) || String(e));
+    _loginTestLaeuft = false;
+    if (btn) btn.disabled = false;
+    return null;
+  }
+  const bewertung = (typeof loginTestBewerten === 'function')
+    ? loginTestBewerten(r)
+    : (r && r.ok ? { ok: true, treffer: r.gefunden === true, unsicher: r.gefunden !== true, recalibrate: r.gefunden !== true, score: Number(r.score) <= 1 ? Math.round(Number(r.score) * 100) : Math.round(Number(r.score)), schwelle: Number(r.schwelle) <= 1 ? Math.round(Number(r.schwelle) * 100) : Math.round(Number(r.schwelle)), bildDatenUrl: r.bildDatenUrl || '' } : { ok: false, fehler: (r && (r.fehler || r.error)) || 'unbekannt' });
+  if (info) {
+    if (!bewertung || !bewertung.ok) {
+      const code = String((bewertung && bewertung.fehler) || '');
+      if (/kein-fenster|gw2|nicht-gefunden|laeuft-nicht/i.test(code)) {
+        info.textContent = t('loginTest.noWindow');
+      } else {
+        info.textContent = t('loginTest.failed').replace('{error}', code || '?');
+      }
+    } else if (bewertung.treffer) {
+      info.textContent = t('loginTest.hit')
+        .replace('{score}', bewertung.score === null ? '?' : bewertung.score)
+        .replace('{schwelle}', bewertung.schwelle === null ? '?' : bewertung.schwelle);
+    } else {
+      let text = t('loginTest.uncertain');
+      if (bewertung.niedrig || bewertung.recalibrate) text += ' ' + t('loginTest.recalibrate');
+      info.textContent = text;
+    }
+  }
+  if (bild && r && r.ok && r.bildDatenUrl) {
+    bild.src = String(r.bildDatenUrl);
+    bild.classList.remove('hidden');
+  }
+  _loginTestLaeuft = false;
+  if (btn) btn.disabled = false;
+  return bewertung;
+}
+
+const btnLoginTest = document.getElementById('btnLoginTest');
+if (btnLoginTest) btnLoginTest.addEventListener('click', () => { loginTestStarten(); });
+
 // Nach window legen, damit die anderen Dateien die Funktionen finden.
 //
 // Wichtig: Die Dateien teilen sich den globalen Scope. Ohne das
@@ -206,4 +265,5 @@ if (typeof window !== 'undefined') {
   window.pickFile = pickFile;
   window.refreshCalibState = refreshCalibState;
   window.setCalibText = setCalibText;
+  window.loginTestStarten = loginTestStarten;
 }

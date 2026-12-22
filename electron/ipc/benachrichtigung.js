@@ -657,6 +657,12 @@ function registriere(ctx) {
     return { ok: true, geleert: frei };
   });
 
+  // Speicherverbrauch der Web-Reiter (ohne Pfade/URLs).
+  ipcMain.handle('web:speicher', async () => {
+    try { return await require('../web-speicher').ermittleWebSpeicher(); }
+    catch (e) { return { gesamtMb: 0, anzahl: 0, reiter: [] }; }
+  });
+
 }
 
 module.exports = { registriere };

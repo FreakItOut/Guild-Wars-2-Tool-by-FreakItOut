@@ -191,6 +191,51 @@ function createTray(getWindow, aktionen, ctx) {
         }
       }
 
+      // Sicherung jetzt: manuelle Sicherung mit Profilen ohne Passwort (ZIP).
+      try {
+        let backupText = '';
+        try {
+          const wert = tMain('tray.backupNow');
+          if (wert && wert !== 'tray.backupNow') backupText = String(wert);
+        } catch (e) { backupText = ''; }
+        eintraege.push({
+          label: backupText || 'Sicherung jetzt',
+          click: () => {
+            try {
+              const backup = require('./backup');
+              Promise.resolve(backup.erstelleZip(true, false)).then((r) => {
+                try {
+                  const { Notification } = require('electron');
+                  if (Notification && typeof Notification.isSupported === 'function' && Notification.isSupported()) {
+                    if (r && r.ok) {
+                      new Notification({
+                        title: 'Sicherung erstellt',
+                        body: 'Sicherung ' + path.basename(String(r.ordner || '')) + ' wurde angelegt.',
+                        icon: path.join(__dirname, '..', 'logo.png'),
+                      }).show();
+                    } else {
+                      new Notification({
+                        title: 'Sicherung fehlgeschlagen',
+                        body: String((r && r.fehler) || 'unbekannter Fehler'),
+                        icon: path.join(__dirname, '..', 'logo.png'),
+                      }).show();
+                    }
+                  }
+                } catch (e2) { log.trotz(e2, 'tray.aktion'); }
+              }).catch((e3) => {
+                log.trotz(e3, 'tray.aktion');
+                try {
+                  const { Notification } = require('electron');
+                  if (Notification && Notification.isSupported && Notification.isSupported()) {
+                    new Notification({ title: 'Sicherung fehlgeschlagen', body: String((e3 && e3.message) || e3) }).show();
+                  }
+                } catch (e4) { /* egal */ }
+              });
+            } catch (e) { log.trotz(e, 'tray.aktion'); }
+          },
+        });
+      } catch (e) { log.trotz(e, 'tray.aktion'); }
+
       // Benachrichtigungen an/aus und Datenordner.
       try {
         if (ctx && typeof ctx.loadConfig === 'function') {

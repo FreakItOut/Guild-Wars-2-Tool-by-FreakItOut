@@ -182,6 +182,15 @@ function registriere(ctx) {
     }
   });
 
+  // Status der taeglichen automatischen Anmeldung.
+  ipcMain.handle('schedule:status', (_, jetzt) => {
+    try {
+      return require('../zeitplan').status(loadConfig(), jetzt);
+    } catch (e) {
+      return { enabled: false, time: '00:05', accountId: '', naechsteMs: null };
+    }
+  });
+
   // ============================================================
   // Lizenzen
   // ============================================================

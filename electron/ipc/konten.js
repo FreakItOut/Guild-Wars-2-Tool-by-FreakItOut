@@ -342,7 +342,17 @@ function registriere(ctx) {
       const backup = require('../backup');
       return backup.status();
     } catch (e) {
-      return { anzahl: 0, letzteMs: null, letzteName: null, alterTage: null, defekt: false, defektName: null, geprueft: false, fehler: e.message };
+      return { anzahl: 0, letzteMs: null, letzteName: null, alterTage: null, defekt: false, defektName: null, geprueft: false, cloudPfad: false, fehler: e.message };
+    }
+  });
+
+  // Vorschau einer Sicherung, ohne etwas zu schreiben.
+  ipcMain.handle('backup:vorschau', async (_, quelle, passwort) => {
+    try {
+      const backup = require('../backup');
+      return await backup.vorschau(quelle, passwort);
+    } catch (e) {
+      return { ok: false, fehler: e.message };
     }
   });
 
@@ -373,7 +383,7 @@ function registriere(ctx) {
       const r = await dialog.showOpenDialog(w || undefined, {
         title: tMain('set.restoreFromFile'),
         properties: ['openFile'],
-        filters: [{ name: 'Sicherung', extensions: ['zip', 'enc'] }],
+        filters: [{ name: 'Sicherung', extensions: ['zip', 'enc', 'wenc'] }],
       });
       if (r.canceled || !r.filePaths || !r.filePaths.length) {
         return { ok: false, abgebrochen: true };

@@ -119,7 +119,7 @@ function registriere(zustand) {
 
       // GW2-Update? Dann kann die Anmelde-Position veraltet sein.
       const gw2Neu = gw2update.pruefeUpdate(cfg.gw2Exe, cfg.gw2ExeMtime, (w) => setzeConfigFeld('gw2ExeMtime', w));
-      if (gw2Neu) logToRenderer(accountId, tMain('hint.gw2Updated'));
+      if (gw2Neu) logToRenderer(accountId, tMain('hint.gw2Updated')); try { const gp = require('../gw2patch').pruefeAufUpdate({ loadConfig, saveConfig, log }); if (gp && typeof gp.catch === 'function') gp.catch(() => {}); } catch (e) { /* Patch-Erkennung optional */ }
 
       const ld = localDatPath(cfg);
       const pp = profilePath(cfg, acc);

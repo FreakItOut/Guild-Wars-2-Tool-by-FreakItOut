@@ -191,8 +191,14 @@ app.whenReady().then(async () => {
       'btnDiscordTest', 'setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload',
       'setUpdateGeladen', 'setBackupMaxAgeDays', 'setBackupMaxTotalMb',
       'setBackupWarnDays', 'btnBackupExport',
-      'setLoginAutoDetect', 'setBlockTrackers'];
+      'setLoginAutoDetect', 'setBlockTrackers',
+      'btnLoginTest', 'loginTestInfo', 'loginTestBild', 'setBackupEncryptAuto',
+      'setBackupCloudHint', 'setUiScale', 'setHighContrast', 'setWebMemoryBudget',
+      'setTrackerAllowlist', 'setAutoLoginEnabled', 'setAutoLoginTime',
+      'setAutoLoginAccount', 'btnDiagAssistent', 'btnProblemMelden',
+      'diagAssistentErgebnis', 'btnTourStart', 'keybindingListe', 'btnKeybindingsReset'];
     r.settingFelder = ids.filter(id => !document.getElementById(id));
+    r.keybindingsZeilen = document.querySelectorAll('[data-kb-change]').length;
     r.setKeepAlive = (document.getElementById('setWebKeepAlive') || {}).value;
     r.setUnload = (document.getElementById('setWebUnload') || {}).value;
     // Die Selbst-Update-Pruefung ist entfernt.
@@ -210,6 +216,18 @@ app.whenReady().then(async () => {
     if (abbrechen) abbrechen.click();
     await warte(400);
     r.settingsZu = document.getElementById('settingsModal').classList.contains('hidden');
+    // Rundgang starten und wieder ueberspringen.
+    const tourBtn = document.getElementById('btnTourStart');
+    const tourOverlay = document.getElementById('tourOverlay');
+    if (tourBtn && tourOverlay) {
+      tourBtn.click();
+      await warte(160);
+      r.tourOffen = !tourOverlay.classList.contains('hidden')
+        && (document.getElementById('tourTitle').textContent || '').length > 0;
+      document.getElementById('tourSkip').click();
+      await warte(160);
+      r.tourZu = tourOverlay.classList.contains('hidden');
+    }
 
     // 7b. Neue Oberflaeche: Web-Navigationsleiste, Passwort-Dialog, Sperre.
     r.webNavDa = !!document.getElementById('webNav');
@@ -351,6 +369,9 @@ app.whenReady().then(async () => {
     getUrlFehler: out.getUrlFehler === '',
     getUrlLeer: out.getUrlLeer === '',
     settingFelder: out.settingFelder.length === 0,
+    keybindingsZeilen: out.keybindingsZeilen === 5,
+    tourOffen: out.tourOffen === true,
+    tourZu: out.tourZu === true,
     setKeepAlive: out.setKeepAlive === '3',
     setUnload: out.setUnload === '0',
     keinUpdate: out.keinUpdate === true,

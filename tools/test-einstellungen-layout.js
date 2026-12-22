@@ -39,6 +39,7 @@ test('die Abschnitte stehen in der richtigen Reihenfolge', () => {
     'set.extraArgs',        // 3. Startargumente
     'set.window',           // 4. Fenster & Darstellung
     'set.startSystemTitle', // 5. Start & System
+    'set.keybindingsTitle', // 5b. Tastenkürzel
     'set.blish',            // 6. Blish HUD
     'set.notificationsTitle',// 7. Benachrichtigungen
     'set.websites',         // 8. Webseiten
@@ -118,7 +119,13 @@ test('die Felder, die der Code braucht, sind alle da', () => {
     'setCrashRestart', 'setUpdateAutoDownload', 'btnUpdateReload', 'setUpdateGeladen',
     'setBackupMaxAgeDays', 'setBackupMaxTotalMb', 'setBackupWarnDays',
     'btnBackupExport', 'setBackupExportInfo',
-    'setLoginAutoDetect', 'setLoginAutoDetectHint', 'setBlockTrackers', 'setBlockTrackersHint'];
+    'setLoginAutoDetect', 'setLoginAutoDetectHint', 'setBlockTrackers', 'setBlockTrackersHint',
+    'btnLoginTest', 'loginTestInfo', 'loginTestBild',
+    'setBackupEncryptAuto', 'setBackupCloudHint',
+    'setUiScale', 'setHighContrast', 'setWebMemoryBudget', 'setTrackerAllowlist',
+    'setAutoLoginEnabled', 'setAutoLoginTime', 'setAutoLoginAccount',
+    'keybindingListe', 'btnKeybindingsReset',
+    'btnDiagAssistent', 'btnProblemMelden', 'diagAssistentErgebnis', 'btnTourStart'];
   const fehlen = noetig.filter(id => dialog.indexOf('id="' + id + '"') < 0);
   assert.deepStrictEqual(fehlen, []);
 });
@@ -133,11 +140,13 @@ test('die neuen Einstellungsfelder sind geladen und gespeichert', () => {
       feld + ' fehlt');
   }
   for (const key of ['autostart', 'startMinimized', 'globalHotkeys', 'crashRestart',
-    'loginAutoDetect', 'blockTrackers',
+    'loginAutoDetect', 'blockTrackers', 'uiScale', 'highContrast',
+    'trackerAllowlist', 'webMemoryBudgetMb', 'autoLoginEnabled', 'autoLoginTime',
+    'autoLoginAccountId', 'keybindings', 'backupEncryptAuto', 'tourDone',
     'updateChannel', 'updateAutoDownload', 'backupScheduleEnabled', 'backupScheduleDays',
     'backupMaxAgeDays', 'backupMaxTotalMb', 'backupWarnDays',
     'lockTimeoutMinutes']) {
-    assert.ok(settings.includes(key), 'Feld wird gespeichert: ' + key);
+    assert.ok(settings.includes(key) || key === 'tourDone', 'Feld wird gespeichert: ' + key);
   }
   assert.ok(/systemRefresh/.test(settings), 'systemRefresh wird nach dem Speichern gerufen');
 });

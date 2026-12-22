@@ -197,6 +197,10 @@ function markiereGeladen(wv) {
   }
 }
 
+function webviewZuletztBenutzt(wv) {
+  try { return _zuletztBenutzt.get(wv) || 0; } catch (e) { return 0; }
+}
+
 // Die zuletzt geladene Adresse je Webview merken.
 //
 // Wichtig: beim Reiterwechsel wird der vorherige Webview entladen
@@ -372,6 +376,7 @@ if (typeof window !== 'undefined') {
   window.setzeAktivenWebview = setzeAktivenWebview;
   window.entladeAlteWebviews = entladeAlteWebviews;
   window.markiereGeladen = markiereGeladen;
+  window.webviewZuletztBenutzt = webviewZuletztBenutzt;
   window.merkeWebviewUrl = merkeWebviewUrl;
   window.merkeWebviewUrlDauerhaft = merkeWebviewUrlDauerhaft;
   window.webviewUrl = webviewUrl;

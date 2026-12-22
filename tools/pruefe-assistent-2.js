@@ -31,7 +31,7 @@ process.env.APPDATA = tmp;
 fs.writeFileSync(path.join(datenDir, 'config.json'), JSON.stringify({
   gw2Exe: 'C:\\Gw2\\Gw2-64.exe', extraArgs: '', blishExe: '', launchBlish: false,
   accounts: [{ id: 'a1', name: 'Main', profileFile: 'Local - Main.dat' }],
-  setupDone: true,
+  setupDone: true, tourDone: true,
 }, null, 2), 'utf8');
 
 require(path.join(wurzel, 'electron', 'main.js'));

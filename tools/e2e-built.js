@@ -1,5 +1,8 @@
 // E2E-Bedienfluesse der gebauten App per CDP, ohne native Dateidialoge.
-// Aufruf: node tools/e2e-built.js [--exe <packaged.exe>]
+// Aufruf: node tools/e2e-built.js [--exe <packaged.exe>] [--artefakte <ordner>]
+// Mit --artefakte bleiben Screenshots, JSON-Ergebnis und Konsolen-Auszug
+// in diesem Ordner liegen (CI laedt ihn bei Fehlschlag als Artifact hoch);
+// die Temp-Demo-Daten werden trotzdem aufgeraeumt.
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -22,15 +25,17 @@ const standardExe = path.join(wurzel, 'dist', 'win-unpacked', 'Guild Wars 2 Tool
 const paketVersion = require(path.join(__dirname, '..', 'package.json')).version;
 const ergebnisse = [];
 
-function exeArgument() {
+function argumente() {
   const args = process.argv.slice(2);
-  let exe = standardExe;
+  const out = { exe: standardExe, artefakte: '' };
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--exe' && args[i + 1]) exe = path.resolve(args[++i]);
-    else if (args[i].startsWith('--exe=')) exe = path.resolve(args[i].slice(6));
+    if (args[i] === '--exe' && args[i + 1]) out.exe = path.resolve(args[++i]);
+    else if (args[i].startsWith('--exe=')) out.exe = path.resolve(args[i].slice(6));
+    else if (args[i] === '--artefakte' && args[i + 1]) out.artefakte = path.resolve(args[++i]);
+    else if (args[i].startsWith('--artefakte=')) out.artefakte = path.resolve(args[i].slice(11));
     else throw new Error('Unbekanntes Argument: ' + args[i]);
   }
-  return exe;
+  return out;
 }
 
 function pass(name, detail = '') {
@@ -99,7 +104,7 @@ async function einstellungsfilter(cdp, text) {
   if (!ergebnis.ok) throw new Error('Filter nicht eindeutig: ' + JSON.stringify(ergebnis));
 }
 
-async function ablauf(cdp, tmp) {
+async function ablauf(cdp, bilder) {
   await cdp.senden('Page.enable');
   cdp.on('Page.javascriptDialogOpening', nachricht => {
     console.log('  JavaScript-Dialog wird automatisch bestätigt: ' + (nachricht.message || ''));
@@ -250,8 +255,6 @@ async function ablauf(cdp, tmp) {
     return '#webNav sichtbar';
   });
 
-  const bilder = path.join(tmp, 'bilder');
-  fs.mkdirSync(bilder, { recursive: true });
   await schritt('Screenshot main-dark.png', async () => {
     await cdp.js(`document.querySelector('.tab-btn[data-view="accounts"]').click()`);
     return capture(cdp, bilder, 'main-dark.png');
@@ -283,7 +286,8 @@ async function ablauf(cdp, tmp) {
 }
 
 async function lauf() {
-  const exe = exeArgument();
+  const optionen = argumente();
+  const exe = optionen.exe;
   if (!fs.existsSync(exe)) throw new Error('Packaged-EXE fehlt: ' + exe);
   const tmp = fs.mkdtempSync(path.join(process.env.PUBLIC || os.tmpdir(), 'gw2-e2e-built-'));
   const datenDir = path.join(tmp, 'tool');
@@ -298,10 +302,21 @@ async function lauf() {
   config.notifyEnabled = false;
   config.backupScheduleEnabled = false;
   config.updateAutoDownload = false;
+  // Die neue UI kann eine Onboarding-Tour mitbringen. Als "done"
+  // markiert blockiert sie den E2E-Lauf nicht - egal ob das Feld
+  // bereits existiert oder erst spaeter dazukommt.
+  config.tourDone = true;
   fs.writeFileSync(path.join(datenDir, 'config.json'), JSON.stringify(config, null, 2), 'utf8');
   fs.writeFileSync(path.join(datenDir, 'theme.json'), JSON.stringify({
     accent: '#d81f26', surface: '#0b0c0e', mode: 'dark',
   }, null, 2), 'utf8');
+
+  // Screenshots: mit --artefakte in den CI-Ordner (bleibt dort bei
+  // Fehlschlag als Artifact erhalten), sonst nur im Temp.
+  const bilder = optionen.artefakte
+    ? path.join(optionen.artefakte, 'screenshots')
+    : path.join(tmp, 'bilder');
+  fs.mkdirSync(bilder, { recursive: true });
 
   const port = await findeFreienPort();
   const kind = spawn(exe, [
@@ -338,15 +353,37 @@ async function lauf() {
     await prozessBaumBeenden(kind);
     await tempEntfernen(tmp);
   };
+  // Screenshots und Diagnose in den --artefakte-Ordner schreiben
+  // (falls angegeben). Bewusst eine Funktion: Auch der globale
+  // Not-Aus schreibt noch, damit die CI bei einem Haenger die
+  // bisherigen Ergebnisse als Artifact hochladen kann.
+  const schreibeArtefakte = () => {
+    if (!optionen.artefakte) return;
+    try {
+      fs.mkdirSync(optionen.artefakte, { recursive: true });
+      fs.writeFileSync(path.join(optionen.artefakte, 'e2e-ergebnis.json'), JSON.stringify({
+        version: paketVersion,
+        exe,
+        zeit: new Date().toISOString(),
+        ergebnisse,
+      }, null, 2), 'utf8');
+      if (ausgabe.trim()) {
+        fs.writeFileSync(path.join(optionen.artefakte, 'konsolen-auszug.txt'), ausgabe.trim(), 'utf8');
+      }
+    } catch (fehler) {
+      console.error('WARNUNG: E2E-Artefakte konnten nicht geschrieben werden: ' + fehler.message);
+    }
+  };
   const notAus = setTimeout(() => {
     console.error('FAIL Globaler E2E-Timeout.');
+    schreibeArtefakte();
     aufraeumen().finally(() => process.exit(1));
   }, 240000);
 
   try {
     const ziel = await warteAufRenderer(port);
     cdp = await CdpVerbindung.verbinden(ziel.webSocketDebuggerUrl);
-    await ablauf(cdp, tmp);
+    await ablauf(cdp, bilder);
   } catch (fehler) {
     fail('Packaged-Ablauf', fehler);
     if (ausgabe.trim()) console.error(ausgabe.trim());
@@ -354,6 +391,8 @@ async function lauf() {
     clearTimeout(notAus);
     try { await aufraeumen(); } catch (fehler) { fail('Temp-/Prozess-Bereinigung', fehler); }
   }
+
+  schreibeArtefakte();
 
   const fehler = ergebnisse.filter(e => !e.ok).length;
   console.log(`E2E-Ergebnis: ${ergebnisse.length - fehler} PASS, ${fehler} FAIL`);

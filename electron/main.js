@@ -347,7 +347,7 @@ if (einzigeInstanz) app.whenReady().then(() => { try { laufzeit.markiere('appRea
     } catch (e) { log.trotz(e, 'main.beenden'); }
     try { system.meldeHotkeysAb(); } catch (e) { log.trotz(e, 'main.beenden'); }
     try { launchSteuerung.alleRetriesAbbrechen(); } catch (e) { log.trotz(e, 'main.beenden'); }
-    try { require('./backup').stoppeZeitplan(); } catch (e) { log.trotz(e, 'main.beenden'); }
+    try { require('./backup').stoppeZeitplan(); require('./zeitplan').stoppeZeitplan(); } catch (e) { log.trotz(e, 'main.beenden'); }
   });
   // Beim Beenden nachfragen, wenn GW2 noch laeuft.
   registriereBeenden({
@@ -397,6 +397,7 @@ if (einzigeInstanz) app.whenReady().then(() => { try { laufzeit.markiere('appRea
       }).catch(() => { /* die Sicherung darf den Start nie verhindern */ });
     }
     backup.starteZeitplan(); backup.planeStartPruefung();
+    try { require('./gw2patch').planeStartPruefung({ loadConfig, saveConfig, log }); require('./zeitplan').starteZeitplan({ loadConfig, saveConfig, starteKonto: (id) => launchSteuerung.startKonto(id), istLaeuft: (id) => { const l = launches.get(id); return !!(l && l.gw2 && !l.gw2.killed); }, istGesperrt: () => require('./vault').istGesperrt() }); } catch (e) { log.trotz(e, 'main.start'); }
   } catch (e) { /* die Sicherung darf den Start nie verhindern */ }
 
   // Den Cache des eingebetteten Browsers aufraeumen.

@@ -67,7 +67,27 @@ function hostPasst(host, domain) {
   return h === d || h.endsWith('.' + d);
 }
 
-function istTrackerUrl(url) {
+function normalisiereAllowlist(allowlist) {
+  const out = new Set();
+  const liste = Array.isArray(allowlist)
+    ? allowlist
+    : (typeof allowlist === 'string' ? allowlist.split(/[,;\s]+/) : []);
+  for (const roh of liste) {
+    if (typeof roh !== 'string') continue;
+    let text = roh.trim().toLowerCase();
+    if (!text) continue;
+    try {
+      if (text.includes('://')) text = new URL(text).hostname;
+      else if (/[/?#]/.test(text)) text = text.split(/[/?#]/)[0];
+    } catch (e) { continue; }
+    text = text.replace(/^\*\./, '').replace(/^\.+/, '').replace(/:\d+$/, '').replace(/\.+$/, '');
+    if (!text || !/^[a-z0-9.-]+$/.test(text) || text.includes('..') || text.startsWith('.') || text.endsWith('.')) continue;
+    out.add(text);
+  }
+  return out;
+}
+
+function istTrackerUrl(url, allowlist) {
   let u;
   try {
     u = new URL(String(url || ''));
@@ -77,6 +97,13 @@ function istTrackerUrl(url) {
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
   const host = String(u.hostname || '').toLowerCase().replace(/\.$/, '');
   if (!host) return false;
+  // Allowlist: Host gleich oder Subdomain eines erlaubten Hosts.
+  if (allowlist) {
+    const erlaubt = allowlist instanceof Set ? allowlist : normalisiereAllowlist(allowlist);
+    for (const a of erlaubt) {
+      if (hostPasst(host, a)) return false;
+    }
+  }
   for (const domain of TRACKER_DOMAINS) {
     if (hostPasst(host, domain)) return true;
   }
@@ -114,7 +141,7 @@ function registriereTrackerSchutz(ses, opts) {
       try {
         const cfg = holeConfig();
         blockieren = !!(cfg && cfg.blockTrackers !== false);
-        if (blockieren && details && istTrackerUrl(details.url)) {
+        if (blockieren && details && istTrackerUrl(details.url, cfg && cfg.trackerAllowlist)) {
           _blockiertGesamt++;
           const jetzt = Date.now();
           if (log && typeof log.logHinweis === 'function' && (jetzt - _zuletztGeloggt > 60000)) {
@@ -145,6 +172,7 @@ function registriereTrackerSchutz(ses, opts) {
 module.exports = {
   TRACKER_DOMAINS,
   TRACKER_PFADE,
+  normalisiereAllowlist,
   istTrackerUrl,
   registriereTrackerSchutz,
 };

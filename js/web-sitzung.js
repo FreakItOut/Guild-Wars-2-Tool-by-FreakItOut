@@ -91,6 +91,81 @@ function webMuteUmschalten(zustand, prefix) {
   return webMuteSetzen(zustand, prefix, !webMuteIstStumm(zustand, prefix));
 }
 
+// ---- Zoom je Hostname ----
+const WEB_ZOOM_SITES_KEY = 'gw2-zoom-sites';
+const WEB_ZOOM_SITES_MAX = 100;
+
+function webZoomHost(url) {
+  try {
+    const u = new URL(String(url || ''));
+    return u.hostname ? u.hostname.toLowerCase() : '';
+  } catch (e) { return ''; }
+}
+
+function webZoomSitesLesen(text) {
+  let roh = null;
+  try { roh = typeof text === 'string' ? JSON.parse(text) : text; }
+  catch (e) { roh = null; }
+  if (!roh || typeof roh !== 'object' || Array.isArray(roh)) return {};
+  const karte = {};
+  let anzahl = 0;
+  for (const key of Object.keys(roh)) {
+    if (anzahl >= WEB_ZOOM_SITES_MAX) break;
+    const host = String(key || '').trim().toLowerCase();
+    const z = Number(roh[key]);
+    if (!host || !Number.isFinite(z) || z < 0.5 || z > 3) continue;
+    karte[host] = Math.round(z * 100) / 100;
+    anzahl++;
+  }
+  return karte;
+}
+
+function webZoomSitesText(karte) {
+  const bereinigt = webZoomSitesLesen(karte);
+  const keys = Object.keys(bereinigt).slice(-WEB_ZOOM_SITES_MAX);
+  const out = {};
+  for (const k of keys) out[k] = bereinigt[k];
+  return JSON.stringify(out);
+}
+
+function webZoomSitesSetzen(karte, host, zoom) {
+  const kopie = Object.assign({}, webZoomSitesLesen(karte));
+  const h = String(host || '').trim().toLowerCase();
+  const z = Number(zoom);
+  if (!h) return kopie;
+  if (!Number.isFinite(z) || z < 0.5 || z > 3) return kopie;
+  const rund = Math.round(z * 100) / 100;
+  if (Math.abs(rund - 1) < 0.001) delete kopie[h];
+  else kopie[h] = rund;
+  const keys = Object.keys(kopie);
+  while (keys.length > WEB_ZOOM_SITES_MAX) {
+    const weg = keys.shift();
+    delete kopie[weg];
+  }
+  return kopie;
+}
+
+function webZoomFuerHost(karte, host) {
+  const h = String(host || '').trim().toLowerCase();
+  if (!h) return 1;
+  const z = Number(webZoomSitesLesen(karte)[h]);
+  return Number.isFinite(z) && z >= 0.5 && z <= 3 ? z : 1;
+}
+
+// Abgestuerzte Reiter: reine Zustandshelfer (Map prefix -> true).
+function webAbsturzSetzen(zustand, prefix, an) {
+  const kopie = Object.assign({}, zustand && typeof zustand === 'object' ? zustand : {});
+  const p = String(prefix || '');
+  if (!p) return kopie;
+  if (an === false) delete kopie[p];
+  else kopie[p] = true;
+  return kopie;
+}
+
+function webAbsturzIst(zustand, prefix) {
+  return !!(zustand && typeof zustand === 'object' && zustand[String(prefix || '')] === true);
+}
+
 // ---- Reiter-Uebersicht: Liste, Aktivieren, Schliessen (reine Logik) ----
 function webTabListeBauen(offen, tabs, aktiv) {
   const offenSet = new Set((Array.isArray(offen) ? offen : []).map(String));
@@ -153,6 +228,15 @@ if (typeof window !== 'undefined') {
   window.webTabListeBauen = webTabListeBauen;
   window.webTabSchliessenLogik = webTabSchliessenLogik;
   window.webTabAktivierenLogik = webTabAktivierenLogik;
+  window.WEB_ZOOM_SITES_KEY = WEB_ZOOM_SITES_KEY;
+  window.WEB_ZOOM_SITES_MAX = WEB_ZOOM_SITES_MAX;
+  window.webZoomHost = webZoomHost;
+  window.webZoomSitesLesen = webZoomSitesLesen;
+  window.webZoomSitesText = webZoomSitesText;
+  window.webZoomSitesSetzen = webZoomSitesSetzen;
+  window.webZoomFuerHost = webZoomFuerHost;
+  window.webAbsturzSetzen = webAbsturzSetzen;
+  window.webAbsturzIst = webAbsturzIst;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -172,5 +256,14 @@ if (typeof module !== 'undefined' && module.exports) {
     webTabListeBauen,
     webTabSchliessenLogik,
     webTabAktivierenLogik,
+    WEB_ZOOM_SITES_KEY,
+    WEB_ZOOM_SITES_MAX,
+    webZoomHost,
+    webZoomSitesLesen,
+    webZoomSitesText,
+    webZoomSitesSetzen,
+    webZoomFuerHost,
+    webAbsturzSetzen,
+    webAbsturzIst,
   };
 }

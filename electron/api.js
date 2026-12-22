@@ -219,41 +219,137 @@ function vaultStand(v) {
   };
 }
 
-async function dashboard(apiKey) {
+const BENOETIGTE_RECHTE = ['account', 'wallet', 'progression', 'characters'];
+
+function fehlerTextAus(r) {
+  if (r && r.status === 'rejected') {
+    const e = r.reason;
+    return String(e && e.message ? e.message : e || '');
+  }
+  return '';
+}
+function ist401(text) { return /(^|\D)401(\D|$)|abgelehnt/i.test(String(text || '')); }
+function ist403(text) { return /(^|\D)403(\D|$)/.test(String(text || '')); }
+
+async function dashboard(apiKey, deps) {
   const key = String(apiKey || '').trim();
   if (!key) return { ok: false, error: 'kein API-Schluessel hinterlegt', code: 'kein-key' };
   const kopf = { Authorization: 'Bearer ' + key };
+  const inj = deps && typeof deps.holeJson === 'function' ? deps.holeJson : null;
+  const modExport = (typeof module !== 'undefined' && module.exports && typeof module.exports.holeJson === 'function'
+    && module.exports.holeJson !== holeJson) ? module.exports.holeJson : null;
+  const holen = inj || modExport || holeJson;
   try {
-    const [konto, wallet, vaultDaily, vaultWeekly] = await Promise.all([
-      holeJson('https://api.guildwars2.com/v2/account', kopf),
-      holeJson('https://api.guildwars2.com/v2/wallet?ids=1,4', kopf),
-      holeJson('https://api.guildwars2.com/v2/account/wizardsvault/daily', kopf).catch(() => null),
-      holeJson('https://api.guildwars2.com/v2/account/wizardsvault/weekly', kopf).catch(() => null),
+    const urls = {
+      konto: 'https://api.guildwars2.com/v2/account',
+      wallet: 'https://api.guildwars2.com/v2/wallet?ids=1,4',
+      daily: 'https://api.guildwars2.com/v2/account/wizardsvault/daily',
+      weekly: 'https://api.guildwars2.com/v2/account/wizardsvault/weekly',
+      token: 'https://api.guildwars2.com/v2/tokeninfo',
+    };
+    const ruf = (url) => Promise.resolve().then(() => holen(url, kopf));
+    const [rKonto, rWallet, rDaily, rWeekly, rToken] = await Promise.allSettled([
+      ruf(urls.konto),
+      ruf(urls.wallet),
+      ruf(urls.daily),
+      ruf(urls.weekly),
+      ruf(urls.token),
     ]);
-    const geld = new Map();
-    for (const w of (Array.isArray(wallet) ? wallet : [])) {
-      if (w && Number.isFinite(Number(w.id))) geld.set(Number(w.id), Number(w.value) || 0);
+    // 401 bei einem der Aufrufe: Schluessel insgesamt ungueltig.
+    for (const r of [rKonto, rWallet, rDaily, rWeekly, rToken]) {
+      const text = fehlerTextAus(r);
+      if (ist401(text)) return { ok: false, code: 'key', error: 'der API-Schluessel wurde abgelehnt' };
     }
+    const fehlend = new Set();
+    let rechte = null;
+    if (rToken.status === 'fulfilled') {
+      const tok = rToken.value;
+      const p = tok && Array.isArray(tok.permissions) ? tok.permissions.map(x => String(x)) : null;
+      if (p) {
+        rechte = p;
+        for (const req of BENOETIGTE_RECHTE) if (!rechte.includes(req)) fehlend.add(req);
+      }
+    }
+    let konto = null;
+    if (rKonto.status === 'fulfilled' && rKonto.value && typeof rKonto.value === 'object') {
+      const k = rKonto.value;
+      konto = {
+        name: String(k.name || ''),
+        fraktal: Number(k.fractal_level) || 0,
+        wvw: Number(k.wvw_rank) || 0,
+        dailyAp: Number(k.daily_ap) || 0,
+      };
+    } else {
+      if (ist403(fehlerTextAus(rKonto))) fehlend.add('account');
+    }
+    let gold = null, gems = null;
+    if (rWallet.status === 'fulfilled' && Array.isArray(rWallet.value)) {
+      const geld = new Map();
+      for (const w of rWallet.value) {
+        if (w && Number.isFinite(Number(w.id))) geld.set(Number(w.id), Number(w.value) || 0);
+      }
+      gold = geld.get(1) || 0;
+      gems = geld.get(4) || 0;
+    } else if (ist403(fehlerTextAus(rWallet))) fehlend.add('wallet');
+    const vaultDaily = rDaily.status === 'fulfilled' ? vaultStand(rDaily.value) : null;
+    const vaultWeekly = rWeekly.status === 'fulfilled' ? vaultStand(rWeekly.value) : null;
+    if ((ist403(fehlerTextAus(rDaily)) || ist403(fehlerTextAus(rWeekly)))) fehlend.add('progression');
+
+    let charaktere = null;
+    const darfChar = !rechte || rechte.includes('characters');
+    if (darfChar) {
+      try {
+        const liste = await ruf('https://api.guildwars2.com/v2/characters');
+        if (Array.isArray(liste)) {
+          let weltNamen = new Map();
+          const ids = Array.from(new Set(liste.map(c => Number(c && c.world)).filter(n => Number.isFinite(n) && n > 0)));
+          if (ids.length) {
+            try {
+              const welten = await ruf('https://api.guildwars2.com/v2/worlds?ids=' + ids.join(','));
+              if (Array.isArray(welten)) {
+                for (const w of welten) {
+                  if (w && Number.isFinite(Number(w.id))) weltNamen.set(Number(w.id), String(w.name || ''));
+                }
+              }
+            } catch (e) { /* Weltnamen sind optional */ }
+          }
+          charaktere = liste.slice(0, 50).map(c => {
+            const worldId = Number(c && c.world);
+            const out = {
+              name: String((c && c.name) || ''),
+              level: Number(c && c.level) || 0,
+            };
+            if (c && c.world !== undefined && c.world !== null) {
+              out.world = weltNamen.get(worldId) || String(c.world);
+            }
+            if (c && c.profession) out.profession = String(c.profession);
+            return out;
+          });
+        }
+      } catch (e) {
+        const text = String(e && e.message || '');
+        if (ist401(text)) return { ok: false, code: 'key', error: 'der API-Schluessel wurde abgelehnt' };
+        if (ist403(text)) fehlend.add('characters');
+      }
+    } else {
+      fehlend.add('characters');
+    }
+    const fehlendeRechte = BENOETIGTE_RECHTE.filter(r => fehlend.has(r));
     return {
       ok: true,
-      konto: {
-        name: String((konto && konto.name) || ''),
-        fraktal: Number(konto && konto.fractal_level) || 0,
-        wvw: Number(konto && konto.wvw_rank) || 0,
-        dailyAp: Number(konto && konto.daily_ap) || 0,
-      },
-      gold: geld.get(1) || 0,
-      gems: geld.get(4) || 0,
-      vaultDaily: vaultStand(vaultDaily),
-      vaultWeekly: vaultStand(vaultWeekly),
+      konto,
+      gold,
+      gems,
+      vaultDaily,
+      vaultWeekly,
+      rechte,
+      fehlendeRechte,
+      charaktere,
     };
   } catch (e) {
     const text = String(e && e.message || '');
-    if (/401|abgelehnt/i.test(text)) {
+    if (ist401(text)) {
       return { ok: false, code: 'key', error: 'der API-Schluessel wurde abgelehnt' };
-    }
-    if (/403/.test(text)) {
-      return { ok: false, code: 'scope', error: 'dem API-Schluessel fehlen Rechte (account, wallet, progression)' };
     }
     return { ok: false, error: text || 'unbekannter Fehler' };
   }

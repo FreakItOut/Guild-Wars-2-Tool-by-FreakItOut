@@ -67,7 +67,10 @@ function holeSchriftGroesse() {
 function setzeSchriftGroesse(wert) {
   const f = Math.min(2, Math.max(0.7, Number(wert) || 1));
   try { localStorage.setItem(FONT_KEY, String(f)); } catch (e) { /* egal */ }
-  try { document.body.style.zoom = String(f); } catch (e) { logError('shortcuts.speichern', e); }
+  try {
+    if (typeof ansichtZoomAnwenden === 'function') ansichtZoomAnwenden();
+    else document.body.style.zoom = String(f);
+  } catch (e) { logError('shortcuts.speichern', e); }
 }
 
 function tabReihe() {
@@ -191,13 +194,17 @@ async function verarbeiteKuerzel(e) {
   const verhindern = e.verhindern || (() => {});
   // Waehrend der Sperre sind alle Kuerzel blockiert.
   if (typeof istGesperrt === 'function' && istGesperrt()) { verhindern(); return; }
+  const kbCfg = (typeof config !== 'undefined' && config) ? config.keybindings : undefined;
+  const kbPasst = (aktion, standard) => (typeof keybindingPasst === 'function')
+    ? keybindingPasst(kbCfg, aktion, e) : !!standard;
 
     // ---- Strg+K: Befehlspalette ----
     //
     // Wichtig: Die Palette hatte ihren eigenen Listener nur am
     // Hauptdokument. In einem Web-Reiter kam Strg+K nie an. Jetzt
     // laeuft es ueber denselben Weg wie die anderen Kuerzel.
-    if (e.ctrlKey && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k') {
+    const paletteStandard = e.ctrlKey && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k';
+    if (kbPasst('palette', paletteStandard)) {
       verhindern();
       if (typeof paletteOeffnen === 'function') paletteOeffnen();
       return;
@@ -251,7 +258,8 @@ async function verarbeiteKuerzel(e) {
     }
 
     // ---- Strg+S: Einstellungen speichern ----
-    if (e.ctrlKey && !e.altKey && (e.key === 's' || e.key === 'S')) {
+    const saveStandard = e.ctrlKey && !e.altKey && (e.key === 's' || e.key === 'S');
+    if (kbPasst('save', saveStandard)) {
       const modal = document.getElementById('settingsModal');
       if (modal && !modal.classList.contains('hidden')) {
         verhindern();
@@ -267,7 +275,11 @@ async function verarbeiteKuerzel(e) {
     // nicht sichtbar, passiert beim Klick auf Strg+F gar nichts - der
     // Nutzer wusste nicht, woher die Suche kam. Deshalb wird der
     // Reiter vorher eingeblendet.
-    if (e.ctrlKey && !e.altKey && (e.key === 'f' || e.key === 'F')) {
+    const findStandard = (function () {
+      if (e.ctrlKey && !e.altKey && (e.key === 'f' || e.key === 'F')) return true;
+      return false;
+    })();
+    if (kbPasst('find', findStandard)) {
       // Wichtig: nur, wenn der Eventtimer sichtbar ist. Sonst
       // wurde die Taste in 11 von 13 Reitern abgefangen - die
       // Seitensuche in Metabattle und Co. war tot.
@@ -291,7 +303,8 @@ async function verarbeiteKuerzel(e) {
     // Ohne das abzufangen laedt Chromium die App neu - die Eingabe im
     // Suchfeld und das Protokoll sind weg. Das ist keine Kleinigkeit:
     // es sieht aus, als wuerde das Tool abstuerzen.
-    if (e.key === 'F5' || (e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === 'r' || e.key === 'R'))) {
+    const reloadStandard = e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === 'r' || e.key === 'R');
+    if (e.key === 'F5' || kbPasst('reload', reloadStandard)) {
       verhindern();
       if (e.key === 'F5') { ladeEventtimer(true); return; }
       // Strg+R laedt den aktiven Web-Reiter neu. Vorher wurde es
@@ -321,7 +334,8 @@ async function verarbeiteKuerzel(e) {
     // Ohne das schliesst Strg+W das ganze Fenster. Die App laeuft
     // weiter (das Tray ist immer da) - der Nutzer glaubt, sie sei
     // abgestuerzt, waehrend GW2 weiterlaeuft.
-    if (e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === 'w' || e.key === 'W')) {
+    const closeStandard = e.ctrlKey && !e.altKey && !e.shiftKey && (e.key === 'w' || e.key === 'W');
+    if (kbPasst('close', closeStandard)) {
       const offen = document.querySelector('.modal:not(.hidden)');
       if (offen) {
         verhindern();

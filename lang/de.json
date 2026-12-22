@@ -670,7 +670,53 @@
     "loginAutoDetect": "Anmeldung automatisch per Bildvergleich erkennen",
     "loginAutoDetectHint": "Nutzt ein bei der Kalibrierung gespeichertes Muster; wenn die Erkennung unsicher ist, wird wie bisher die eingemessene Position verwendet. Einmal neu einmessen, damit ein Muster entsteht.",
     "blockTrackers": "Tracking- und Werbedienste in eingebetteten Webseiten blockieren (kann einzelne Seitenfunktionen einschränken)",
-    "blockTrackersHint": "Standardmäßig aktiv. Manche Seiten funktionieren dadurch eventuell nicht vollständig."
+    "blockTrackersHint": "Standardmäßig aktiv. Manche Seiten funktionieren dadurch eventuell nicht vollständig.",
+    "loginTest": "Erkennung testen",
+    "loginTestHint": "Dafür muss GW2 laufen und im Anmeldebildschirm stehen.",
+    "backupEncryptAuto": "Automatische Sicherungen mit Windows-Konto verschlüsseln (empfohlen)",
+    "backupEncryptAutoHint": "Nur auf demselben Windows-Konto lesbar. Die manuelle Passwort-Verschlüsselung bleibt für manuelle Sicherungen erhalten.",
+    "backupCloudHint": "Der Sicherungsordner liegt in einem Cloud-Ordner (OneDrive/Dropbox/…): Synchronisation kann Dateien sperren – Sicherung ggf. pausieren.",
+    "backupPreviewTitle": "Wiederherstellung bestätigen",
+    "backupPreviewHeading": "Wiederherstellungs-Vorschau",
+    "backupPreviewFiles": "Dateien: {count}",
+    "backupPreviewAccounts": "Betroffene Konten: {list}",
+    "backupPreviewConfig": "Geänderte Einstellungen: {list}",
+    "backupPreviewEncrypted": "Verschlüsselt: {value}",
+    "backupPreviewNone": "keine",
+    "backupPreviewYes": "ja",
+    "backupPreviewNo": "nein",
+    "backupPreviewOk": "Jetzt wiederherstellen",
+    "backupPreviewFailed": "Vorschau fehlgeschlagen: {error}",
+    "backupPreviewWrongPass": "Passwort ist falsch oder die Verschlüsselung konnte nicht geöffnet werden.",
+    "trackerAllowlist": "Tracker-Ausnahmen (Hostnamen, kommagetrennt)",
+    "trackerAllowlistHint": "Diese Hosts werden trotz Tracking-Schutz nicht blockiert (z. B. example.com, cdn.example.org).",
+    "trackerAllowlistInvalid": "Ungültige Hostnamen wurden ignoriert: {list}",
+    "trackerAllowlistPlaceholder": "example.com, cdn.example.org",
+    "webMemoryBudget": "Speicherbudget für Web-Reiter (MB, 0 = aus)",
+    "webMemoryBudgetHint": "0 = aus. 200–4000 MB; bei Überschreitung werden inaktive Reiter entladen.",
+    "webMemoryBudgetInvalid": "Bitte 0 oder einen Wert zwischen 200 und 4000 MB angeben.",
+    "uiScale": "Skalierung der Oberfläche",
+    "uiScaleHint": "90–130 %. Die eingebetteten Webseiten werden nicht mitskaliert.",
+    "highContrast": "Hoher Kontrast",
+    "highContrastHint": "Kräftige Rahmen und stärkere Kontraste für bessere Lesbarkeit.",
+    "autoLoginTitle": "Automatische Anmeldung",
+    "autoLoginEnabled": "Konto automatisch zur geplanten Zeit anmelden",
+    "autoLoginTime": "Uhrzeit (HH:MM)",
+    "autoLoginAccount": "Konto",
+    "autoLoginAccountActive": "Aktives Konto",
+    "autoLoginHint": "Startet das gewählte Konto täglich zur angegebenen Zeit automatisch.",
+    "autoLoginNext": "Nächste automatische Anmeldung: {time}",
+    "autoLoginOff": "Automatische Anmeldung ist aus.",
+    "keybindingsTitle": "Tastenkürzel",
+    "keybindingsHint": "In-App-Aktionen anpassen. Escape bricht die Aufnahme ab; Strg+Alt+1…9 bleiben fest.",
+    "keybindingChange": "Ändern",
+    "keybindingRecording": "Tastenkombination drücken …",
+    "keybindingReset": "Zurücksetzen",
+    "keybindingResetAll": "Alle zurücksetzen",
+    "keybindingConflict": "Kombination ist bereits vergeben für „{name}“.",
+    "keybindingInvalid": "Bitte eine Kombination mit Strg, Alt oder Shift und einer Taste verwenden.",
+    "keybindingSaved": "Tastenkürzel gespeichert.",
+    "keybindingFailed": "Tastenkürzel konnten nicht gespeichert werden: {error}"
   },
   "btn": {
     "back": "Zurück",
@@ -1019,7 +1065,8 @@
     "tooltipRunning": "Guild Wars 2 Tool by FreakItOut – laufend: {konten}",
     "tooltipNone": "Guild Wars 2 Tool by FreakItOut – kein Konto läuft",
     "tooltipLocked": "Guild Wars 2 Tool by FreakItOut – gesperrt",
-    "updateInstall": "Update installieren"
+    "updateInstall": "Update installieren",
+    "backupNow": "Sicherung jetzt"
   },
   "update": {
     "availableTitle": "Update verfügbar",
@@ -1117,7 +1164,14 @@
     "backupDays": "Letzte Sicherung: vor {days} Tagen · {count} Sicherungen",
     "backupNone": "Noch keine Sicherung angelegt – bitte in den Einstellungen eine Sicherung erstellen.",
     "backupDefekt": "Sicherung defekt: {name}",
-    "backupOld": "Letzte Sicherung ist {days} Tage alt – bitte eine neue Sicherung anlegen."
+    "backupOld": "Letzte Sicherung ist {days} Tage alt – bitte eine neue Sicherung anlegen.",
+    "missingRights": "API-Schlüssel benötigt weitere Rechte: {list}",
+    "characters": "Charaktere",
+    "characterWorld": "{name} · Stufe {level} · {world}",
+    "characterNoWorld": "{name} · Stufe {level}",
+    "moreCharacters": "+{count} weitere",
+    "vaultDone": "Vault erledigt",
+    "resetIn": "Reset in {h} h {m} min"
   },
   "palette": {
     "title": "Befehlspalette (Strg+K)",
@@ -1227,7 +1281,14 @@
     "installedOn": "Installiert",
     "latest": "Neueste",
     "error": "AddOn-Status konnte nicht geprüft werden.",
-    "noGw2": "Kein GW2-Pfad in den Einstellungen hinterlegt."
+    "noGw2": "Kein GW2-Pfad in den Einstellungen hinterlegt.",
+    "updateAction": "Aktualisieren",
+    "updateConfirm": "AddOn „{name}“ aktualisieren? Vor dem Austausch wird ein Backup angelegt; bei einem Fehler wird automatisch zurückgesetzt.",
+    "updating": "Update wird installiert …",
+    "updateDone": "„{name}“ wurde aktualisiert.",
+    "updateBackup": "Backup angelegt: {name}",
+    "updateRestart": "Bitte GW2 neu starten, damit das Update wirkt.",
+    "updateFailed": "Update fehlgeschlagen: {error}"
   },
   "discord": {
     "testText": "Testnachricht von Guild Wars 2 Tool by FreakItOut."
@@ -1248,7 +1309,10 @@
     "reloadTab": "{name} neu laden",
     "closeTab": "{name} schließen",
     "active": "aktiv",
-    "noTabs": "Keine Web-Reiter offen."
+    "noTabs": "Keine Web-Reiter offen.",
+    "crashed": "Abgestürzt",
+    "restore": "Wiederherstellen",
+    "restoreTab": "Abgestürzten Reiter {name} wiederherstellen"
   },
   "confirm": {
     "title": "Bestätigen",
@@ -1266,5 +1330,81 @@
     "noSafeStorage": "Die sichere Speicherung ist nicht verfügbar.",
     "gesperrt": "Die App ist gesperrt. Bitte zuerst entsperren.",
     "vaultError": "Der verschlüsselte Speicher konnte nicht geöffnet werden."
+  },
+  "loginTest": {
+    "loading": "Erkennung wird getestet …",
+    "hit": "Treffer: {score} % (Schwelle {schwelle} %)",
+    "uncertain": "Kein sicherer Treffer – eingemessene Position wird verwendet.",
+    "recalibrate": "Nach einem GW2-Update oder bei unsicherer Erkennung bitte neu einmessen.",
+    "noWindow": "GW2 läuft nicht oder das Fenster wurde nicht gefunden.",
+    "failed": "Test fehlgeschlagen: {error}"
+  },
+  "patch": {
+    "detected": "GW2-Patch erkannt: Version {version}",
+    "detectedNoVersion": "GW2-Patch erkannt",
+    "since": "seit {time}",
+    "backup": "Sicherung: {name}",
+    "addons": "Add-ons prüfen: {list}",
+    "notes": "Patch-Hinweise öffnen"
+  },
+  "diagAssistent": {
+    "start": "Diagnose-Assistent starten",
+    "problem": "Problem melden",
+    "running": "Diagnose wird geprüft …",
+    "summary": "{ok} ok, {warn} Hinweise, {fail} Fehler",
+    "item": "Prüfung: {id}",
+    "value": "Wert: {wert}",
+    "action": "Beheben",
+    "failed": "Diagnose-Assistent fehlgeschlagen: {error}",
+    "problemRunning": "Problembericht wird vorbereitet …",
+    "problemOpened": "„{titel}“: Problembericht geöffnet. Bitte die Diagnose-ZIP anhängen.",
+    "problemFailed": "Problembericht konnte nicht geöffnet werden: {error}",
+    "status": {
+      "ok": "OK",
+      "warn": "Hinweis",
+      "fail": "Fehler"
+    },
+    "aktion": {
+      "kalibrieren": "Kalibrierung öffnen",
+      "einstellungen": "Einstellungen öffnen",
+      "sicherung": "Sicherung öffnen",
+      "pfade": "Datenordner öffnen"
+    },
+    "id": {
+      "kalibrierung": "Kalibrierung der Anmeldung",
+      "config": "Konfiguration",
+      "sicherung": "Sicherungen",
+      "pfade": "Pfade und Datenordner",
+      "rechte": "API-Rechte",
+      "updates": "Updates",
+      "addons": "Add-ons",
+      "vault": "Verschlüsselter Speicher",
+      "speicher": "Speicherplatz"
+    }
+  },
+  "keybinding": {
+    "palette": "Befehlspalette",
+    "save": "Einstellungen speichern",
+    "find": "Eventliste durchsuchen",
+    "reload": "Aktiven Web-Reiter neu laden",
+    "close": "Offenen Dialog schließen"
+  },
+  "tour": {
+    "title": "Rundgang",
+    "step": "Schritt {i} von {n}",
+    "step1Title": "Konten & Start",
+    "step1Text": "Hier startest du deine GW2-Konten und siehst den Status.",
+    "step2Title": "Reiter & Webseiten",
+    "step2Text": "Über die Reiterleiste erreichst du Eventtimer, Webseiten und AddOns.",
+    "step3Title": "Tagesübersicht & Sicherung",
+    "step3Text": "In der Seitenleiste siehst du Aufgaben, API-Status und die letzte Sicherung.",
+    "step4Title": "Einstellungen & Befehlspalette",
+    "step4Text": "Strg+K öffnet die Befehlspalette; in den Einstellungen passt du alles an.",
+    "next": "Weiter",
+    "back": "Zurück",
+    "skip": "Überspringen",
+    "done": "Fertig",
+    "start": "Rundgang erneut starten",
+    "close": "Rundgang schließen"
   }
 }

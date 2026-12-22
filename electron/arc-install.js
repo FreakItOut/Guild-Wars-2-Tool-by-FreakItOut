@@ -129,4 +129,7 @@ async function installiereArcdps() {
   }
 }
 
-module.exports = { ladeDatei, sha256, installiereArcdps, ARCDPS_URL };
+module.exports = {
+  ladeDatei, sha256, installiereArcdps, ARCDPS_URL,
+  aktualisiereArcdps: (optionen) => require('./addons-update').aktualisiereArcdps(optionen),
+};

@@ -148,6 +148,169 @@ function webNavMuteUmschalten() {
   return stumm;
 }
 
+// ---- Zoom je Hostname und abgestuerzte Reiter ----
+let _webTabAbstuerze = {};
+let _webBudgetTimer = null;
+
+function webZoomSitesMapLaden() {
+  try {
+    const key = (typeof WEB_ZOOM_SITES_KEY === 'string') ? WEB_ZOOM_SITES_KEY : 'gw2-zoom-sites';
+    const text = localStorage.getItem(key) || '';
+    return (typeof webZoomSitesLesen === 'function') ? webZoomSitesLesen(text) : {};
+  } catch (e) { return {}; }
+}
+
+function webZoomSitesMapSpeichern(karte) {
+  try {
+    const key = (typeof WEB_ZOOM_SITES_KEY === 'string') ? WEB_ZOOM_SITES_KEY : 'gw2-zoom-sites';
+    const text = (typeof webZoomSitesText === 'function') ? webZoomSitesText(karte) : JSON.stringify(karte || {});
+    localStorage.setItem(key, text);
+  } catch (e) { logError('browsers.toolbar', e); }
+}
+
+// Wird von setzeZoom() gerufen: veraenderter Zoom gilt fuer den Host.
+function webZoomHostMerken(prefix, wert) {
+  const wv = document.getElementById(String(prefix || '') + 'Webview');
+  if (!wv) return;
+  let url = '';
+  try { url = webviewAktuelleUrl(wv); } catch (e) { /* egal */ }
+  if (!url || url === 'about:blank') {
+    try { url = (typeof webviewUrl === 'function') ? webviewUrl(wv) : ''; } catch (e) { /* egal */ }
+  }
+  const host = (typeof webZoomHost === 'function') ? webZoomHost(url) : '';
+  if (!host) return;
+  const neu = (typeof webZoomSitesSetzen === 'function')
+    ? webZoomSitesSetzen(webZoomSitesMapLaden(), host, Number(wert))
+    : webZoomSitesMapLaden();
+  webZoomSitesMapSpeichern(neu);
+}
+
+// Gespeicherten Host-Zoom auf einen Webview anwenden (nur wenn vorhanden).
+function webZoomHostAnwenden(wv) {
+  if (!wv) return;
+  let url = '';
+  try { url = webviewAktuelleUrl(wv); } catch (e) { /* egal */ }
+  if (!url || url === 'about:blank') {
+    try { url = (typeof webviewUrl === 'function') ? webviewUrl(wv) : ''; } catch (e) { /* egal */ }
+  }
+  const host = (typeof webZoomHost === 'function') ? webZoomHost(url) : '';
+  if (!host) return;
+  const karte = webZoomSitesMapLaden();
+  if (!Object.prototype.hasOwnProperty.call(karte, host)) return;
+  const z = karte[host];
+  try {
+    if (typeof wv.setZoomFactor === 'function') wv.setZoomFactor(z);
+    else wv.setAttribute('zoomfactor', String(z));
+    const prefix = String(wv.id || '').replace(/Webview$/, '');
+    if (prefix) localStorage.setItem('gw2-zoom-' + prefix, String(z));
+  } catch (e) { logError('browsers.toolbar', e); }
+}
+
+function webTabAbsturzMerken(prefix) {
+  const p = String(prefix || '');
+  if (!p) return;
+  _webTabAbstuerze = (typeof webAbsturzSetzen === 'function')
+    ? webAbsturzSetzen(_webTabAbstuerze, p, true) : Object.assign({}, _webTabAbstuerze, { [p]: true });
+  try {
+    const wv = document.getElementById(p + 'Webview');
+    if (wv && typeof webviewUrl === 'function' && typeof merkeWebviewUrlDauerhaft === 'function') {
+      const u = webviewUrl(wv);
+      if (u && u !== 'about:blank') merkeWebviewUrlDauerhaft(wv, u);
+    }
+  } catch (e) { /* egal */ }
+  webTabListeAktualisieren();
+}
+
+function webTabAbsturzBeheben(prefix) {
+  const p = String(prefix || '');
+  if (!p) return;
+  _webTabAbstuerze = (typeof webAbsturzSetzen === 'function')
+    ? webAbsturzSetzen(_webTabAbstuerze, p, false) : Object.assign({}, _webTabAbstuerze);
+  if (typeof webAbsturzSetzen !== 'function') delete _webTabAbstuerze[p];
+  webTabListeAktualisieren();
+}
+
+function webTabWiederherstellen(prefix) {
+  const p = String(prefix || '');
+  if (!p) return false;
+  const wv = document.getElementById(p + 'Webview');
+  if (!wv) return false;
+  const tab = ((typeof WEB_TABS !== 'undefined' && Array.isArray(WEB_TABS)) ? WEB_TABS : []).find(x => x.prefix === p);
+  _webTabAbstuerze = (typeof webAbsturzSetzen === 'function')
+    ? webAbsturzSetzen(_webTabAbstuerze, p, false) : Object.assign({}, _webTabAbstuerze);
+  if (typeof webAbsturzSetzen !== 'function') delete _webTabAbstuerze[p];
+  try {
+    const karte = wv.closest ? wv.closest('.farm-browser') : null;
+    const box = karte ? karte.querySelector('.web-crash') : null;
+    if (box) box.remove();
+  } catch (e) { /* egal */ }
+  let url = '';
+  try { url = (typeof webviewUrl === 'function') ? webviewUrl(wv) : ''; } catch (e) { /* egal */ }
+  if (!url || url === 'about:blank') url = (tab && typeof webNavStartUrl === 'function') ? webNavStartUrl(tab) : '';
+  try {
+    if (url && typeof loadWebview === 'function') loadWebview(wv, url);
+    else if (typeof wv.reload === 'function') wv.reload();
+  } catch (e) {
+    logError('browsers.toolbar', e);
+    return false;
+  }
+  webTabListeAktualisieren();
+  webNavAktualisieren();
+  return true;
+}
+
+// ---- Speicherbudget: inaktive Web-Reiter nach LRU entladen ----
+async function webBudgetPruefen() {
+  const cfg = (typeof config !== 'undefined' && config) ? config : {};
+  const budget = Number(cfg.webMemoryBudgetMb);
+  if (!Number.isFinite(budget) || budget <= 0) return [];
+  if (typeof window === 'undefined' || !window.api || typeof window.api.webSpeicher !== 'function') return [];
+  const aktiv = (typeof webNavAktivesWebview === 'function') ? webNavAktivesWebview() : null;
+  const alle = Array.from(document.querySelectorAll('webview')).filter(wv => {
+    if (!wv || !wv.dataset) return false;
+    const src = String(wv.getAttribute ? (wv.getAttribute('src') || '') : '');
+    return src && src !== 'about:blank';
+  });
+  const inaktive = alle.filter(wv => wv !== aktiv);
+  if (!inaktive.length) return [];
+  let r = null;
+  try { r = await window.api.webSpeicher(); } catch (e) { return []; }
+  if (!r || typeof r !== 'object' || !Number.isFinite(Number(r.gesamtMb))) return [];
+  if (Number(r.gesamtMb) <= budget) return [];
+  const apiReiter = Array.isArray(r.reiter) ? r.reiter : [];
+  const liste = alle.map(wv => {
+    const prefix = String(wv.id || '').replace(/Webview$/, '');
+    const treffer = apiReiter.find(x => x && (String(x.id) === String(wv.id) || String(x.id) === prefix || String(x.prefix || '') === prefix));
+    let mb = treffer && Number.isFinite(Number(treffer.mb)) ? Number(treffer.mb) : NaN;
+    if (!Number.isFinite(mb)) {
+      mb = alle.length ? (Number(r.gesamtMb) / alle.length) : 0;
+    }
+    const zuletzt = (typeof webviewZuletztBenutzt === 'function') ? webviewZuletztBenutzt(wv) : 0;
+    return { id: prefix || wv.id, mb, zuletztMs: zuletzt };
+  });
+  const aktivId = aktiv ? String(aktiv.id || '').replace(/Webview$/, '') : '';
+  const weg = (typeof webBudgetEntladeListe === 'function')
+    ? webBudgetEntladeListe(liste, budget, aktivId) : [];
+  const entladen = [];
+  for (const id of weg) {
+    const wv = document.getElementById(id + 'Webview') || document.getElementById(id);
+    if (!wv || wv === aktiv) continue;
+    try {
+      if (typeof entladeWebview === 'function') entladeWebview(wv);
+      entladen.push(id);
+    } catch (e) { /* still */ }
+  }
+  return entladen;
+}
+
+function starteWebBudgetUeberwachung() {
+  if (_webBudgetTimer) return;
+  _webBudgetTimer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    webBudgetPruefen();
+  }, 60000);
+}
+
 // ---- Schmale Navigationsleiste des aktiven Web-Reiters ----
 function webNavStartUrl(tab) {
   if (!tab) return '';
@@ -227,7 +390,7 @@ function webNavAktualisieren() {
     muteBtn.title = text;
   }
   // Beim Reaktivieren den gemerkten Zustand auf den Webview anwenden.
-  if (wv) wendeWebMuteAn(wv, tab.prefix);
+  if (wv) { wendeWebMuteAn(wv, tab.prefix); webZoomHostAnwenden(wv); }
   webTabZaehlerAktualisieren();
 }
 
@@ -250,15 +413,20 @@ function webTabListeAktualisieren() {
   }
   liste.innerHTML = eintraege.map(e => {
     const titel = t(e.titel);
-    return '<li class="web-tab-eintrag' + (e.aktiv ? ' web-tab-aktiv' : '') + '" data-web-tab="' + esc(e.prefix) + '">'
+    const abgestuerzt = (typeof webAbsturzIst === 'function') && webAbsturzIst(_webTabAbstuerze, e.prefix);
+    return '<li class="web-tab-eintrag' + (e.aktiv ? ' web-tab-aktiv' : '') + (abgestuerzt ? ' web-tab-abgestuerzt' : '') + '" data-web-tab="' + esc(e.prefix) + '">'
       + '<div class="web-tab-kopf"><span class="web-tab-name">' + esc(titel) + '</span>'
       + (e.aktiv ? '<span class="muted small web-tab-aktiv-mark">' + esc(t('webnav.active')) + '</span>' : '')
+      + (abgestuerzt ? '<span class="badge badge-warn web-tab-crashed">' + esc(t('webnav.crashed')) + '</span>' : '')
       + '</div>'
       + '<div class="web-tab-aktionen">'
       + '<button type="button" class="btn btn-sm" data-web-tab-action="activate" data-web-tab-prefix="' + esc(e.prefix) + '"'
       + ' aria-label="' + esc(t('webnav.activateTab').replace('{name}', titel)) + '">' + esc(t('webnav.activate')) + '</button>'
-      + '<button type="button" class="btn btn-sm" data-web-tab-action="reload" data-web-tab-prefix="' + esc(e.prefix) + '"'
-      + ' aria-label="' + esc(t('webnav.reloadTab').replace('{name}', titel)) + '">' + esc(t('webnav.reload')) + '</button>'
+      + (abgestuerzt
+        ? '<button type="button" class="btn btn-sm btn-primary" data-web-tab-action="restore" data-web-tab-prefix="' + esc(e.prefix) + '"'
+          + ' aria-label="' + esc(t('webnav.restoreTab').replace('{name}', titel)) + '">' + esc(t('webnav.restore')) + '</button>'
+        : '<button type="button" class="btn btn-sm" data-web-tab-action="reload" data-web-tab-prefix="' + esc(e.prefix) + '"'
+          + ' aria-label="' + esc(t('webnav.reloadTab').replace('{name}', titel)) + '">' + esc(t('webnav.reload')) + '</button>')
       + '<button type="button" class="btn btn-sm" data-web-tab-action="close" data-web-tab-prefix="' + esc(e.prefix) + '"'
       + ' aria-label="' + esc(t('webnav.closeTab').replace('{name}', titel)) + '">' + esc(t('webnav.close')) + '</button>'
       + '</div></li>';
@@ -442,6 +610,7 @@ function initWebNavigation() {
       const aktion = knopf.dataset.webTabAction;
       if (aktion === 'activate') webTabAktivieren(prefix);
       else if (aktion === 'reload') webTabNeuLaden(prefix);
+      else if (aktion === 'restore') webTabWiederherstellen(prefix);
       else if (aktion === 'close') webTabSchliessen(prefix);
     });
   }
@@ -465,4 +634,5 @@ function initWebNavigation() {
   }
   webTabListeAktualisieren();
   webNavAktualisieren();
+  starteWebBudgetUeberwachung();
 }

@@ -111,7 +111,7 @@ function normalisiereConfig(roh) {
   }
   // configVersion bleibt die aktuelle Fassung.
   if (defaults.configVersion) out.configVersion = defaults.configVersion;
-  const listenFelder = ['accounts', 'priceAlerts', 'ownSites', 'ownEvents', 'eventFavorites', 'argPresets'];
+  const listenFelder = ['accounts', 'priceAlerts', 'ownSites', 'ownEvents', 'eventFavorites', 'argPresets', 'trackerAllowlist'];
   for (const f of listenFelder) {
     if (Object.prototype.hasOwnProperty.call(out, f) && !Array.isArray(out[f])) {
       out[f] = Array.isArray(defaults[f]) ? kopiere(defaults[f]) : [];
@@ -134,6 +134,30 @@ function normalisiereConfig(roh) {
     const v = out.vault;
     out.vault = (v && typeof v === 'object' && !Array.isArray(v)) ? v : null;
   }
+  if (Array.isArray(out.trackerAllowlist)) {
+    out.trackerAllowlist = out.trackerAllowlist
+      .filter(x => typeof x === 'string' && x.trim())
+      .map(x => x.trim().toLowerCase())
+      .slice(0, 200);
+  }
+  if (!out.keybindings || typeof out.keybindings !== 'object' || Array.isArray(out.keybindings)) {
+    out.keybindings = {};
+  }
+  if (Object.prototype.hasOwnProperty.call(out, 'gw2PatchOpen')) {
+    const p = out.gw2PatchOpen;
+    out.gw2PatchOpen = (p && typeof p === 'object' && !Array.isArray(p)) ? p : null;
+  }
+  for (const f of ['autoLoginAccountId', 'autoLoginLastDate', 'gw2PatchSeenVersion', 'gw2PatchQuittiert']) {
+    if (typeof out[f] !== 'string') out[f] = String(defaults[f] !== undefined ? defaults[f] : '');
+  }
+  {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(out.autoLoginTime || '').trim());
+    const h = m ? Number(m[1]) : -1;
+    const mi = m ? Number(m[2]) : -1;
+    out.autoLoginTime = (h >= 0 && h <= 23 && mi >= 0 && mi <= 59)
+      ? String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0') : '00:05';
+  }
+  out.gw2PatchSeenMtime = Number(out.gw2PatchSeenMtime) > 0 ? Number(out.gw2PatchSeenMtime) : 0;
   return out;
 }
 

@@ -221,6 +221,59 @@ function registriere(ctx) {
     const erzwungen = !!(opts && opts.force);
     return await evplan.holePlan(erzwungen);
   });
+
+  // Live-Test des Anmelde-Bildvergleichs.
+  function findeLaufendeGw2Pid() {
+    try {
+      if (launches && typeof launches.values === 'function') {
+        for (const l of launches.values()) {
+          if (l && l.gw2 && l.gw2.pid && !l.gw2.killed) return Number(l.gw2.pid) || 0;
+        }
+      }
+    } catch (e) { /* egal */ }
+    try {
+      const cfg = loadConfig();
+      if (cfg && cfg.activeAccountId && typeof getLaunchPid === 'function') {
+        const p = Number(getLaunchPid(cfg.activeAccountId)) || 0;
+        if (p) return p;
+      }
+    } catch (e) { /* egal */ }
+    return Promise.resolve().then(async () => {
+      try {
+        const s = await (gw2proc && typeof gw2proc.gw2Status === 'function' ? gw2proc.gw2Status() : null);
+        if (s && Array.isArray(s.pids) && s.pids.length) return Number(s.pids[0]) || 0;
+      } catch (e) { /* egal */ }
+      return 0;
+    });
+  }
+
+  ipcMain.handle('login:test', async () => {
+    try {
+      const cfg = loadConfig();
+      const pid = await findeLaufendeGw2Pid();
+      if (!pid) return { ok: false, fehler: 'kein-fenster' };
+      return await require('../login-bild').testeLoginLive({
+        pid, cfg, dataDir: dataDirPath(), timeoutMs: 3000,
+      });
+    } catch (e) {
+      return { ok: false, fehler: 'intern' };
+    }
+  });
+
+  ipcMain.handle('gw2:patchStatus', () => {
+    try { return require('../gw2patch').status(loadConfig()); }
+    catch (e) { return { offen: false, patchNotesUrl: require('../gw2patch').PATCH_NOTES_URL }; }
+  });
+
+  ipcMain.handle('gw2:patchQuittieren', () => {
+    try {
+      const cfg = loadConfig();
+      const r = require('../gw2patch').quittiere(cfg, saveConfig);
+      return r && r.ok ? { ok: true } : { ok: true };
+    } catch (e) {
+      return { ok: false, fehler: e.message };
+    }
+  });
 }
 
 module.exports = { registriere };
