@@ -3,6 +3,94 @@
 > Older releases before 1.2.0 are summarized briefly. The detailed
 > German changelog is in [CHANGELOG.md](CHANGELOG.md).
 
+## 1.4.0 – 2026-12-22
+
+### Login
+- **Test detection**: In the settings, the image comparison detection can be
+  checked while GW2 is running at the login screen. The result shows the match
+  score and threshold and a preview with the found button marked; if there is
+  no confident match, the tool states that the calibrated position is used.
+- **Multiple login templates**: A separate template is stored per
+  monitor/DPI value and for windowed and fullscreen mode (at most 8, the
+  oldest is replaced). If detection is uncertain, the calibrated position
+  remains the fallback. Recalibrating creates or updates the matching
+  template.
+
+### GW2 patch detection
+- **Detect new game updates**: The tool detects from the GW2 EXE (modification
+  time and optionally file version) when GW2 has been updated. It creates a
+  one-time automatic backup including profiles and checks locally detected
+  add-ons for a hint.
+- **Notice**: A desktop notification and a dismissible banner in the main
+  window point to the update; the banner links to the patch notes
+  ([Game updates](https://wiki.guildwars2.com/wiki/Game_updates)).
+
+### Diagnostic assistant & report a problem
+- **Diagnostic assistant**: A quick check list for configuration, GW2 path,
+  Blish HUD, API key present, lock, backup folder (including cloud notice),
+  latest backup, login template, update state, free disk space and log
+  writability – each with status (OK, notice, error), value and a matching
+  action.
+- **Report a problem**: Opens a pre-filled, redacted GitHub issue (without
+  user paths or secrets) with the assistant summary and a note to attach the
+  diagnostics ZIP.
+
+### API dashboard
+- **Overview in the sidebar**: The tool checks API permissions and reports
+  missing scopes, shows the character list, a daily reset countdown
+  (00:00 UTC), the vault status (daily/weekly automatically) as well as gold
+  and gems.
+
+### Add-on updater
+- **Update ArcDPS and Blish HUD**: Updates come from official sources and are
+  checked by checksum before replacement. The existing file is backed up as
+  `.bak`; on failure the tool rolls back automatically. If an installer or
+  restart is required, the tool shows a matching notice.
+
+### Backups
+- **Automatic backups encrypted by default**: Automatic backups are stored
+  encrypted and bound to the Windows account (`.zip.wenc`, AES-256-GCM with
+  `safeStorage`). The option `backupEncryptAuto` can be disabled; manual
+  password-protected backups (`.zip.enc`) remain unchanged.
+- **Cloud notice and clear errors**: If the backup folder is inside a cloud
+  folder (OneDrive, Dropbox, …), a notice appears; locked files are reported
+  in plain language.
+- **Tray “Backup now”**: A backup can be started directly from the tray.
+- **Restore preview**: Before restoring, the tool shows files, affected
+  accounts and changed config keys.
+
+### Web tabs
+- **Zoom per site**: Zoom is remembered per site (`gw2-zoom-sites`).
+- **Tracker exceptions**: An allowlist (`trackerAllowlist`) excludes host
+  names from tracker blocking.
+- **Memory budget**: With `webMemoryBudgetMb`, inactive tabs are unloaded
+  automatically by LRU when the budget is exceeded.
+- **Crashed tabs**: Crashed tabs can be restored from the tab overview.
+
+### Usability & accessibility
+- **UI scaling 90–130 %** and a **high-contrast palette** in the settings.
+- **Shortcut editor**: In-app shortcuts (`keybindings`) can be customised,
+  reset and checked for conflicts; `Ctrl+Alt+1…9` remain fixed.
+- **Tour**: On first start a tour guides through the interface (`tourDone`);
+  it can be started again from the settings.
+
+### Daily automation
+- **Automatic login at a fixed local time**: Optionally the tool starts an
+  account daily at the configured time (`autoLoginEnabled`, `autoLoginTime`,
+  `autoLoginAccountId`) – only while the app is running and unlocked, and at
+  most once per day. The settings show the next run.
+
+### Checks & release
+- **Release self-test** `tools/verify-release.js`: after publishing, the
+  release workflow checks asset names, SHA256SUMS (against GitHub digest and
+  local hashes), attestations and the update logic.
+- **CI artifacts**: On failure, the build job uploads E2E and screenshot
+  artifacts.
+- **Windows matrix**: New `check-2022` job runs on Windows Server 2022;
+  branch protection requires `check`, `build` and `check-2022`.
+- **Electron 45.8.2**, **890 unit tests**, **38 interface tests**, E2E test and
+  screenshot comparison of the built EXE.
+
 ## 1.3.1 – 2026-12-21
 
 ### Login

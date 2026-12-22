@@ -129,7 +129,7 @@ async function screenshotLauf(cdp) {
         && !document.body.innerText.includes('Entwicklungsmodus'),
       karten, konten, version, bereit: document.readyState,
     };
-  })()`, 'Packaged-App 1.3.0 ohne Entwicklungsmodus', 45000);
+  })()`, `Packaged-App ${paketVersion} ohne Entwicklungsmodus`, 45000);
 
   await js(cdp, `(async () => {
     document.querySelector('.tab-btn[data-view="accounts"]').click();
@@ -168,6 +168,30 @@ async function screenshotLauf(cdp) {
       && !!document.querySelector('[data-i18n="set.lockVaultHint"]'),
   }))()`, 'Vault- und Sperrbereich');
   await aufnehmen(cdp, 'sicherheit.png');
+
+  // Diagnose-Assistent: ausfuehren und auf die Ergebnisliste warten, damit
+  // die Aufnahme Status, Werte und Aktionen zeigt.
+  await oeffneEinstellungen(cdp, 'Diagnose');
+  await warteBis(cdp, `(() => ({
+    ok: !!document.getElementById('btnDiagAssistent')
+      && !!document.getElementById('btnProblemMelden')
+      && !!document.getElementById('btnDiagBundle'),
+  }))()`, 'Diagnose-Bereich');
+  await js(cdp, `(() => {
+    document.getElementById('btnDiagAssistent').click();
+    return true;
+  })()`);
+  await warteBis(cdp, `(() => {
+    const liste = document.querySelectorAll('#diagAssistentErgebnis .diag-list li');
+    const text = document.getElementById('diagAssistentInfo')?.textContent || '';
+    return { ok: liste.length >= 5 && !text.includes('Wird'), anzahl: liste.length };
+  })()`, 'Diagnose-Assistent-Ergebnis');
+  await js(cdp, `(() => {
+    const karte = document.querySelector('#settingsModal .modal-card');
+    if (karte) karte.scrollTop = 0;
+    return true;
+  })()`);
+  await aufnehmen(cdp, 'diagnose.png');
 
   // Der Handelsbereich laedt die Preisalarmkarte asynchron (erst der
   // Ladehinweis, dann die Alarmzeilen). Feste Wartezeiten waren auf

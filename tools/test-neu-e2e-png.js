@@ -11,6 +11,7 @@ const {
   dekodierePng,
   vergleicheBilder,
 } = require('./png-vergleich');
+const { BILDER } = require('./erzeuge-screenshots-Hilfen');
 
 function chunk(typ, daten) {
   const puffer = Buffer.alloc(12 + daten.length);
@@ -134,5 +135,5 @@ test('die Vergleichs-CLI akzeptiert die Referenz gegen sich selbst', () => {
   ], { encoding: 'utf8' });
   assert.equal(lauf.status, 0, lauf.stderr + lauf.stdout);
   assert.match(lauf.stdout, /mean=0\.000\/255/);
-  assert.match(lauf.stdout, /6 PASS, 0 FAIL/);
+  assert.match(lauf.stdout, new RegExp(BILDER.length + ' PASS, 0 FAIL'));
 });

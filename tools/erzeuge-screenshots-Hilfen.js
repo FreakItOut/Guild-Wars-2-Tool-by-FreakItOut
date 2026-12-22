@@ -11,6 +11,7 @@ const BILDER = Object.freeze([
   'sicherheit.png',
   'preisalarme.png',
   'hell.png',
+  'diagnose.png',
 ]);
 
 const warten = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -153,6 +154,7 @@ function erzeugeDemoConfig() {
     backupMaxAgeDays: 30,
     backupMaxTotalMb: 500,
     backupWarnDays: 14,
+    backupEncryptAuto: true,
     updateChannel: 'stable',
     updateAutoDownload: true,
     updateDownloaded: null,
@@ -169,6 +171,12 @@ function erzeugeDemoConfig() {
     alertRearmPercent: 1,
     discordWebhook: '',
     discordNotify: false,
+    // Darstellung/Bedienung fuer reproduzierbare Aufnahmen: kein Rundgang,
+    // Standard-Skalierung und kein Hochkontrast, damit kein Overlay die
+    // Screenshots verdeckt.
+    tourDone: true,
+    highContrast: false,
+    uiScale: 100,
   };
 }
 

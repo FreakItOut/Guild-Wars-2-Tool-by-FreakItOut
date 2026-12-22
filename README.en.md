@@ -28,6 +28,10 @@ The interface is available in German and English.
 |---|---|---|
 | ![Backup settings with retention, integrity check and export](docs/screenshots/einstellungen.png) | ![Update settings with automatic background download](docs/screenshots/update.png) | ![Main window in light mode](docs/screenshots/hell.png) |
 
+| Diagnostic assistant |
+|---|
+| ![Info and diagnostics with diagnostic assistant, report a problem and collect report](docs/screenshots/diagnose.png) |
+
 ---
 
 ## Contents
@@ -91,6 +95,21 @@ The interface is available in German and English.
   the GW2 window and falls back to the calibrated position if a match is
   uncertain. Detection can be disabled. Calibrate once more to create the
   template before using it.
+- **Test detection and multiple templates**: In the settings, **Test
+  detection** checks detection while GW2 is running at the login screen,
+  shows the match score and threshold and a preview with the found button
+  marked. A separate template is stored per monitor/DPI value and for windowed
+  and fullscreen mode (at most 8, the oldest is replaced). Recalibrating
+  creates or updates the matching template.
+- **GW2 patch detection**: The tool detects from the GW2 EXE when GW2 has been
+  updated, creates a one-time automatic backup including profiles, checks
+  locally detected add-ons for a hint, and reports the update via a desktop
+  notification and a banner linking to the
+  [patch notes](https://wiki.guildwars2.com/wiki/Game_updates). The banner can
+  be dismissed.
+- **Automatic login at a scheduled time**: Optionally the tool starts a chosen
+  account daily at a fixed local time — only while the app is running and
+  unlocked, and at most once per day. The settings show the next run.
 - **Autostart and start minimized**: The tool can start automatically with
   Windows and open minimized.
 - **Global hotkeys**: `Ctrl+Alt+1` to `Ctrl+Alt+9` start accounts 1–9 even
@@ -147,6 +166,19 @@ On top of that:
   **overview of open tabs** lets you activate, reload or close them.
 - **Block tracking and advertising services**: Embedded web tabs block known
   tracker and ad domains; this protection can be disabled.
+- **Tracker exceptions**: Specific host names can be allowlisted from tracker
+  blocking if a site otherwise does not work fully.
+- **Zoom per site**: A web tab's zoom is remembered per site
+  (`gw2-zoom-sites`).
+- **Memory budget**: A configurable budget for web tabs (0 = off) unloads
+  inactive tabs automatically by LRU when memory is exceeded.
+- **Restore crashed tabs**: Crashed tabs can be restored from the tab
+  overview.
+- **Add-on updater**: ArcDPS and Blish HUD can be updated directly from the
+  app. Files come from the official sources and are checked by checksum before
+  replacement; the existing file is backed up as `.bak`, and on failure the
+  tool rolls back automatically. If an installer or restart is required, the
+  tool shows a notice.
 - **ArcDPS installation** directly from the app — only from the
   official HTTPS address, with confirmation, a backup of the old DLL
   and a SHA256 display.
@@ -170,6 +202,11 @@ On top of that:
 - **Event notifications**: Clicking an event or world boss notification opens
   the event tab.
 - **Reorder favorites** by drag and drop or with the up/down buttons.
+- **Daily overview** in the sidebar: vault, gold and the status of all accounts
+  at a glance, with a checkbox for "vault done".
+- **API dashboard**: The sidebar checks API permissions and reports missing
+  scopes, shows the character list, a daily reset countdown (00:00 UTC), the
+  vault status (daily/weekly automatically) as well as gold and gems.
 - **Reset times** (daily 00:00 UTC, weekly Monday 07:30 UTC) are
   included.
 - **Own reminders** can be created.
@@ -179,15 +216,25 @@ On top of that:
 ### Data and security
 
 - **Backup** of the config and accounts (ZIP, with a timestamp). Each
-  ZIP contains a manifest with checksums; backups with profiles can be
-  encrypted with a password. The backup also contains the `Local.dat` —
-  with it anyone can take over the account, so **don't share it**.
+  ZIP contains a manifest with checksums; manual backups with profiles can be
+  encrypted with a password (`.zip.enc`). Automatic backups are encrypted by
+  default and bound to the Windows account (`.zip.wenc`, AES-256-GCM with
+  `safeStorage`, option `backupEncryptAuto`). The backup folder can be chosen
+  freely, backups can be restored from any file and a single profile can be
+  restored without touching accounts. A **preview** before restoring shows
+  affected files, accounts and changed config keys. If the backup folder is
+  inside a cloud folder (OneDrive, Dropbox, …), a notice appears; locked files
+  are reported in plain language. The tray offers **Back up now**. The backup
+  also contains the `Local.dat` — with it anyone can take over the account, so
+  **don't share it**.
 - **Encrypted full export and import**: All data can be exported and
   imported with a password (AES-256-GCM, key via scrypt). Secrets protected
   by `safeStorage` are included.
 - **Automatic and daily backup**: A backup is created automatically before
   every update and every restore; there is also a daily backup. An
-  **integrity self-test** verifies the backup.
+  **integrity self-test** verifies the backup. Automatic backups are encrypted
+  with the Windows account by default (`.zip.wenc`); `backupEncryptAuto` turns
+  this off.
 - **Automatic backup retention**: Limit the count, maximum age and total
   size. Age and total-size rules delete automatic backups only, never
   manually created ones.
@@ -205,6 +252,13 @@ On top of that:
   settings, log and a **runtime profile** with startup timings, a process
   overview and recent renderer crashes. **Secrets are redacted in the log and
   diagnostic report.**
+- **Diagnostic assistant and report a problem**: The **diagnostic assistant**
+  quickly checks configuration, GW2 path, Blish HUD, API key present, lock,
+  backup folder (including cloud notice), latest backup, login template,
+  update state, free disk space and log writability — each with status (OK,
+  notice, error), value and a matching action. **Report a problem** opens a
+  pre-filled, redacted GitHub issue (without user paths or secrets) with the
+  assistant summary; attach the diagnostics ZIP as prompted.
 - **Update**: the check uses the GitHub releases. The portable version
   downloads the new EXE next to itself and swaps it on exit; the setup
   version runs the installer. Downloads are **resumable**, old update
@@ -232,14 +286,20 @@ On top of that:
   downloaded a new EXE: if you still see the old version, the old copy
   is still starting.
 - **Keyboard shortcuts** for accounts 1–9, web tabs 1–10, search,
-  reload, close dialog and font size (`Ctrl` + mouse wheel).
+  reload, close dialog and font size (`Ctrl` + mouse wheel). In-app shortcuts
+  can be customised in the settings (`keybindings`), reset and checked for
+  conflicts; `Ctrl+Alt+1…9` remain fixed.
 - **Tray menu**: show window, accounts, running accounts, eventtimer,
-  stop all accounts, notifications on/off, open data folder, quit. The
-  **tray tooltip** shows the running accounts; clicking a notification
-  brings the window to the front.
+  **back up now**, stop all accounts, notifications on/off, open data folder,
+  quit. The **tray tooltip** shows the running accounts; clicking a
+  notification brings the window to the front.
 - **Search field** in the settings.
+- **Look and feel**: **UI scaling 90–130 %** and a **high-contrast palette**
+  for stronger borders and contrast; the embedded websites are not scaled.
+- **Tour**: On first start a short tour guides through the interface
+  (`tourDone`); it can be started again from the settings.
 - **Accessibility**: aria labels, `aria-live`, **focus traps** in dialogs,
-  improved **contrast** and `prefers-reduced-motion`.
+  improved **contrast**, high-contrast palette and `prefers-reduced-motion`.
 - **Dark mode** for the embedded websites (default).
 - **Language**: German or English, including for the event names.
 
@@ -249,7 +309,7 @@ On top of that:
 
 ### Installation
 
-1. Download `Guild.Wars.2.Tool.by.FreakItOut.1.3.1.exe`.
+1. Download `Guild.Wars.2.Tool.by.FreakItOut.1.4.0.exe`.
 2. **Extract it somewhere** (e.g. `C:\Programs\GuildWars2Tool`).
 3. Double-click the EXE.
 
@@ -258,7 +318,7 @@ everything next to itself: `config.json`, the profiles, the logs and
 the backups. If you copy the folder to another computer, everything
 comes along.
 
-> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.3.1.exe` installs
+> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.4.0.exe` installs
 > the tool with an installer. That version can update itself.
 
 ### First steps
@@ -277,7 +337,10 @@ On first start the **setup wizard** opens:
    Only then does GW2 start with your account in future, without you
    having to enter anything each time.
 
-After that you can create and start accounts.
+On first start a short **tour** then guides you through the interface
+(accounts, tabs, daily overview, settings). It can be started again in the
+settings under **Info & diagnostics**. After that you can create and start
+accounts.
 
 ---
 
@@ -446,66 +509,99 @@ having to enter anything each time.
 
 Via the gear icon at the top right.
 
-### Window
+### Window & appearance
 
 - **Set window title to the account name** — the title then contains
   the account name, so you can tell several instances apart.
-- **Placement type** — *off*, *fullscreen* or *windowed*.
+- **Placement type** — *fill monitor* or *maximise only*.
 - **Monitor** — which monitor GW2 appears on.
-- **Bring to foreground** — helpful when calibrating.
+- **UI scaling** — 90, 100, 110, 120 or 130 %; embedded websites are not
+  scaled.
+- **Colours** — accent, background, presets (*Hawk red*, *Deep red*,
+  *Ember red*) and *default colours*.
+- **Render embedded websites in dark mode**.
+- **High contrast** for stronger borders and contrast.
 - **Popup mode** — how popups and foreign pages are handled.
+
+### Start & system
+
+- **Restart automatically after a crash** (max. 2 attempts).
+- **Start automatically with Windows**, **start minimised in the tray**.
+- **Global hotkeys** (`Ctrl+Alt+1`–`9`) on/off.
+- **Automatic login**: start an account at the scheduled local time, choose
+  time and account; the next scheduled run is shown. Login happens at most
+  once per day and only while the app is running and unlocked.
+
+### Keyboard shortcuts
+
+- Customise in-app shortcuts (command palette, save, event search, reload,
+  close dialog), reset them and check for conflicts. `Escape` cancels
+  recording; `Ctrl+Alt+1…9` remain fixed.
+
+### Blish HUD
+
+- **Program file** and **start delay**, **start automatically**, **check
+  Blish status**, **reset Blish profile**.
 
 ### Notifications
 
-- Desktop notifications on/off.
-- Sound on/off.
-- **Quiet hours** with a time window.
 - **World boss warning** with advance notice.
+- **Quiet hours** with a time window (may span midnight).
+- **Usage heatmap** — how many days it should show.
+- Desktop notifications on/off, sound on/off, **retry login once on failure**.
 
-### Discord & messages
+### Websites
 
-- Discord webhook address.
-- Quiet hours for Discord.
+- **Website popups** — block or show in a tab.
+- **Own websites** are managed in the “Own websites” tab.
+- **Loaded websites at once**, **unload after** X minutes.
+- **Memory budget for web tabs** (MB, 0 = off; 200–4000 MB) — inactive tabs
+  are unloaded by LRU when exceeded.
+- **Tracker exceptions** (allowlist, comma-separated host names).
+- **Restore web tabs after restart**, **block tracking and advertising
+  services**, **clear website cache**.
 
 ### Data & storage
 
-- **API key** (global) — for websites that need a key.
-- **Launch arguments** globally, plus **presets** to name and reload.
-- **Login delay** globally (at least 5 seconds).
-- **Blish delay** — the wait time before Blish HUD starts.
-- **Login auto-detection** — finds the login button by image comparison, with
-  the calibrated position as fallback.
-- **Block tracking and advertising services** — can be disabled for embedded
-  web tabs.
-- **Tab behaviour** — how many web tabs stay open, whether pages are
-  kept in the foreground, whether a page is reloaded on return.
-- **Usage heatmap** — how many days it should show.
+- **Profile archive**, **active `Local.dat`**, **log file**, **installed GW2
+  version**, **open data folder**, disk space.
+- The global **API key**, **launch arguments** with **presets** and the
+  **login delay** live in the **Guild Wars 2** section; **Blish delay** is
+  under **Blish HUD**.
 
 ### Backup, recycle bin & log
 
 - **Create backup** and **list backups**.
-- **Restore backup**.
+- **Encrypt automatic backups with the Windows account** (default,
+  `.zip.wenc`; option `backupEncryptAuto`). Manual password-protected backups
+  (`.zip.enc`) remain unchanged; the password is asked for on restore.
+- **Restore preview** before restoring: files, affected accounts and changed
+  config keys.
 - **Automatic backup** before update and restore, **daily backup** and
-  **integrity self-test**.
+  **integrity self-test** (*Check backups*).
 - **Retention** for automatic backups by count, age and total size; the age
   and total-size rules do not apply to manual backups.
-- **Export the backup list**. The daily overview shows the latest backup
-  status, and the tool checks the newest backup at startup.
-- **Empty recycle bin**.
-- Open the **log** — all the tool's messages land there. The file is
-  deleted automatically after 30 days.
-- View and clear the **error log** (renderer errors).
+- **Cloud notice** when the backup folder is in OneDrive/Dropbox/…; locked
+  files are reported in plain language.
+- **Export the backup list**, encrypted **full export/import**. The daily
+  overview shows the latest backup status, and the tool checks the newest
+  backup at startup.
+- **Recycle bin**, **log**, **error log**, CSV exports and settings transfer
+  (without accounts and API keys).
 
 ### Export
 
 - Export and re-import the settings as JSON.
 - Export and import accounts as JSON.
+- Export playtime and accounts as CSV (Excel).
 
 > For the settings, **accounts and API keys are not exported**. For
 > accounts, passwords and API keys are not included.
 
 ### Info & diagnostics
 
+- **Diagnostic assistant** and **Report a problem** (pre-filled, redacted
+  GitHub issue; attach the diagnostics ZIP), **start the tour again**.
 - System information, memory sizes, paths.
 - The most recent errors.
 - A **diagnostic report** to send in — with versions, paths, memory
@@ -513,6 +609,7 @@ Via the gear icon at the top right.
 - A **collect report (ZIP)**: the same report plus environment,
   settings without accounts or secrets, log, backup list and a **runtime
   profile** (startup timings, processes, recent renderer crashes).
+- **Delete all data** after two confirmations.
 
 ### Updates
 
@@ -532,7 +629,11 @@ an update.
 
 ## Keyboard shortcuts
 
-These shortcuts work throughout the app.
+These shortcuts work throughout the app. The **in-app shortcuts** (command
+palette, save settings, search event list, reload web tab, close dialog) can
+be customised in the settings under **Keyboard shortcuts**, reset and checked
+for conflicts. The **global hotkeys** (`Ctrl+Alt+1`–`9`) remain unchanged and
+can be disabled in the settings; `Ctrl+Alt+1`–`9` cannot be reassigned.
 
 | Shortcut | Action |
 |---|---|
@@ -589,7 +690,7 @@ completely self-contained.
 | `config.json` | Settings, accounts, playtime history |
 | `config.json.bak` | Automatic backup of the config (fallback) |
 | `Local - <Name>.dat` | The account profiles |
-| `sicherung/` | The ZIP backups |
+| `sicherung/` | The ZIP / `.zip.enc` / `.zip.wenc` backups |
 | `automationsprotokoll-YYYY-MM-DD.txt` | The log (30 days) |
 | `rendererfehler.log` | The renderer errors |
 | `eventplan.json` | The event schedule |
@@ -618,9 +719,19 @@ every restore and keeps a **daily backup**. An **integrity self-test**
 verifies the backup. The newest backup is checked at startup, and the daily
 overview warns if it is old, missing or damaged.
 
+Automatic backups are stored **encrypted and bound to the Windows account**
+by default (`.zip.wenc`, AES-256-GCM with `safeStorage`, option
+`backupEncryptAuto`). This can be disabled in the settings; manual
+password-protected backups (`.zip.enc`) remain unaffected.
+
 Automatic backups can be retained by count, age and total size. The age and
 total-size rules delete **automatic backups only**, not manually created
 ones. The backup list can be exported.
+
+If the backup folder is inside a **cloud folder** (OneDrive, Dropbox, …), the
+tool shows a notice because synchronisation can lock files. Locked files are
+reported with a clear error message. **Tray → Back up now** starts a backup
+directly.
 
 ### Manual
 
@@ -644,7 +755,8 @@ import. It does **not** import somebody else's master password or lock.
 **Restore backup** — the config and the accounts are reset to the
 state of the backup. The playtime history is not lost in the process.
 Restoring is only allowed while GW2 is closed; a running session would
-overwrite the profile on exit.
+overwrite the profile on exit. Before restoring, a **preview** shows the
+affected files, accounts and changed config keys.
 
 ### Recycle bin
 
@@ -697,9 +809,14 @@ You can view both directly in the settings.
 
 ### Something went wrong — how do I report it?
 
-1. **Info & diagnostics → Diagnostic report** — generate it.
-2. Send the file along. It contains versions, paths, memory sizes and
-   the latest errors, but **no account data**.
+1. **Settings → Info & diagnostics → Diagnostic assistant** — checks
+   configuration, paths, Blish HUD, API key, lock, backups, login template,
+   update state and disk space and shows what to do.
+2. **Report a problem** opens a pre-filled, redacted GitHub issue (without
+   user paths or secrets). Create the **diagnostics ZIP** via *Collect report
+   (ZIP)* and attach it.
+3. Alternatively, **copy or save the diagnostic report** — versions, paths,
+   memory sizes and the latest errors, but **no account data**.
 
 ---
 
@@ -777,17 +894,20 @@ and does not hang.
 
 ### CI and quality checks
 
-- **Prüfen** (`.github/workflows/check.yml`): type check, language files,
-  lint, unit tests, test coverage and UI tests; in the build job the
-  package is built, checked with `check:paket` and then the built EXE from
-  `dist/win-unpacked/` is started as a smoke test via `npm run test:built`
-  for 15 seconds (`ELECTRON_DISABLE_SECURITY_WARNINGS=1`, with a timeout
-  and clean process-tree termination).
+- **CI and Windows matrix**: `.github/workflows/check.yml` runs with Node 22
+  and Electron 45 on `windows-latest`. Besides `check` (type check, language
+  files, lint, unit tests, test coverage, UI tests) and `build` (package,
+  `check:paket`, smoke test, E2E, screenshot comparison) there is
+  **`check-2022`** on `windows-2022` running the same checks as `check`.
+  Branch protection for `main` requires `check`, `build` and `check-2022`.
 - **E2E and screenshot comparison**: `tools/e2e-built.js` checks startup,
   lock/vault, backup/self-test, settings, web navigation and screenshot
-  generation in the packaged build. `tools/vergleiche-screenshots.js` then
+  generation in the packaged build; `--artefakte <folder>` stores screenshots,
+  JSON result and console excerpt. `tools/vergleiche-screenshots.js` then
   creates new screenshots in a temp folder and compares colour differences
-  and changed pixel ratios with the references.
+  and changed pixel ratios with the references (`--artefakte` stores PNGs and
+  log). If the build job fails, CI uploads `ci-artefakte/` as an artifact
+  (7 days).
 - **Dependabot** (`.github/dependabot.yml`): updates npm packages and
   GitHub Actions weekly on Mondays, grouped by `electron`,
   `electron-builder`, `typescript` and `actions`, commit prefix
@@ -802,8 +922,12 @@ and does not hang.
 ### Release artifact provenance
 
 After building, the release workflow creates GitHub build-provenance
-attestations for `dist/*.exe`, `dist/*.zip` and `dist/*.blockmap`. You can
-verify that an artifact came from this repository's release workflow:
+attestations for `dist/*.exe`, `dist/*.zip` and `dist/*.blockmap`. After
+publishing, the **release self-test** `tools/verify-release.js` checks the
+release's asset names, `SHA256SUMS.txt` against GitHub digests and local
+hashes, the attestations (`gh attestation verify`) and the update logic with
+the real release assets. You can verify that an artifact came from this
+repository's release workflow:
 
 ```bash
 gh attestation verify "<file>" --repo FreakItOut/Guild-Wars-2-Tool-by-FreakItOut
@@ -890,4 +1014,4 @@ in [LICENSE](LICENSE). Notices for included third-party components are in
 
 ---
 
-*Version 1.3.1*
+*Version 1.4.0*

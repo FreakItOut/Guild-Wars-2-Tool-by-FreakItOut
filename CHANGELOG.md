@@ -1,5 +1,100 @@
 # Changelog
 
+## 1.4.0 – 2026-12-22
+
+### Anmeldung
+- **„Erkennung testen“**: In den Einstellungen lässt sich die
+  Bildvergleich-Erkennung bei laufendem GW2 im Anmeldebildschirm prüfen. Das
+  Ergebnis nennt Treffer-Score und Schwelle und zeigt eine Vorschau mit
+  Markierung des gefundenen Knopfs; bei keinem sicheren Treffer wird
+  angezeigt, dass die eingemessene Position verwendet wird.
+- **Mehrere Login-Muster**: Für jeden Monitor/DPI-Wert und getrennt nach
+  Fenster- und Vollbildmodus entsteht ein eigenes Muster (höchstens 8, das
+  älteste wird ersetzt). Ist die Erkennung unsicher, dient wie bisher die
+  eingemessene Position als Rückfall. Ein erneutes Einmessen erzeugt oder
+  aktualisiert das passende Muster.
+
+### GW2-Patch-Erkennung
+- **Neues Spiel-Update erkennen**: Das Tool erkennt an der GW2-EXE
+  (Änderungszeit und optional Dateiversion), wenn GW2 aktualisiert wurde.
+  Dabei entsteht einmalig eine automatische Sicherung mit Profilen, und
+  lokal erkannte AddOns werden als Hinweis geprüft.
+- **Hinweis**: Eine Desktop-Meldung und ein quittierbares Banner im
+  Hauptfenster weisen auf das Update hin; das Banner enthält einen Link auf
+  die Patch-Hinweise
+  ([Game updates](https://wiki.guildwars2.com/wiki/Game_updates)).
+
+### Diagnose-Assistent & Problem melden
+- **Diagnose-Assistent**: Schnelle Prüfliste für Konfiguration, GW2-Pfad,
+  Blish HUD, vorhandenen API-Schlüssel, Schloss, Sicherungsordner (inklusive
+  Cloud-Hinweis), letzte Sicherung, Login-Muster, Update-Stand, Speicherplatz
+  und Protokollierbarkeit – jeweils mit Status (OK, Hinweis, Fehler), Wert und
+  passender Aktion.
+- **Problem melden**: Öffnet ein vorausgefülltes, redigiertes GitHub-Issue
+  (ohne Benutzerpfade und Geheimnisse) mit der Zusammenfassung des
+  Assistenten und dem Hinweis, die Diagnose-ZIP anzuhängen.
+
+### API-Dashboard
+- **Übersicht in der Seitenleiste**: Das Tool prüft die API-Rechte und meldet
+  fehlende Scopes, zeigt die Charakterliste, einen Tages-Reset-Countdown
+  (00:00 UTC), den Vault-Status (täglich/wöchentlich automatisch) sowie Gold
+  und Gems.
+
+### AddOn-Updater
+- **ArcDPS und Blish HUD aktualisieren**: Updates kommen aus den offiziellen
+  Quellen und werden vor dem Austausch per Prüfsumme geprüft. Die vorhandene
+  Datei wird als `.bak` gesichert; schlägt etwas fehl, wird automatisch
+  zurückgerollt. Bei Installer- oder Neustartbedarf zeigt das Tool einen
+  entsprechenden Hinweis.
+
+### Sicherungen
+- **Automatische Sicherungen standardmäßig verschlüsselt**: Automatische
+  Sicherungen werden Windows-gebunden verschlüsselt abgelegt (`.zip.wenc`,
+  AES-256-GCM mit `safeStorage`). Die Option `backupEncryptAuto` lässt sich
+  abschalten; manuelle Sicherungen mit Passwort (`.zip.enc`) bleiben
+  unverändert.
+- **Cloud-Hinweis und klare Fehlermeldungen**: Liegt der Sicherungsordner in
+  einem Cloud-Ordner (OneDrive, Dropbox, …), erscheint ein Hinweis; gesperrte
+  Dateien werden verständlich gemeldet.
+- **Tray „Sicherung jetzt“**: Eine Sicherung lässt sich direkt aus dem Tray
+  starten.
+- **Wiederherstellungs-Vorschau**: Vor dem Wiederherstellen zeigt das Tool
+  Dateien, betroffene Konten und geänderte Config-Schlüssel an.
+
+### Web-Reiter
+- **Zoom pro Seite**: Der Zoom wird je Seite gemerkt (`gw2-zoom-sites`).
+- **Tracker-Ausnahmen**: Eine Allowlist (`trackerAllowlist`) nimmt Hostnamen
+  vom Tracking-Schutz aus.
+- **Speicherbudget**: Mit `webMemoryBudgetMb` werden inaktive Reiter bei
+  Überschreitung automatisch nach LRU entladen.
+- **Abgestürzte Reiter**: Abgestürzte Reiter lassen sich in der
+  Reiter-Übersicht wiederherstellen.
+
+### Bedienung & Barrierefreiheit
+- **UI-Skalierung 90–130 %** und **Hochkontrast-Palette** in den
+  Einstellungen.
+- **Shortcut-Editor**: In-App-Kürzel (`keybindings`) lassen sich anpassen,
+  zurücksetzen und auf Konflikte prüfen; `Strg+Alt+1…9` bleiben fest.
+- **Rundgang**: Beim ersten Start führt ein Rundgang durch die Oberfläche
+  (`tourDone`); er lässt sich in den Einstellungen erneut starten.
+
+### Tagesautomation
+- **Automatische Anmeldung zu fester lokaler Zeit**: Optional startet das Tool
+  täglich zur eingestellten Zeit (`autoLoginEnabled`, `autoLoginTime`,
+  `autoLoginAccountId`) ein Konto – nur bei laufender, entsperrter App und
+  höchstens einmal pro Tag. Die Einstellungen zeigen den nächsten Lauf an.
+
+### Prüfungen & Release
+- **Release-Selbsttest** `tools/verify-release.js`: prüft im Release-Workflow
+  nach dem Veröffentlichen Asset-Namen, SHA256SUMS (gegen GitHub-digest und
+  lokale Hashes), Attestierungen und die Update-Logik.
+- **CI-Artefakte**: Bei einem Fehlschlag lädt der Build-Job E2E- und
+  Screenshot-Artefakte hoch.
+- **Windows-Matrix**: Neuer Job `check-2022` prüft auf Windows Server 2022;
+  der Branch-Schutz verlangt `check`, `build` und `check-2022`.
+- **Electron 45.8.2**, **890 Unit-Tests**, **38 Oberflächentests**, E2E-Test
+  und Screenshot-Vergleich der gebauten EXE.
+
 ## 1.3.1 – 2026-12-21
 
 ### Anmeldung

@@ -28,6 +28,10 @@ Die Oberfläche ist auf Deutsch und Englisch verfügbar.
 |---|---|---|
 | ![Sicherungseinstellungen mit Aufbewahrung, Integritätsprüfung und Export](docs/screenshots/einstellungen.png) | ![Update-Einstellungen mit automatischem Hintergrund-Download](docs/screenshots/update.png) | ![Hauptfenster im hellen Modus](docs/screenshots/hell.png) |
 
+| Diagnose-Assistent |
+|---|
+| ![Info und Diagnose mit Diagnose-Assistent, Problem melden und Sammelbericht](docs/screenshots/diagnose.png) |
+
 ---
 
 ## Inhalt
@@ -94,6 +98,23 @@ Die Oberfläche ist auf Deutsch und Englisch verfügbar.
   Muster im GW2-Fenster; bei einem unsicheren Fund dient die eingemessene
   Position als Rückfall. Die Erkennung lässt sich abschalten. Um sie zu
   nutzen, musst du einmal erneut einmessen, damit das Muster gespeichert wird.
+- **Erkennung testen und mehrere Muster**: In den Einstellungen prüft
+  **„Erkennung testen“** die Erkennung bei laufendem GW2 im Anmeldebildschirm,
+  zeigt Treffer-Score und Schwelle und eine Vorschau mit Markierung des
+  gefundenen Knopfs. Pro Monitor/DPI-Wert und getrennt nach Fenster- und
+  Vollbildmodus wird ein eigenes Muster gespeichert (höchstens 8, das älteste
+  wird ersetzt). Ein erneutes Einmessen erzeugt oder aktualisiert das passende
+  Muster.
+- **GW2-Patch-Erkennung**: Das Tool erkennt an der GW2-EXE, wenn GW2
+  aktualisiert wurde, legt einmalig eine automatische Sicherung mit Profilen
+  an, prüft lokal erkannte AddOns auf einen Hinweis und meldet das Update per
+  Desktop-Meldung und Banner mit Link auf die
+  [Patch-Hinweise](https://wiki.guildwars2.com/wiki/Game_updates). Das Banner
+  lässt sich quittieren.
+- **Automatische Anmeldung zur geplanten Zeit**: Optional startet das Tool
+  täglich zu einer festen lokalen Uhrzeit ein gewähltes Konto – nur bei
+  laufender, entsperrter App und höchstens einmal pro Tag. Die Einstellungen
+  zeigen den nächsten Lauf an.
 - **Autostart und minimiert starten**: Das Tool lässt sich beim
   Windows-Start automatisch starten und dabei minimiert öffnen.
 - **Globale Hotkeys**: `Strg+Alt+1` bis `Strg+Alt+9` starten die Konten
@@ -152,6 +173,20 @@ Dazu:
   ermöglicht Aktivieren, Neu laden und Schließen.
 - **Tracker- und Werbedienste blockieren**: Eingebettete Web-Reiter blockieren
   bekannte Tracker- und Ad-Domains; der Schutz lässt sich abschalten.
+- **Tracker-Ausnahmen**: Bestimmte Hostnamen lassen sich als Allowlist vom
+  Tracking-Schutz ausnehmen, wenn eine Seite sonst nicht vollständig
+  funktioniert.
+- **Zoom pro Seite**: Der Zoom eines Web-Reiters wird pro Seite gemerkt
+  (`gw2-zoom-sites`).
+- **Speicherbudget**: Ein einstellbares Budget für Web-Reiter (0 = aus) entlädt
+  inaktive Reiter automatisch nach LRU, wenn der Speicher überschritten wird.
+- **Abgestürzte Reiter wiederherstellen**: In der Reiter-Übersicht lassen sich
+  abgestürzte Reiter gezielt wiederherstellen.
+- **AddOn-Updater**: ArcDPS und Blish HUD lassen sich direkt aus der App
+  aktualisieren. Die Dateien kommen aus den offiziellen Quellen und werden vor
+  dem Austausch per Prüfsumme geprüft; die vorhandene Datei wird als `.bak`
+  gesichert, bei einem Fehler wird automatisch zurückgerollt. Bei einem
+  Installer oder nötigem Neustart zeigt das Tool einen Hinweis.
 - **ArcDPS-Installation** direkt aus der App — nur von der offiziellen
   HTTPS-Adresse, mit Bestätigung, Backup der alten DLL und SHA256-Anzeige.
 - **Farming-Webseiten** lassen sich konfigurieren: wie viele Reiter
@@ -179,6 +214,9 @@ Dazu:
   werden farbig markiert.
 - **Tagesübersicht** in der Seitenleiste: Vault, Gold und Status aller
   Konten auf einen Blick, mit Häkchen für „Vault erledigt".
+- **API-Dashboard**: Die Seitenleiste prüft die API-Rechte und meldet fehlende
+  Scopes, zeigt die Charakterliste, einen Tages-Reset-Countdown (00:00 UTC),
+  den Vault-Status (täglich/wöchentlich automatisch) sowie Gold und Gems.
 - **Sitzungslimit pro Konto**: nach X Minuten wird GW2 freundlich
   beendet und das Profil gesichert.
 - **Profil exportieren/importieren** direkt im Konto-Dialog.
@@ -191,11 +229,17 @@ Dazu:
 ### Daten und Sicherheit
 
 - **Sicherung** der Config und der Konten (ZIP, mit Zeitstempel).
-  Jede ZIP trägt ein Manifest mit Prüfsummen; Sicherungen mit Profilen
-  lassen sich zusätzlich mit einem Passwort verschlüsseln (`.zip.enc`).
-  Der Sicherungsordner ist frei wählbar, Sicherungen lassen sich aus
-  einer beliebigen Datei zurückspielen, und ein einzelnes Profil lässt
-  sich wiederherstellen, ohne die Konten anzufassen.
+  Jede ZIP trägt ein Manifest mit Prüfsummen; manuelle Sicherungen mit
+  Profilen lassen sich zusätzlich mit einem Passwort verschlüsseln
+  (`.zip.enc`). Automatische Sicherungen werden standardmäßig Windows-gebunden
+  verschlüsselt abgelegt (`.zip.wenc`, AES-256-GCM mit `safeStorage`, Option
+  `backupEncryptAuto`). Der Sicherungsordner ist frei wählbar, Sicherungen
+  lassen sich aus einer beliebigen Datei zurückspielen, und ein einzelnes
+  Profil lässt sich wiederherstellen, ohne die Konten anzufassen.
+  Vor dem Wiederherstellen zeigt eine **Vorschau** die betroffenen Dateien,
+  Konten und geänderten Config-Schlüssel. Liegt der Sicherungsordner in einem
+  Cloud-Ordner (OneDrive, Dropbox, …), erscheint ein Hinweis; gesperrte
+  Dateien werden klar gemeldet. Im Tray gibt es **„Sicherung jetzt“**.
   Die Sicherung enthält die `Local.dat` — damit kann jeder das
   Konto übernehmen, also **nicht weitergeben**.
 - **Verschlüsselter Komplett-Export und -Import**: Alle Daten lassen sich
@@ -205,6 +249,8 @@ Dazu:
 - **Automatische und tägliche Sicherung**: Vor jedem Update und vor jeder
   Wiederherstellung wird automatisch gesichert; zusätzlich gibt es eine
   tägliche Sicherung. Ein **Integritäts-Selbsttest** prüft die Sicherung.
+  Automatische Sicherungen sind standardmäßig mit dem Windows-Konto
+  verschlüsselt (`.zip.wenc`); die Option `backupEncryptAuto` schaltet das ab.
 - **Aufbewahrung automatischer Sicherungen**: Anzahl, maximales Alter und
   Gesamtgröße lassen sich begrenzen. Die Regeln nach Alter und Gesamtgröße
   löschen nur automatische Sicherungen, niemals manuell angelegte.
@@ -225,6 +271,14 @@ Dazu:
   Datei. **Geheimnisse werden in Protokoll und Diagnosebericht redigiert.**
   **Alle Daten löschen** entfernt Config, Konten, Profile, Sicherungen
   und Caches nach zwei Rückfragen.
+- **Diagnose-Assistent und Problem melden**: Der **Diagnose-Assistent** prüft
+  in einer schnellen Liste Konfiguration, GW2-Pfad, Blish HUD, vorhandenen
+  API-Schlüssel, Schloss, Sicherungsordner (inklusive Cloud-Hinweis), letzte
+  Sicherung, Login-Muster, Update-Stand, Speicherplatz und Protokollierbarkeit
+  – jeweils mit Status (OK, Hinweis, Fehler), Wert und passender Aktion.
+  **„Problem melden“** öffnet ein vorausgefülltes, redigiertes GitHub-Issue
+  (ohne Benutzerpfade und Geheimnisse) mit der Zusammenfassung des
+  Assistenten; die Diagnose-ZIP wird auf Wunsch angehängt.
 - **Update**: Die Prüfung läuft über die GitHub-Releases. Die portable
   Version lädt die neue EXE neben sich und tauscht sie beim Beenden
   aus; die Setup-Version startet den Installer. Der Download ist
@@ -254,14 +308,23 @@ Dazu:
   neue EXE heruntergeladen hast: siehst du noch die alte Version,
   startet noch die alte Kopie.
 - **Tastenkürzel** für Konto 1–9, Web-Reiter 1–10, Suche, Neuladen,
-  Dialog schließen und Schriftgröße (`Strg` + Mausrad).
+  Dialog schließen und Schriftgröße (`Strg` + Mausrad). Die In-App-Kürzel
+  lassen sich in den Einstellungen anpassen (`keybindings`), zurücksetzen und
+  auf Konflikte prüfen; `Strg+Alt+1…9` bleiben fest.
 - **Tray-Menü**: Fenster anzeigen, Konten, laufende Konten, Eventtimer,
-  alle Konten beenden, Benachrichtigungen an/aus, Datenordner öffnen,
-  Beenden. Der **Tray-Tooltip** zeigt die laufenden Konten; ein Klick auf
-  eine Benachrichtigung holt das Fenster in den Vordergrund.
+  **Sicherung jetzt**, alle Konten beenden, Benachrichtigungen an/aus,
+  Datenordner öffnen, Beenden. Der **Tray-Tooltip** zeigt die laufenden
+  Konten; ein Klick auf eine Benachrichtigung holt das Fenster in den
+  Vordergrund.
 - **Suchfeld** in den Einstellungen.
+- **Darstellung**: **UI-Skalierung 90–130 %** und eine **Hochkontrast-Palette**
+  für kräftige Rahmen und stärkere Kontraste; die eingebetteten Webseiten
+  werden nicht mitskaliert.
+- **Rundgang**: Beim ersten Start führt ein kurzer Rundgang durch die
+  Oberfläche (`tourDone`); er lässt sich in den Einstellungen erneut starten.
 - **Barrierefreiheit**: Aria-Labels, `aria-live`, **Fokusfallen** in
-  Dialogen, verbesserter **Kontrast** und `prefers-reduced-motion`.
+  Dialogen, verbesserter **Kontrast**, Hochkontrast-Palette und
+  `prefers-reduced-motion`.
 - **Dark Mode** für die eingebetteten Webseiten (Standard).
 - **Sprache**: Deutsch oder Englisch, auch für die Eventnamen.
 
@@ -271,7 +334,7 @@ Dazu:
 
 ### Installation
 
-1. `Guild.Wars.2.Tool.by.FreakItOut.1.3.1.exe` herunterladen.
+1. `Guild.Wars.2.Tool.by.FreakItOut.1.4.0.exe` herunterladen.
 2. Die Datei **irgendwohin entpacken** (z. B. `C:\Programme\GuildWars2Tool`).
 3. Doppelklick auf die EXE.
 
@@ -280,7 +343,7 @@ alles neben sich ab: `config.json`, die Profile, die Protokolle und
 die Sicherungen. Wenn du den Ordner auf einen anderen Rechner
 kopierst, ist alles mit dabei.
 
-> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.3.1.exe` installiert
+> **Alternative:** `Guild.Wars.2.Tool.by.FreakItOut.Setup.1.4.0.exe` installiert
 > das Tool mit einem Installer. Diese Version kann sich selbst
 > aktualisieren.
 
@@ -298,7 +361,10 @@ Beim ersten Start öffnet sich der **Einrichtungsassistent**:
    an. Erst dadurch startet GW2 künftig mit deinem Konto, ohne dass
    du jedes Mal etwas eingeben musst.
 
-Danach kannst du Konten anlegen und starten.
+Danach führt beim ersten Start ein kurzer **Rundgang** durch die Oberfläche
+(Konten, Reiter, Tagesübersicht, Einstellungen). Er lässt sich in den
+Einstellungen unter **Info & Diagnose** erneut starten. Danach kannst du
+Konten anlegen und starten.
 
 ---
 
@@ -471,66 +537,94 @@ Mal etwas eingeben musst.
 
 Über das Zahnrad-Symbol oben rechts.
 
-### Fenster
+### Fenster & Darstellung
 
 - **Fenstertitel auf Kontonamen setzen** — der Titel enthält dann den
   Namen des Kontos, damit man mehrere Instanzen unterscheiden kann.
-- **Art der Platzierung** — *aus*, *vollbild* oder *Fenster*.
+- **Art der Platzierung** — *Monitor füllen* oder *Nur maximieren*.
 - **Monitor** — auf welchem Monitor GW2 erscheint.
-- **In den Vordergrund holen** — beim Einmessen hilfreich.
+- **UI-Skalierung** — 90, 100, 110, 120 oder 130 %; die eingebetteten
+  Webseiten werden nicht mitskaliert.
+- **Farben** — Akzentfarbe, Hintergrund, Presets (*Falkenrot*, *Tiefrot*,
+  *Glutrot*) und *Standardfarben*.
+- **Eingebettete Webseiten dunkel darstellen**.
+- **Hoher Kontrast** für kräftige Rahmen und stärkere Kontraste.
 - **Popup-Modus** — wie Popups und fremde Seiten behandelt werden.
+
+### Start & System
+
+- **Nach einem Absturz automatisch neu starten** (max. 2 Versuche).
+- **Automatisch mit Windows starten**, **minimiert im Tray starten**.
+- **Globale Hotkeys** (`Strg+Alt+1`–`9`) an/aus.
+- **Automatische Anmeldung**: Konto zur geplanten lokalen Uhrzeit starten,
+  Uhrzeit und Konto wählen; angezeigt wird der nächste geplante Lauf. Die
+  Anmeldung erfolgt höchstens einmal pro Tag und nur bei laufender,
+  entsperrter App.
+
+### Tastenkürzel
+
+- In-App-Kürzel (Befehlspalette, Speichern, Event-Suche, Neuladen,
+  Dialog schließen) anpassen, zurücksetzen und auf Konflikte prüfen.
+  `Escape` bricht die Aufnahme ab; `Strg+Alt+1…9` bleiben fest.
+
+### Blish HUD
+
+- **Programmdatei** und **Startverzögerung**, **automatisch starten**,
+  **Blish-Status prüfen**, **Blish-Profil zurücksetzen**.
 
 ### Benachrichtigungen
 
-- Desktop-Meldungen an/aus.
-- Ton an/aus.
-- **Ruhezeiten** mit Zeitfenster.
-- **Welt-Boss-Warnung** mit Vorlauf.
+- **Vorwarnung vor einem Welt-Boss** mit Vorlauf.
+- **Ruhezeiten** mit Zeitfenster (auch über Mitternacht).
+- **Nutzungs-Heatmap** — wie viele Tage sie zeigen soll.
+- Desktop-Meldungen an/aus, Ton an/aus, **bei fehlgeschlagenem Login einmal
+  neu starten**.
 
-### Discord & Meldungen
+### Webseiten
 
-- Discord-Webhook-Adresse.
-- Ruhezeiten für Discord.
+- **Popups der Webseiten** — blockieren oder im Reiter anzeigen.
+- **Eigene Webseiten** im Reiter „Eigene Webseiten“ verwalten.
+- **Gleichzeitig geladene Webseiten**, **Entladen nach** X Minuten.
+- **Speicherbudget für Web-Reiter** (MB, 0 = aus; 200–4000 MB) — bei
+  Überschreitung werden inaktive Reiter nach LRU entladen.
+- **Tracker-Ausnahmen** (Allowlist, kommagetrennte Hostnamen).
+- **Web-Reiter nach Neustart wiederherstellen**, **Tracker- und Werbedienste
+  blockieren**, **Webseiten-Cache leeren**.
 
 ### Daten & Speicherplatz
 
-- **API-Schlüssel** (global) — für Webseiten, die einen Schlüssel
-  brauchen.
-- **Startargumente** global, dazu **Presets** zum Benennen und
-  Wiederladen.
-- **Anmelde-Verzögerung** global (mindestens 5 Sekunden).
-- **Blish-Verzögerung** — Wartezeit, bevor Blish HUD startet.
-- **Login-Auto-Erkennung** — sucht den Anmelde-Knopf per Bildvergleich; die
-  eingemessene Position bleibt Rückfall.
-- **Tracker- und Werbedienste blockieren** — lässt sich für eingebettete
-  Web-Reiter abschalten.
-- **Reiter-Verhalten** — wie viele Web-Reiter offen bleiben, ob Seiten
-  im Vordergrund gehalten werden, ob eine Seite beim Zurückkehren neu
-  geladen wird.
-- **Nutzungs-Heatmap** — wie viele Tage sie zeigen soll.
+- **Profil-Archiv**, **aktive `Local.dat`**, **Protokolldatei**,
+  **installierte GW2-Version**, **Datenordner öffnen**, Speicherplatz.
+- Der globale **API-Schlüssel**, die **Startargumente** mit **Presets** und die
+  **Anmelde-Verzögerung** (mindestens 5 Sekunden) stehen im Abschnitt
+  **Guild Wars 2**; die **Blish-Verzögerung** unter **Blish HUD**.
 
 ### Sicherung, Papierkorb & Protokoll
 
 - **Sicherungen anlegen** und **Sicherungen auflisten**.
-- **Sicherung wiederherstellen** — die Prüfsummen aus dem Manifest
-  werden vorher geprüft.
-- **Mit Passwort schützen** beim Anlegen; beim Wiederherstellen wird
-  das Passwort abgefragt.
+- **Automatische Sicherungen mit Windows-Konto verschlüsseln** (Standard,
+  `.zip.wenc`; Option `backupEncryptAuto`). Manuelle Sicherungen mit
+  Passwort (`.zip.enc`) bleiben unverändert; beim Wiederherstellen wird das
+  Passwort abgefragt.
+- **Wiederherstellungs-Vorschau** vor dem Wiederherstellen: Dateien,
+  betroffene Konten und geänderte Config-Schlüssel.
 - **Automatische Sicherung** vor Update und Wiederherstellung, **tägliche
-  Sicherung** und **Integritäts-Selbsttest**.
+  Sicherung** und **Integritäts-Selbsttest** (*Sicherungen prüfen*).
 - **Aufbewahrung** automatischer Sicherungen nach Anzahl, Alter und
   Gesamtgröße; die beiden letzten Regeln gelten nicht für manuelle Sicherungen.
-- **Sicherungsliste exportieren**. Den Status der letzten Sicherung zeigt die
-  Tagesübersicht; beim Start prüft das Tool die neueste Sicherung.
-- **Papierkorb leeren**.
-- Das **Protokoll** öffnen — dort landen alle Meldungen des Tools.
-  Die Datei wird nach 30 Tagen automatisch gelöscht.
-- Das **Fehlerprotokoll** (Renderer-Fehler) ansehen und leeren.
+- **Cloud-Hinweis**, wenn der Sicherungsordner in OneDrive/Dropbox/… liegt;
+  gesperrte Dateien werden klar gemeldet.
+- **Sicherungsliste exportieren**, verschlüsselter **Komplett-Export/-Import**.
+  Den Status der letzten Sicherung zeigt die Tagesübersicht; beim Start prüft
+  das Tool die neueste Sicherung.
+- **Papierkorb**, **Protokoll**, **Fehlerprotokoll**, CSV-Exporte und
+  Einstellungen übertragen (ohne Konten und API-Schlüssel).
 
 ### Export
 
 - Einstellungen als JSON exportieren und wieder importieren.
 - Konten als JSON exportieren und importieren.
+- Spielzeit und Konten als CSV (Excel) exportieren.
 
 > Bei den Einstellungen werden **Konten und API-Schlüssel nicht
 > exportiert**. Bei den Konten werden Passwörter und API-Schlüssel
@@ -538,15 +632,18 @@ Mal etwas eingeben musst.
 
 ### Info & Diagnose
 
+- **Diagnose-Assistent** und **Problem melden** (vorausgefülltes, redigiertes
+  GitHub-Issue; Diagnose-ZIP anhängen), **Rundgang erneut starten**.
 - System-Informationen, Speichergrößen, Pfade.
 - Die letzten Fehler.
 - Ein **Diagnosebericht** zum Mitschicken — mit Versionen, Pfaden,
   Speichergrößen und den letzten Fehlern. **Er enthält keine
-> Kontodaten.**
+  Kontodaten.**
 - Ein **Sammelbericht (ZIP)**: derselbe Bericht plus Umgebung,
   Einstellungen ohne Konten und Geheimnisse, Protokoll, Sicherungsliste und
   **Laufzeitprofil** (Startzeiten, Prozesse, letzte Renderer-Abstürze). Der
   Ordner öffnet sich nach dem Schreiben.
+- **Alle Daten löschen** nach zwei Rückfragen.
 
 ### Updates
 
@@ -566,7 +663,12 @@ zurückrollen. Vor einem Update legt das Tool automatisch eine Sicherung an.
 
 ## Tastenkürzel
 
-Diese Kürzel gelten in der ganzen App.
+Diese Kürzel gelten in der ganzen App. Die **In-App-Kürzel** (Befehlspalette,
+Einstellungen speichern, Eventliste durchsuchen, Web-Reiter neu laden,
+Dialog schließen) lassen sich in den Einstellungen unter **Tastenkürzel**
+anpassen, zurücksetzen und auf Konflikte prüfen. Die **globalen Hotkeys**
+(`Strg+Alt+1`–`9`) bleiben unverändert und sind in den Einstellungen
+abschaltbar; `Strg+Alt+1`–`9` können nicht umbelegt werden.
 
 | Kürzel | Wirkung |
 |---|---|
@@ -623,7 +725,7 @@ vollständig selbstständig.
 | `config.json` | Einstellungen, Konten, Spielzeit-Historie |
 | `config.json.bak` | Automatische Sicherung der Config (Rückfallebene) |
 | `Local - <Name>.dat` | Die Profile der Konten |
-| `sicherung/` | Die ZIP-Sicherungen |
+| `sicherung/` | Die ZIP- / `.zip.enc`- / `.zip.wenc`-Sicherungen |
 | `automationsprotokoll-JJJJ-MM-TT.txt` | Das Protokoll (30 Tage) |
 | `rendererfehler.log` | Die Fehler des Renderers |
 | `eventplan.json` | Der Event-Zeitplan |
@@ -653,10 +755,20 @@ automatisch eine Sicherung an und erstellt eine **tägliche Sicherung**. Ein
 wird die neueste Sicherung geprüft; die Tagesübersicht warnt, wenn sie alt,
 fehlend oder defekt ist.
 
+Automatische Sicherungen werden standardmäßig **Windows-gebunden
+verschlüsselt** gespeichert (`.zip.wenc`, AES-256-GCM mit `safeStorage`,
+Option `backupEncryptAuto`). Das lässt sich in den Einstellungen abschalten;
+manuelle Sicherungen mit Passwort (`.zip.enc`) bleiben davon unberührt.
+
 Automatische Sicherungen lassen sich nach Anzahl, Alter und Gesamtgröße
 aufbewahren. Die Regeln nach Alter und Gesamtgröße löschen **nur automatische
 Sicherungen**, nicht manuell angelegte. Die Liste der Sicherungen lässt sich
 exportieren.
+
+Liegt der Sicherungsordner in einem **Cloud-Ordner** (OneDrive, Dropbox, …),
+zeigt das Tool einen Hinweis, weil die Synchronisation Dateien sperren kann.
+Gesperrte Dateien werden mit einer klaren Fehlermeldung gemeldet. Über
+**Tray → Sicherung jetzt** lässt sich eine Sicherung direkt starten.
 
 ### Manuell
 
@@ -676,7 +788,9 @@ eigener Konten ist die vollständige Sicherung nötig.
 Mit **Mit Passwort schützen** wird die ganze ZIP mit AES-256-GCM
 verschlüsselt (Endung `.zip.enc`). Das Passwort wird nirgends
 gespeichert — ohne es lässt sich die Sicherung nicht mehr öffnen. Es
-muss zur Sicherheit zweimal eingegeben werden. Wie viele automatische
+muss zur Sicherheit zweimal eingegeben werden. Automatische Sicherungen
+werden standardmäßig ohne Passwort Windows-gebunden verschlüsselt
+(`.zip.wenc`, Option `backupEncryptAuto`). Wie viele automatische
 Sicherungen behalten werden, steht in der Config (`backupAutoKeep`,
 Standard 5).
 
@@ -700,9 +814,10 @@ dieses Profil ersetzt und die Konten bleiben unberührt.
 
 ### Wiederherstellen
 
-**Sicherung wiederherstellen** — die Config und die Konten werden auf
-den Stand der Sicherung gesetzt. Die Spielzeit-Historie geht dabei
-nicht verloren.
+**Sicherung wiederherstellen** — vor dem Wiederherstellen zeigt eine
+**Vorschau** die betroffenen Dateien, Konten und geänderten Config-Schlüssel.
+Danach werden Config und Konten auf den Stand der Sicherung gesetzt. Die
+Spielzeit-Historie geht dabei nicht verloren.
 
 ### Papierkorb
 
@@ -779,9 +894,14 @@ Beide lassen sich in den Einstellungen direkt ansehen.
 
 ### Ein Fehler ist passiert — wie melde ich ihn?
 
-1. **Info & Diagnose → Diagnosebericht** — erzeugen.
-2. Die Datei mitschicken. Sie enthält Versionen, Pfade, Speichergrößen
-   und die letzten Fehler, aber **keine Kontodaten**.
+1. **Einstellungen → Info & Diagnose → Diagnose-Assistent** — prüft
+   Konfiguration, Pfade, Blish HUD, API-Schlüssel, Schloss, Sicherungen,
+   Login-Muster, Update-Stand und Speicherplatz und zeigt, was zu tun ist.
+2. **Problem melden** öffnet ein vorausgefülltes, redigiertes GitHub-Issue
+   (ohne Benutzerpfade und Geheimnisse). Die **Diagnose-ZIP** über
+   *Sammelbericht (ZIP)* erzeugen und anhängen.
+3. Alternativ **Diagnosebericht** kopieren oder speichern — Versionen, Pfade,
+   Speichergrößen und die letzten Fehler, aber **keine Kontodaten**.
 
 ---
 
@@ -879,17 +999,21 @@ npm run check
 
 ### CI und Qualitätsprüfungen
 
-- **Prüfen** (`.github/workflows/check.yml`): Typprüfung, Sprachdateien,
-  Lint, Unit-Tests, Testabdeckung und Oberflächentests; im Build-Job wird
-  das Paket gebaut, mit `check:paket` geprüft und anschließend die gebaute
-  EXE aus `dist/win-unpacked/` per `npm run test:built` als Smoke-Test
-  15 Sekunden gestartet (`ELECTRON_DISABLE_SECURITY_WARNINGS=1`, mit
-  Zeitlimit und sauberem Beenden des Prozessbaums).
+- **CI und Windows-Matrix**: `.github/workflows/check.yml` läuft mit
+  Node 22 und Electron 45 auf `windows-latest`. Neben `check` (Typprüfung,
+  Sprachdateien, Lint, Unit-Tests, Testabdeckung, Oberflächentests) und
+  `build` (Paket, `check:paket`, Smoke-Test, E2E, Screenshot-Vergleich) gibt
+  es **`check-2022`** auf `windows-2022` mit denselben Prüfschritten wie
+  `check`. Der Branch-Schutz für `main` verlangt `check`, `build` und
+  `check-2022`.
 - **E2E und Screenshot-Vergleich**: `tools/e2e-built.js` prüft im Build-Job
   Start, Schloss/Vault, Sicherung/Selbsttest, Einstellungen, Web-Navigation
-  und Screenshot-Erzeugung der gebauten EXE. `tools/vergleiche-screenshots.js`
+  und Screenshot-Erzeugung der gebauten EXE; `--artefakte <ordner>` legt
+  Screenshots, JSON-Ergebnis und Konsolenauszug ab. `tools/vergleiche-screenshots.js`
   erzeugt anschließend neue Screenshots in Temp und vergleicht Farbdifferenz
-  und abweichende Pixel mit den Referenzen.
+  und abweichende Pixel mit den Referenzen (`--artefakte` legt PNGs und Log
+  ab). Schlägt der Build-Job fehl, lädt die CI `ci-artefakte/` als Artifact
+  hoch (7 Tage).
 - **Dependabot** (`.github/dependabot.yml`): hält npm-Pakete und
   GitHub Actions wöchentlich montags aktuell, gruppiert nach `electron`,
   `electron-builder`, `typescript` und `actions`, Commit-Präfix
@@ -904,8 +1028,12 @@ npm run check
 ### Herkunft der Release-Dateien
 
 Der Release-Workflow erstellt nach dem Build für `dist/*.exe`, `dist/*.zip`
-und `dist/*.blockmap` GitHub-Build-Provenance-Attestations. Damit lässt sich
-prüfen, ob eine Datei aus dem Release-Workflow dieses Repositories stammt:
+und `dist/*.blockmap` GitHub-Build-Provenance-Attestations. Nach dem
+Veröffentlichen läuft der **Release-Selbsttest** `tools/verify-release.js`:
+Er prüft Asset-Namen des Releases, `SHA256SUMS.txt` gegen die GitHub-digests
+und lokale Hashes, die Attestierungen (`gh attestation verify`) und die
+Update-Logik mit den echten Release-Assets. Damit lässt sich prüfen, ob eine
+Datei aus dem Release-Workflow dieses Repositories stammt:
 
 ```bash
 gh attestation verify "<datei>" --repo FreakItOut/Guild-Wars-2-Tool-by-FreakItOut
@@ -1002,4 +1130,4 @@ Drittanbieter-Komponenten stehen in
 
 ---
 
-*Version 1.3.1*
+*Version 1.4.0*
